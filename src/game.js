@@ -2100,8 +2100,11 @@ async function main() {
   if (!LANG) { await langPicker(); const src = DD.source; DD = compileData(DD_TEXTS); DD.source = src; }   // the lines were read before the choice
   buildTaskbar(); renderIcons(); renderTray();
   let saved = loadSave();
-  let auto = false; try { auto = sessionStorage.getItem('cyfh_autostart') === '1'; sessionStorage.removeItem('cyfh_autostart'); } catch (e) { }
-  const pick = auto && saved ? 'continue' : await titleScreen(!!(saved && saved.player));
+  let auto = false; try { auto = sessionStorage.getItem('cyfh_autostart') === '1'; sessionStorage.removeItem('cyfh_autostart'); } catch (e) { }   // Designer kit ▸ Big days
+  // no title screen: it's a computer, not a game. A save just carries on; otherwise straight to setup.
+  // The Test chamber opens with ?chamber (full build only).
+  const pick = !DEMO && !auto && /[?&]chamber\b/.test(location.search) ? 'chamber' : saved && saved.player ? 'continue' : 'new';
+  document.addEventListener('pointerdown', () => auInit(), { once: true });
   if (pick === 'chamber' && !DEMO) { await bootOS(); openChamber(); return; }
   if (pick === 'new') { wipeSave(); saved = null; }
   if (saved && saved.player) {

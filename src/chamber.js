@@ -79,7 +79,7 @@ function renderChamber(b) {
         <label><input type="checkbox" id="co-debug" ${CH.opt.debug ? 'checked' : ''}> Designer info (solution count, notes, show answer)</label>
         <label><input type="checkbox" id="co-story" ${CH.opt.story ? 'checked' : ''}> Story flow preview (her message between maps, like the real game)</label>
         <div class="chm-mem">${Object.entries(CH_MEM).map(([k, m]) => `<label title="${esc(m.desc)}"><input type="checkbox" data-mem="${k}" ${CH.opt.mem[k] ? 'checked' : ''}> ${icon(m.ic)} ${m.name}</label>`).join('')}</div>
-        <div class="chm-btns"><button class="btn primary" id="co-editor">✎ Level editor</button><button class="btn primary" id="co-kit">🧰 Designer kit</button><button class="btn" id="co-reset">Clear progress</button><button class="btn" id="co-title">Back to title</button></div>
+        <div class="chm-btns"><button class="btn primary" id="co-editor">✎ Level editor</button><button class="btn primary" id="co-kit">🧰 Designer kit</button><button class="btn" id="co-reset">Clear progress</button><button class="btn" id="co-title">◂ Exit test chamber</button></div>
       </div>
     </div></div>`;
   $$('[data-g]', b).forEach(x => x.onclick = () => { SFX.click(); chGirl = x.dataset.g; renderChamber(b); });
@@ -91,7 +91,7 @@ function renderChamber(b) {
   $('#co-kit', b).onclick = () => { SFX.click(); openKit(); };
   $$('[data-p]', b).forEach(x => x.oncontextmenu = e => { e.preventDefault(); openEditor(x.dataset.p); });
   $('#co-reset', b).onclick = () => { CH.done = {}; chSave(); renderChamber(b); };
-  $('#co-title', b).onclick = () => location.reload();
+  $('#co-title', b).onclick = () => { location.href = location.pathname; };   // leave ?chamber: back to the computer
 }
 // tiny preview of a panel (structure only, no answer)
 function miniBoard(p) { return `<svg class="mini g-${p.girl}" viewBox="${vb(p, .6)}" aria-hidden="true">${boardSVG(p, { mini: true })}</svg>`; }

@@ -721,7 +721,8 @@ small.dots{color:var(--pink-deep);font-style:italic}
 #langpick{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:16px;box-sizing:border-box;
   background:radial-gradient(#fff 1.4px,transparent 1.6px) 0 0/18px 18px,linear-gradient(160deg,var(--bg-a),var(--bg-b));animation:dayin .4s ease-out}
 #langpick.out{opacity:0;transition:opacity .28s}
-.lp-box{background:var(--cream);border:3px solid var(--line);border-radius:16px;box-shadow:0 6px 0 var(--line);padding:26px 30px;text-align:center;max-width:420px;width:100%;box-sizing:border-box}
+#langpick .lp-win{position:relative;left:auto;top:auto;width:min(440px,100%);height:auto}
+.lp-body{padding:22px 26px;text-align:center}
 .lp-h{font-family:'Pixelify Sans','DotGothic16',sans-serif;font-weight:700;font-size:26px;color:var(--ink);line-height:1.15}
 .lp-h small{font-family:'VT323',monospace;font-weight:400;font-size:24px;color:var(--ink-soft)}
 .lp-btns{display:flex;gap:12px;justify-content:center;margin:22px 0 14px;flex-wrap:wrap}
@@ -1802,9 +1803,10 @@ function setLang(l, opts = {}) {
 function langPicker() {
   return new Promise(res => {
     const el = document.createElement('div'); el.id = 'langpick'; el.className = 'no-tr';
-    el.innerHTML = `<div class="lp-box" role="dialog" aria-label="Language / Ngôn ngữ"><div class="lp-h">Choose your language<br><small>Chọn ngôn ngữ</small></div>
+    el.innerHTML = `<section class="win lp-win" role="dialog" aria-label="DIVE OS Setup"><div class="titlebar" style="cursor:default">${icon('soul')}<span class="tt">DIVE OS Setup</span></div>
+      <div class="win-body lp-body"><div class="lp-h">Select your language<br><small>Chọn ngôn ngữ của bạn</small></div>
       <div class="lp-btns"><button class="btn primary" data-l="en"><b>English</b></button><button class="btn primary" data-l="vi"><b>Tiếng Việt</b></button></div>
-      <div class="lp-note">You can change this later in Start ▸ Settings.<br>Có thể đổi lại trong Start ▸ Settings.</div></div>`;
+      <div class="lp-note">You can change this later in Start ▸ Settings.<br>Có thể đổi lại trong Start ▸ Cài đặt.</div></div></section>`;
     document.body.appendChild(el);
     el.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { try { auInit(); SFX.click(); } catch (e) { } setLang(b.dataset.l, { quiet: true }); el.classList.add('out'); setTimeout(() => { el.remove(); res(b.dataset.l); }, REDUCED ? 0 : 280); });
     el.querySelector('[data-l]').focus();
@@ -3934,8 +3936,11 @@ async function main() {
   if (!LANG) { await langPicker(); const src = DD.source; DD = compileData(DD_TEXTS); DD.source = src; }   // the lines were read before the choice
   buildTaskbar(); renderIcons(); renderTray();
   let saved = loadSave();
-  let auto = false; try { auto = sessionStorage.getItem('cyfh_autostart') === '1'; sessionStorage.removeItem('cyfh_autostart'); } catch (e) { }
-  const pick = auto && saved ? 'continue' : await titleScreen(!!(saved && saved.player));
+  let auto = false; try { auto = sessionStorage.getItem('cyfh_autostart') === '1'; sessionStorage.removeItem('cyfh_autostart'); } catch (e) { }   // Designer kit ▸ Big days
+  // no title screen: it's a computer, not a game. A save just carries on; otherwise straight to setup.
+  // The Test chamber opens with ?chamber (full build only).
+  const pick = !DEMO && !auto && /[?&]chamber\b/.test(location.search) ? 'chamber' : saved && saved.player ? 'continue' : 'new';
+  document.addEventListener('pointerdown', () => auInit(), { once: true });
   if (pick === 'chamber' && !DEMO) { await bootOS(); openChamber(); return; }
   if (pick === 'new') { wipeSave(); saved = null; }
   if (saved && saved.player) {
@@ -5445,7 +5450,7 @@ function renderChamber(b) {
         <label><input type="checkbox" id="co-debug" ${CH.opt.debug ? 'checked' : ''}> Designer info (solution count, notes, show answer)</label>
         <label><input type="checkbox" id="co-story" ${CH.opt.story ? 'checked' : ''}> Story flow preview (her message between maps, like the real game)</label>
         <div class="chm-mem">${Object.entries(CH_MEM).map(([k, m]) => `<label title="${esc(m.desc)}"><input type="checkbox" data-mem="${k}" ${CH.opt.mem[k] ? 'checked' : ''}> ${icon(m.ic)} ${m.name}</label>`).join('')}</div>
-        <div class="chm-btns"><button class="btn primary" id="co-editor">✎ Level editor</button><button class="btn primary" id="co-kit">🧰 Designer kit</button><button class="btn" id="co-reset">Clear progress</button><button class="btn" id="co-title">Back to title</button></div>
+        <div class="chm-btns"><button class="btn primary" id="co-editor">✎ Level editor</button><button class="btn primary" id="co-kit">🧰 Designer kit</button><button class="btn" id="co-reset">Clear progress</button><button class="btn" id="co-title">◂ Exit test chamber</button></div>
       </div>
     </div></div>`;
   $$('[data-g]', b).forEach(x => x.onclick = () => { SFX.click(); chGirl = x.dataset.g; renderChamber(b); });
@@ -5457,7 +5462,7 @@ function renderChamber(b) {
   $('#co-kit', b).onclick = () => { SFX.click(); openKit(); };
   $$('[data-p]', b).forEach(x => x.oncontextmenu = e => { e.preventDefault(); openEditor(x.dataset.p); });
   $('#co-reset', b).onclick = () => { CH.done = {}; chSave(); renderChamber(b); };
-  $('#co-title', b).onclick = () => location.reload();
+  $('#co-title', b).onclick = () => { location.href = location.pathname; };   // leave ?chamber: back to the computer
 }
 // tiny preview of a panel (structure only, no answer)
 function miniBoard(p) { return `<svg class="mini g-${p.girl}" viewBox="${vb(p, .6)}" aria-hidden="true">${boardSVG(p, { mini: true })}</svg>`; }

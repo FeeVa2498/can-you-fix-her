@@ -177,9 +177,10 @@ function setLang(l, opts = {}) {
 function langPicker() {
   return new Promise(res => {
     const el = document.createElement('div'); el.id = 'langpick'; el.className = 'no-tr';
-    el.innerHTML = `<div class="lp-box" role="dialog" aria-label="Language / Ngôn ngữ"><div class="lp-h">Choose your language<br><small>Chọn ngôn ngữ</small></div>
+    el.innerHTML = `<section class="win lp-win" role="dialog" aria-label="DIVE OS Setup"><div class="titlebar" style="cursor:default">${icon('soul')}<span class="tt">DIVE OS Setup</span></div>
+      <div class="win-body lp-body"><div class="lp-h">Select your language<br><small>Chọn ngôn ngữ của bạn</small></div>
       <div class="lp-btns"><button class="btn primary" data-l="en"><b>English</b></button><button class="btn primary" data-l="vi"><b>Tiếng Việt</b></button></div>
-      <div class="lp-note">You can change this later in Start ▸ Settings.<br>Có thể đổi lại trong Start ▸ Settings.</div></div>`;
+      <div class="lp-note">You can change this later in Start ▸ Settings.<br>Có thể đổi lại trong Start ▸ Cài đặt.</div></div></section>`;
     document.body.appendChild(el);
     el.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { try { auInit(); SFX.click(); } catch (e) { } setLang(b.dataset.l, { quiet: true }); el.classList.add('out'); setTimeout(() => { el.remove(); res(b.dataset.l); }, REDUCED ? 0 : 280); });
     el.querySelector('[data-l]').focus();
