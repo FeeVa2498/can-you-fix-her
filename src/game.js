@@ -2016,12 +2016,12 @@ function setupScreen() {
     $('#su-name', el).addEventListener('input', e => { P.name = e.target.value.replace(/[<>]/g, '').trim(); upd(); });
     $('#su-rand', el).onclick = () => { auInit(); SFX.pop(); const r = n => Math.random() * n | 0; P.hair = r(HAIRS.length); P.hc = r(PALETTE.length); P.eye = r(PALETTE.length); P.skin = r(SKIN.length); P.outfit = r(OUTFITS.length); P.oc = r(PALETTE.length); P.acc = r(ACCS.length); upd(); };
     const blinkIv = setInterval(() => { paint(true); setTimeout(() => paint(false), 140); }, 3200);
-    // foreshadowing: twice, for a blink, something underneath this window shows through
-    const GLITCH = [{ t: 7000, tt: 'Choose desired person', wh: "you've been here before" }, { t: 19000, tt: 'Overwriting subject…', ph: 'who were you?', ok: 'Overwrite', wh: 'wake up' }];
+    // foreshadowing: once, silently, ~10 s in, something underneath this window shows through
+    const GLITCH = [{ t: 10000, tt: 'Choose desired person', wh: "you've been here before" }];
     const glTimers = GLITCH.map(g => setTimeout(() => {
       if (!el.isConnected || $('.su-modal', el)) return;
       const tt = $('.tt', el), nm = $('#su-name', el), ok = $('#su-ok', el);
-      el.classList.add('su-glitch'); SFX.glitch(.7);
+      el.classList.add('su-glitch');
       tt.textContent = g.tt; if (g.ph) nm.placeholder = g.ph; if (g.ok) ok.textContent = g.ok;
       let wh = $('#su-whisper'); if (!wh) { wh = document.createElement('div'); wh.id = 'su-whisper'; wh.setAttribute('aria-hidden', 'true'); document.body.appendChild(wh); }
       wh.textContent = g.wh; wh.classList.remove('on'); void wh.offsetWidth; wh.classList.add('on');
