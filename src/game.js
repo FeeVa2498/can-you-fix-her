@@ -3,7 +3,7 @@
 /* =========================================================
    CAN YOU FIX HER — DIVE OS v2.4 prototype (v4)
    ========================================================= */
-const SAVE_KEY = 'cyfh_v9_save';   // v9: overworld + day stamina (older saves don't carry over)
+const SAVE_KEY = DEMO ? 'cyfh_demo_save' : 'cyfh_v9_save';   // v9: overworld + day stamina (older saves don't carry over)
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -690,7 +690,7 @@ function buildTaskbar() {
   const sm = $('#startmenu');
   const items = [
     ['Yappy Yappy', 'chat', () => openYap()], ['DiveMail', 'mail', openMail], ['Fix-it', 'wrench', openBrain], ['MementoBox', 'box', openMBox], ['Recycle Bin', 'trash', openBin], null,
-    ['CRT scanlines on/off', 'feed', () => document.body.classList.toggle('nocrt')], ['New game…', 'exe', confirmReset], ['Shut down', 'lock', startShutDown],
+    ['Settings', 'drive', openSettings], ['New game…', 'exe', confirmReset], ['Shut down', 'lock', startShutDown],
   ];
   sm.innerHTML = `<div class="side">DIVE OS <i>v2.4</i></div><ul>${items.map((it, i) => it ? `<li><button role="menuitem" data-i="${i}">${icon(it[1])}<span>${esc(it[0])}</span></button></li>` : '<li><hr></li>').join('')}</ul>`;
   $$('button', sm).forEach(b => b.onclick = () => { SFX.click(); toggleStart(false); items[b.dataset.i][2](); });
@@ -755,7 +755,8 @@ const ROOKIE = () => (S.player && S.player.name && S.player.name !== 'Newbie') ?
    On a web server the game reads data/*.csv fresh on every load;
    opened as a local file it uses the copy built into this page.
    ========================================================= */
-const CSV_FILES = ['session', 'morning', 'night_boss', 'night_index', 'night_lines', 'first_message', 'journal', 'act5_ending', 'news'];
+const CSV_FILES = ['session', 'morning', 'night_boss', 'night_index', 'night_lines', 'first_message', 'journal', 'act5_ending', 'news', 'ui'];
+let DD_TEXTS = null;   // the sheets as loaded, kept so a language switch can recompile the lines
 let DATA_EMPTY = 0; // blank placeholder rows (not written yet) are skipped quietly
 const CSV_EMBED = __CSV_EMBED__;
 const DATA_ISSUES = [];
@@ -907,7 +908,7 @@ function compileSteps(e) {
   e.rows.forEach(r => {
     const type = (r.type || 'line').toLowerCase(), F = r._file, R = r._row;
     if (r.emo && !EMOS.includes(r.emo.toLowerCase())) dataIssue(F, R, `unknown emo "${r.emo}" (use ${EMOS.join(', ')})`);
-    const ln = { who: (r.who || '').toLowerCase() || null, emo: (r.emo || '').toLowerCase() || null, text: r.text || '' };
+    const ln = { who: (r.who || '').toLowerCase() || null, emo: (r.emo || '').toLowerCase() || null, text: (isVI() && r.text_vi) || r.text || '' };
     if (!ln.text) { DATA_EMPTY++; if (type === 'choice') lastChoice = 'skip'; return; }   // not written yet
     const fx = parseEffects(r.effects, F, R); if (r.journal) fx.act.push({ action: 'JOURNAL', value: r.journal, g: ((e.meta && e.meta.girl) || '').trim().toLowerCase() || null });
     // the journal is Boss's: only what the player tells Boss at night (night_boss) is written into it
@@ -974,7 +975,7 @@ function compileData(texts) {
     if (r.if) parseCond(r.if, r._file, r._row);
     if (r.day && !/^\d+(\s*-\s*\d+)?$/.test(r.day)) dataIssue(r._file, r._row, `day "${r.day}" should be a number like 3 or a range like 2-14`);
     if (!r.text) DATA_EMPTY++;
-    return { id: r.id || 'j' + r._row, kind, day: r.day || '', if: r.if || '', text: r.text || '' };
+    return { id: r.id || 'j' + r._row, kind, day: r.day || '', if: r.if || '', text: (isVI() && r.text_vi) || r.text || '' };
   }).filter(j => j.text);
   d.news = newsRows(texts.news);   // Newsie.exe (src/apps2.js)
   return d;
@@ -1006,7 +1007,8 @@ async function loadDialogueData() {
       if (live.length) src = `data/*.csv (${live.join(', ')})` + (live.length < CSV_FILES.length ? ' + built-in copy' : '');
     }
   }
-  DD = compileData(dlgApply(texts)); DD.source = src + (dlgCount() ? ` + ${dlgCount()} edits from the dialogue editor` : '');
+  DD_TEXTS = dlgApply(texts); uiLoad(DD_TEXTS.ui);
+  DD = compileData(DD_TEXTS); DD.source = src + (dlgCount() ? ` + ${dlgCount()} edits from the dialogue editor` : '');
   dlgDbInit(); revealDbInit();
   const check = /[?&]check\b/.test(location.search);
   if (DATA_ISSUES.length) console.warn('Dialogue data problems:', DATA_ISSUES);
@@ -1027,12 +1029,14 @@ function showDataReport() {
 /* ---------- turning compiled entries into playable dialogue ---------- */
 function tplVars(extra) {
   const left = LAST_DAY - S.day + 1, pts = availableToday().map(k => GIRLS[k].name);
-  return { name: ROOKIE(), day: S.day, days_left: `${left} day${left === 1 ? '' : 's'}`, kpi: KPI(), patients: pts.length ? pts.join(', ') : 'nobody', e4: S.flags.trix_e4 || 0, e4keys: 2 * (S.flags.trix_e4 || 0), ...extra };
+  return { name: ROOKIE(), day: S.day, days_left: TL(`${left} day${left === 1 ? '' : 's'}`, `${left} ngày`), kpi: KPI(), patients: pts.length ? pts.join(', ') : TL('nobody', 'không ai'), ...docVars(extra && extra.g), e4: S.flags.trix_e4 || 0, e4keys: 2 * (S.flags.trix_e4 || 0), ...extra };
 }
 const tpl = (s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
 // compiled steps -> seq() steps, with {vars} filled in
 function playSteps(steps, extra, mapAct) {
-  const v = tplVars(extra), L = l => l.who ? [l.who, (l.emo ? `{${l.emo}}` : '') + tpl(l.text, v)] : (l.emo ? `{${l.emo}}` : '') + tpl(l.text, v);
+  // {doc}: how the speaker calls you (a line with its own "who" uses that girl's word)
+  const v = tplVars(extra), vv = l => l.who && DOC[l.who] ? { ...v, ...docVars(l.who) } : v;
+  const L = l => l.who ? [l.who, (l.emo ? `{${l.emo}}` : '') + tpl(l.text, vv(l))] : (l.emo ? `{${l.emo}}` : '') + tpl(l.text, v);
   const A2 = acts => acts.map(a => a.action === 'JOURNAL' ? { ...a, value: (mapAct ? mapAct(tpl(a.value, v)) : tpl(a.value, v)) } : a);
   const out = steps.map(st => ({ lines: st.lines.map(L), act: A2(st.act), pause: st.pause,
     choices: st.choices && st.choices.map(c => ({ t: tpl(c.t, v), req: c.cond ? { cond: c.cond } : undefined, act: A2(c.act), r: c.r.map(L) })) }));
@@ -1046,7 +1050,7 @@ function dayMatch(spec, d) {
 const pickRnd = a => a[Math.random() * a.length | 0];
 // session ----------------------------------------------------
 function sesEntries(g, kind, f) { return DD.session.filter(e => e.girl === g && e.kind === kind && (!f || f(e)) && cond(e.if)); }
-function sesSteps(g, kind, f) { const e = pickRnd(sesEntries(g, kind, f)); return e ? playSteps(e.steps) : null; }
+function sesSteps(g, kind, f) { const e = pickRnd(sesEntries(g, kind, f)); return e ? playSteps(e.steps, { g }) : null; }
 // intros/outros can belong to a stage of her story: layer "1" (Boss's role still on), "2" (her passion is out), "3", "2-3"; blank = any
 function stageOk(e, g) {
   const v = String(e.layer == null ? '' : e.layer).trim(); if (!v) return true;
@@ -1061,16 +1065,16 @@ function triggerOf(res) {
   const high = res.tier === 'S' || res.tier === 'A', perfect = res.moves <= res.k;
   return (perfect ? 'PERFECT_' : 'WIN_') + (high ? 'HIGH' : 'LOW');
 }
-const FILLER = { lines: ['...'], choices: [{ t: 'Still with me?', r: ['mhm.'] }, { t: 'Take a breath.', r: ['ok.'] }] };
+const FILLER = { lines: ['...'], choices: [{ t: 'Still with me?', r: ['mhm.'] }, { t: 'Take a breath.', r: ['ok.'] }] };   // its two questions are in the ui sheet
 const QUIZ_CHANCE = .3;
 function pickPool(g, res) {
   const work = Math.min(3, S.g[g].layer + 1), trig = triggerOf(res);
   let arr = sesEntries(g, 'react', e => (!e.layer || +e.layer === work) && e.trigger === trig);
   if (!arr.length) arr = sesEntries(g, 'react', e => (!e.layer || +e.layer === work) && !e.trigger);
-  const out = arr.length ? playSteps(pickRnd(arr).steps) : [FILLER];
+  const out = arr.length ? playSteps(pickRnd(arr).steps, { g }) : [FILLER];
   const quiz = sesEntries(g, 'quiz');
   if (quiz.length && !res.failed && Math.random() < QUIZ_CHANCE) {
-    const q = playSteps(pickRnd(quiz).steps); q.forEach(st => { if (st.choices) st.choices.sort(() => Math.random() - .5); }); out.push(...q);
+    const q = playSteps(pickRnd(quiz).steps, { g }); q.forEach(st => { if (st.choices) st.choices.sort(() => Math.random() - .5); }); out.push(...q);
   }
   return out;
 }
@@ -1098,7 +1102,7 @@ function bossBest(kind, g) { // her own > anyone's; a set day > any day
 }
 function bossQ(g, gone) {
   const name = GIRLS[g].name, ask = bossBest('ask', g);
-  const steps = ask ? playSteps(ask.steps, { girl: name }, gone ? t => 'Her last day · ' + t : null) : [{ lines: [`How was ${name} today?`] }];
+  const steps = ask ? playSteps(ask.steps, { girl: name }, gone ? t => 'Her last day · ' + t : null) : [{ lines: [TL(`How was ${name} today?`, `Hôm nay ${name} thế nào?`)] }];
   if (gone) { const fw = bossBest('farewell', g); if (fw) steps[0].lines = playSteps(fw.steps, { girl: name }).flatMap(s => s.lines); }
   return steps;
 }
@@ -1150,7 +1154,7 @@ function startNightChat(g) {
   S.night.chats++; S.night.with.push(g); S.g[g].ntDone.push(c.id); S.g[g].nt = S.g[g].ntDone.length;
   S.unread[g] = 0;
   if (c.tq) { S.tqNext = c.id; runDialogue(seq(g, g, [{ lines: TIMED_QS[c.id].intro }], 'TIMED_Q')); }
-  else runDialogue(seq(g, g, playSteps(c.steps), 'NONE'));
+  else runDialogue(seq(g, g, playSteps(c.steps, { g }), 'NONE'));
   renderBuddies(); renderIcons();
 }
 
@@ -1171,12 +1175,12 @@ const MEM_UP = Object.fromEntries(Object.entries(MEMENTOS).filter(([, v]) => v.u
 const memShown = () => Object.keys(MEMENTOS).filter(k => !MEMENTOS[k].up);   // one slot per girl: show the upgrade once you have it
 const REWARD = {
   prim: {
-    1: { subject: 'a little friend', body: 'counsellor,\n\nthank you for today. it felt like taking off a coat that was never mine.\nboss wanted me to draw cute things. so i kept this little desktop fairy around as a model. she never sits still long enough to draw.\nshe\'s yours now. she likes to help. click her.\n\n— prim', atts: [{ kind: 'app', name: 'Pixie.exe' }] },
+    1: { subject: 'a little friend', subject_vi: 'một người bạn nhỏ', body_vi: 'bác sĩ,\n\ncảm ơn bác sĩ vì hôm nay. cảm giác như được cởi ra một chiếc áo khoác chưa bao giờ là của tôi.\nboss muốn tôi vẽ mấy thứ dễ thương. nên tôi giữ cô tiên nhỏ trên desktop này làm mẫu. cô ấy chẳng bao giờ ngồi yên đủ lâu để tôi vẽ.\ngiờ cô ấy là của bác sĩ. cô ấy thích giúp đỡ lắm. bấm vào cô ấy nhé.\n\n— prim', body: '{doc},\n\nthank you for today. it felt like taking off a coat that was never mine.\nboss wanted me to draw cute things. so i kept this little desktop fairy around as a model. she never sits still long enough to draw.\nshe\'s yours now. she likes to help. click her.\n\n— prim', atts: [{ kind: 'app', name: 'Pixie.exe' }] },
     2: { subject: 'something i traced', body: 'i kept the tracing paper. if a line goes wrong you just lift it off and start that bit again.\nyou don\'t have to get everything right the first time. i never do.\n\n— prim', atts: [{ kind: 'mem', name: 'tracing_paper.mem' }] },
     3: { subject: 'for you', body: 'boss says i faced everything.\n\ni drew you once. not traced. drew. it was bad. i tore it up.\nmaybe i\'ll draw you again. maybe.\n\np.s. the tracing paper was the old me. this is the real one: a repeat sign. go back as many times as you need.\n\n— p.', atts: [{ kind: 'mem', name: 'repeat_sign.mem' }] },
   },
   trix: {
-    1: { subject: 'you\'re going to need this', body: 'you answer like someone who has never converted a unit in their life. here. UnitConv.\n\n— t', atts: [{ kind: 'app', name: 'UnitConv.exe' }] },
+    1: { subject: 'you\'re going to need this', subject_vi: 'rồi bác sĩ sẽ cần cái này', body: 'you answer like someone who has never converted a unit in their life, {doc}. here. UnitConv.\n\n— t', body_vi: '{doc} trả lời như người chưa từng đổi đơn vị lần nào trong đời. đây. UnitConv.\n\n— t', atts: [{ kind: 'app', name: 'UnitConv.exe' }] },
     2: { subject: 'spare time', body: 'found an hourglass in my head. it flips itself when you go back a step.\ntake it. i don\'t make mistakes, so i don\'t need it.\n\n— t', atts: [{ kind: 'mem', name: 'hourglass.mem' }] },
     3: { subject: 'gg', body: 'that was the last layer. q.e.d.\n\nyou covered more squares than i expected. that\'s a compliment. don\'t frame it.\nthe hourglass was cute. here\'s a real chess clock. your clock stops when you start over.\n\n— t', atts: [{ kind: 'mem', name: 'chess_clock.mem' }] },
   },
@@ -1398,7 +1402,7 @@ function newPatientsToday() {
   PLAYABLE.forEach(g => {
     if (g === 'prim' || GIRLS[g].from > S.day || met(g)) return;
     const e = DD.first.find(x => x.girl === g && x.day && dayMatch(x.day, S.day) && cond(x.if)) || DD.first.find(x => x.girl === g && x.day);
-    const steps = e ? playSteps(e.steps) : [{ lines: ['{neutral}hi. you\'re the new counsellor.'] }];
+    const steps = e ? playSteps(e.steps, { g }) : [{ lines: [TL('{neutral}hi. you\'re the new counsellor.', '{neutral}chào. bác sĩ là người mới à.')] }];
     if (g === 'paige') coinFlip(steps);
     setTimeout(() => { S.met[g] = true; S.flags.ping = 'brain'; runDialogue(seq(g, g, steps, 'NONE')); refresh(); }, 2500);
   });
@@ -1406,7 +1410,7 @@ function newPatientsToday() {
 // Paige asks "heads or tails?" the first time; the coin is really tossed (50/50)
 function coinFlip(steps) {
   const coin = Math.random() < .5 ? 'Heads.' : 'Tails.';
-  const part = id => { const e = DD.first.find(x => x.id === id); return e ? playSteps(e.steps) : []; };
+  const part = id => { const e = DD.first.find(x => x.id === id); return e ? playSteps(e.steps, { g: 'paige' }) : []; };
   const flat = st => st.flatMap(x => x.lines || []);
   const win = part('paige_coin_win'), lose = part('paige_coin_lose');
   const act = (ok) => [{ action: 'SET_FLAG', value: ok ? 'paige_lucky' : 'paige_unlucky' }];
@@ -1442,7 +1446,7 @@ async function goNight() {
   checkpoint('night');
   closeWorkWins(); applyAtmos(); refresh();
   await lockScreen('Shift over');
-  if (S.day === 1 && !S.flags.policyMail) { S.flags.policyMail = true; sendMail({ from: 'dive', subject: 'Facility policy', body: 'Welcome to the DIVE facility.\n\n1. Staff and patients may not leave the premises until all treatments are complete.\n2. During seismic events, remain indoors.\n3. Do not discuss your training. You have completed it.\n\n— DIVE Administration' }); }
+  if (S.day === 1 && !S.flags.policyMail) { S.flags.policyMail = true; sendMail({ from: 'dive', subject: TL('Facility policy', 'Quy định của cơ sở'), body: TL('Welcome to the DIVE facility.\n\n1. Staff and patients may not leave the premises until all treatments are complete.\n2. During seismic events, remain indoors.\n3. Do not discuss your training. You have completed it.\n\n— DIVE Administration', 'Chào mừng đến với cơ sở DIVE.\n\n1. Nhân viên và bệnh nhân không được rời khỏi khuôn viên cho đến khi mọi đợt điều trị hoàn tất.\n2. Khi có động đất, hãy ở yên trong nhà.\n3. Không bàn về khoá đào tạo của bạn. Bạn đã hoàn thành nó.\n\n— Ban Quản lý DIVE') }); }
   if (S.mailQueue && S.mailQueue.length) { const q = S.mailQueue; S.mailQueue = []; for (const m of q) { sendMail(m); await wait(700); } }
   S.unread.boss = (S.unread.boss || 0) + 1;
   PLAYABLE.forEach(g => { if (girlWaiting(g)) S.unread[g] = (S.unread[g] || 0) + 1; });
@@ -1470,6 +1474,7 @@ async function shutDown() {
   DD.journal.filter(j => j.kind === 'entry' && dayMatch(j.day, S.day) && cond(j.if)).forEach(j => {
     if (!S.journal.some(x => x.rid === j.id)) S.journal.push({ day: S.day, text: tpl(j.text, tplVars()), rid: j.id, ray: true });
   });
+  if (DEMO && S.day >= DEMO_LAST_DAY) { const bo3 = document.createElement('div'); bo3.id = 'blackout'; document.body.appendChild(bo3); await wait(REDUCED ? 200 : 1800); S.flags.demoDone = true; checkpoint('demo_end'); demoEnd(); bo3.remove(); return; }
   if (S.day >= LAST_DAY) { const bo2 = document.createElement('div'); bo2.id = 'blackout'; document.body.appendChild(bo2); await wait(REDUCED ? 200 : 2200); bo2.remove(); await beginReckoning(); return; }
   const bo = document.createElement('div'); bo.id = 'blackout'; document.body.appendChild(bo);
   await wait(REDUCED ? 200 : 1200); bo.remove();
@@ -1666,10 +1671,10 @@ function sessionBuff() {
   const sys = t => { const m = { who: 'sys', text: t, t: clockStr() }; S.logs.session.push(m); appendMsg('session', m); };
   if (S.solDay !== S.day && Math.random() < SOL_CHANCE) {
     S.solDay = S.day; S.solutions = (S.solutions || 0) + 1; SFX.item();
-    setTimeout(() => { sys(`*** lucky · +1 SOLUTION (you have ${S.solutions}) · use it in any memory ***`); toast('DIVE OS', `<b>+1 solution.</b> Open it from the projector bar in any memory.`); }, 300);
+    setTimeout(() => { sys(TL(`*** lucky · +1 SOLUTION (you have ${S.solutions}) · use it in any memory ***`, `*** may mắn · +1 LỜI GIẢI (đang có ${S.solutions}) · dùng được ở mọi ký ức ***`)); toast('DIVE OS', TL(`<b>+1 solution.</b> Open it from the projector bar in any memory.`, `<b>+1 lời giải.</b> Mở nó từ thanh máy chiếu ở bất kỳ ký ức nào.`)); }, 300);
   } else {
     const back = Math.min(BUFF_MINS, S.mins - DAY_START); S.mins -= back; SFX.chime();
-    setTimeout(() => sys(`*** she perks up · +${back} min stamina ***`), 300);
+    setTimeout(() => sys(TL(`*** she perks up · +${back} min stamina ***`, `*** cô ấy tươi tỉnh hơn · +${back} phút thể lực ***`)), 300);
   }
   save(); refresh(); if (typeof owHud === 'function') owHud();
 }
@@ -1680,7 +1685,7 @@ function sesAsk(g) {
   const pool = sesEntries(g, 'quiz', e => stageOk(e, g) && !S.askedToday.includes(e.id));
   if (!pool.length || Math.random() >= ASK_CHANCE) return null;
   const e = pickRnd(pool); S.askedToday.push(e.id);
-  const st = playSteps(e.steps); st.forEach(x => { if (x.choices) x.choices.sort(() => Math.random() - .5); }); return st;
+  const st = playSteps(e.steps, { g }); st.forEach(x => { if (x.choices) x.choices.sort(() => Math.random() - .5); }); return st;
 }
 // called by the map: a memory was cleared (react), a gate opened (a layer came off)
 function sessionLevelWon(g, p, first) {
@@ -1696,7 +1701,7 @@ async function sessionLayerOpened(g, L) {
   const extra = L >= 3 ? [{ lines: [['sys', `*** ${GIRLS[g].id} · core reached · every layer faced ***`]] }] : [];
   sessionTalk([...sesBreak(g, L), ...extra]);
   const R = REWARD[g] && REWARD[g][L];
-  if (R) { (S.mailQueue = S.mailQueue || []).push({ from: g, ...R, atts: (R.atts || []).map(a => ({ ...a })) }); }   // delivered tonight
+  if (R) { const dv = docVars(g); (S.mailQueue = S.mailQueue || []).push({ from: g, subject: TL(R.subject, R.subject_vi), body: tpl(TL(R.body, R.body_vi), dv), atts: (R.atts || []).map(a => ({ ...a })) }); }   // delivered tonight
   if (L >= 3) { S.todayFixed.push(g); setTimeout(() => runDialogue(seq('boss', 'boss', [{ lines: [`${GIRLS[g].name} faced her last layer! Gold star, rookie.`, 'She stays with us until the end of the program, though. Rules are rules. Like visas.'] }])), 5200); }
   save(); refresh();
 }
@@ -2011,6 +2016,21 @@ function setupScreen() {
     $('#su-name', el).addEventListener('input', e => { P.name = e.target.value.replace(/[<>]/g, '').trim(); upd(); });
     $('#su-rand', el).onclick = () => { auInit(); SFX.pop(); const r = n => Math.random() * n | 0; P.hair = r(HAIRS.length); P.hc = r(PALETTE.length); P.eye = r(PALETTE.length); P.skin = r(SKIN.length); P.outfit = r(OUTFITS.length); P.oc = r(PALETTE.length); P.acc = r(ACCS.length); upd(); };
     const blinkIv = setInterval(() => { paint(true); setTimeout(() => paint(false), 140); }, 3200);
+    // foreshadowing: twice, for a blink, something underneath this window shows through
+    const GLITCH = [{ t: 7000, tt: 'Choose desired person', wh: "you've been here before" }, { t: 19000, tt: 'Overwriting subject…', ph: 'who were you?', ok: 'Overwrite', wh: 'wake up' }];
+    const glTimers = GLITCH.map(g => setTimeout(() => {
+      if (!el.isConnected || $('.su-modal', el)) return;
+      const tt = $('.tt', el), nm = $('#su-name', el), ok = $('#su-ok', el);
+      el.classList.add('su-glitch'); SFX.glitch(.7);
+      tt.textContent = g.tt; if (g.ph) nm.placeholder = g.ph; if (g.ok) ok.textContent = g.ok;
+      let wh = $('#su-whisper'); if (!wh) { wh = document.createElement('div'); wh.id = 'su-whisper'; wh.setAttribute('aria-hidden', 'true'); document.body.appendChild(wh); }
+      wh.textContent = g.wh; wh.classList.remove('on'); void wh.offsetWidth; wh.classList.add('on');
+      for (let i = 0; i < 5; i++) setTimeout(() => { if (el.isConnected) drawAvatar(cv, { ...P, skin: (P.skin + i + 1) % SKIN.length, eye: (P.eye + 3 * i) % PALETTE.length }, i % 2); }, 90 * i);
+      setTimeout(() => {
+        el.classList.remove('su-glitch'); tt.textContent = 'Choose desired appearance'; nm.placeholder = 'type your name'; ok.textContent = 'Confirm'; paint(false);
+        setTimeout(() => { const w2 = $('#su-whisper'); if (w2) w2.remove(); }, 900);
+      }, REDUCED ? 900 : 640);
+    }, g.t));
     $('#su-ok', el).onclick = () => {
       if (!P.name) { SFX.buzz(); $('#su-name', el).focus(); $('#su-name', el).classList.add('need'); return; }
       auInit(); SFX.click();
@@ -2019,7 +2039,7 @@ function setupScreen() {
       $('.win', el).appendChild(m); $('#su-yes', m).focus();
       $('#su-no', m).onclick = () => { SFX.click(); m.remove(); };
       $('#su-yes', m).onclick = async () => {
-        clearInterval(blinkIv); SFX.click();
+        clearInterval(blinkIv); glTimers.forEach(clearTimeout); SFX.click();
         P.name = P.name.slice(0, 12);
         const player = { ...P, avatar: avatarURL(P) };
         m.innerHTML = `<div class="card bevel load" role="status"><p id="ld-t">Creating avatar…</p><div class="ldbar"><i id="ld-b"></i></div></div>`;
@@ -2064,7 +2084,7 @@ function day1Start() {
 // day 1 on the desktop: the welcome mail lands first, Boss's Yappy message about 5 s later
 async function day1Arrive() {
   await wait(1200);
-  if (!S.flags.welcomeMail) { S.flags.welcomeMail = true; sendMail({ from: 'dive', subject: 'Welcome to DIVE — your appointment', body: `Dear ${S.player ? S.player.name : 'Counsellor'},\n\nCongratulations. We are pleased to confirm your appointment as Counsellor (probationary, 14 days) at the DIVE patient care facility, effective today.\n\nYour duties:\n  · run treatment sessions with your assigned patients (Fix-it)\n  · clear each patient's layers of insecurity, one memory at a time\n  · report to your supervisor, Boss (@r.admin), every morning and night\n\nYour workstation, accommodation and meals are provided. You will not need to leave the premises.\n\nYour training is complete. You may not remember it. This is normal.\n\nYou can't work without a little bit of music. Attached is MusicBox, our special player with "vibe mode": it automatically chooses your music based on the situation. Enjoy.\n\nWelcome aboard,\n— DIVE Human Resources\n\nP.S. Your supervisor is very excited to meet you.`, atts: [{ kind: 'app', name: 'MusicBox.exe' }] }); }
+  if (!S.flags.welcomeMail) { S.flags.welcomeMail = true; sendMail({ from: 'dive', subject: TL('Welcome to DIVE — your appointment', 'Chào mừng đến với DIVE — quyết định bổ nhiệm'), body: TL(`Dear ${S.player ? S.player.name : 'Counsellor'},\n\nCongratulations. We are pleased to confirm your appointment as Counsellor (probationary, 14 days) at the DIVE patient care facility, effective today.\n\nYour duties:\n  · run treatment sessions with your assigned patients (Fix-it)\n  · clear each patient's layers of insecurity, one memory at a time\n  · report to your supervisor, Boss (@r.admin), every morning and night\n\nYour workstation, accommodation and meals are provided. You will not need to leave the premises.\n\nYour training is complete. You may not remember it. This is normal.\n\nYou can't work without a little bit of music. Attached is MusicBox, our special player with "vibe mode": it automatically chooses your music based on the situation. Enjoy.\n\nWelcome aboard,\n— DIVE Human Resources\n\nP.S. Your supervisor is very excited to meet you.`, `Kính gửi ${S.player ? S.player.name : 'Tư vấn viên'},\n\nXin chúc mừng. Chúng tôi vui mừng xác nhận bạn được bổ nhiệm làm Tư vấn viên (thử việc 14 ngày) tại cơ sở chăm sóc bệnh nhân DIVE, có hiệu lực từ hôm nay.\n\nNhiệm vụ của bạn:\n  · thực hiện các buổi trị liệu với bệnh nhân được phân công (Fix-it)\n  · gỡ từng tầng bất an của mỗi bệnh nhân, từng ký ức một\n  · báo cáo với cấp trên, Boss (@r.admin), mỗi sáng và mỗi tối\n\nChỗ làm việc, chỗ ở và bữa ăn đều đã được sắp xếp. Bạn sẽ không cần rời khỏi khuôn viên.\n\nBạn đã hoàn thành khoá đào tạo. Có thể bạn không nhớ. Điều này là bình thường.\n\nLàm việc thì không thể thiếu chút nhạc. Đính kèm là MusicBox, trình phát nhạc đặc biệt của chúng tôi với "vibe mode": tự chọn nhạc theo tình huống. Chúc bạn nghe vui.\n\nChào mừng bạn gia nhập,\n— Phòng Nhân sự DIVE\n\nT.B. Cấp trên của bạn rất háo hức được gặp bạn.`), atts: [{ kind: 'app', name: 'MusicBox.exe' }] }); }
   await wait(5000);
   if (S.day !== 1 || S.flags.briefStarted) return;
   S.flags.d1Yap = true; S.unread.boss = 1; S.flags.ping = 'yap'; SFX.vibrate();
@@ -2073,12 +2093,16 @@ async function day1Arrive() {
   if (VIEWS.yap) openYap('boss');   // Yappy already open: Boss starts talking right away
 }
 async function main() {
+  try { if (localStorage.getItem('cyfh_crt') === '0') document.body.classList.add('nocrt'); } catch (e) { }
+  applyLangFonts(); trStart();
   await loadDialogueData();
+  if (/[?&]langcheck\b/.test(location.search)) window.UI_MISS = UI_MISS;
+  if (!LANG) { await langPicker(); const src = DD.source; DD = compileData(DD_TEXTS); DD.source = src; }   // the lines were read before the choice
   buildTaskbar(); renderIcons(); renderTray();
   let saved = loadSave();
   let auto = false; try { auto = sessionStorage.getItem('cyfh_autostart') === '1'; sessionStorage.removeItem('cyfh_autostart'); } catch (e) { }
   const pick = auto && saved ? 'continue' : await titleScreen(!!(saved && saved.player));
-  if (pick === 'chamber') { await bootOS(); openChamber(); return; }
+  if (pick === 'chamber' && !DEMO) { await bootOS(); openChamber(); return; }
   if (pick === 'new') { wipeSave(); saved = null; }
   if (saved && saved.player) {
     // autosave: continue from the last checkpoint, no menus
@@ -2087,6 +2111,7 @@ async function main() {
     await bootOS();
     if (S.flags.testRun) testRunBanner();
     if (S.flags.ended) { refresh(); endGame(); return; }
+    if (DEMO && S.at === 'demo_end') { refresh(); demoEnd(); return; }
     if (S.flags.rayFace) WHO.boss.name = 'Ray';
     if (S.at === 'reckoning') { S.day = LAST_DAY; await beginReckoning(); return; }
     if (S.at === 'd1') { S.flags.briefStarted = false; S.logs.boss = []; day1Start(); await lockScreen('Welcome back'); day1Arrive(); return; }

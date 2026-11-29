@@ -83,6 +83,15 @@ const OW3 = (() => {
     const core = new THREE.Mesh(new THREE.OctahedronGeometry(.42), K.std(0xffffff, { emissive: ACC, emissiveIntensity: .6 }));
     core.position.set(M.core[0], .8, M.core[1]); K.edges(core, 0xffffff, .8); world.add(core);
     const coreGlow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), K.additive(ACC, .3)); coreGlow.rotation.x = -Math.PI / 2; coreGlow.position.set(M.core[0], .02, M.core[1]); world.add(coreGlow);
+    /* ---- demo: a wall where layer 2 would begin, with a sign above it ---- */
+    if (M.demoWall) {
+      core.visible = false;
+      const Wg = new THREE.Group(); Wg.position.set(M.demoWall.x, 0, M.demoWall.y); world.add(Wg);
+      const wm = K.std(0x1a0c2a, { emissive: ACC, emissiveIntensity: .14 });
+      Wg.add(K.edges(K.box(.6, 2.3, 3.6, wm, 0, 1.15, 0), ACC, .95));
+      for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.62, .12, 3.62), K.additive(0xffd86e, .55)); b.position.set(0, .3 + i * .45, 0); Wg.add(b); }
+      const sign = sprite(label(DEMO_WALL_TEXT(), '#ffd86e', 900, 120, 46), 4.8, .64); sign.position.set(0, 3.3, 0); Wg.add(sign);
+    }
     /* ---- you: a cube that rolls ---- */
     const pl = new THREE.Group(), body = new THREE.Group(); pl.add(body); world.add(pl);
     const S0 = .72, cube = K.box(S0, S0, S0, K.std(ACC, { emissive: ACC, emissiveIntensity: .25 }), 0, 0, 0); K.edges(cube, 0xffffff, .95); body.add(cube);
@@ -145,10 +154,10 @@ const OW3 = (() => {
           if (q.shards.visible) { const tt = fx * 1.2; q.shards.userData.m.opacity = 1 - fx * fx;
             q.shards.children.forEach(b => { const { p, v, r } = b.userData; b.position.set(p[0] + v[0] * tt, Math.max(.05, p[1] + v[1] * tt - 4.9 * tt * tt), p[2] + v[2] * tt); b.rotation.set(r[0] * tt, r[1] * tt, r[2] * tt); }); }
         } else { q.dA.position.z = -.68 - fx * 1.25; q.dB.position.z = .68 + fx * 1.25; q.dA.visible = q.dB.visible = fx < .98; }
-        const ks = owKeys(g)[q.Gt.layer - 1], txt = g === 'ray' ? rayGateLabel(q.Gt, fx >= 1) : fx >= 1 ? `LAYER ${q.Gt.layer} ✓` : `🔒 ${ks.have}/${q.Gt.need}`;
+        const ks = owKeys(g)[q.Gt.layer - 1], txt = g === 'ray' ? rayGateLabel(q.Gt, fx >= 1) : fx >= 1 ? `${TL('LAYER', 'TẦNG')} ${q.Gt.layer} ✓` : `🔒 ${ks.have}/${q.Gt.need}`;
         if (txt !== q.key) { q.key = txt; if (q.tag.material.map) q.tag.material.map.dispose(); q.tag.material.map = label(txt, fx >= 1 ? '#c8f5da' : T.acc); q.tag.material.needsUpdate = true; }
       });
-      const coreOn = S.g[g].layer >= 3; core.rotation.y = t * 1.2; core.position.y = .8 + Math.sin(t * 2) * .08; core.material.emissiveIntensity = coreOn ? .9 : .25; coreGlow.visible = coreOn;
+      const coreOn = S.g[g].layer >= 3 && !M.demoWall; core.rotation.y = t * 1.2; core.position.y = .8 + Math.sin(t * 2) * .08; core.material.emissiveIntensity = coreOn ? .9 : .25; coreGlow.visible = coreOn;
       const [px, pz] = placePlayer(now);
       placeCam(px, pz, now);
       renderer.render(scene, cam);

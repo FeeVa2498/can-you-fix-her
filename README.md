@@ -16,6 +16,9 @@ On GitHub Pages the game reads `data/dialogue.xlsx` fresh on every load (via the
 | Path | What |
 |---|---|
 | `index.html` | The built game (single file) |
+| `demo.html` | The public demo, same build with `DEMO = true`: days 1–3 (Prim, Trix), layer 1 only (a wall past the first gate), ends on a "Thanks for playing" card with a Steam wishlist link (`STEAM_URL` in `src/demo.js`). Own save slot, no test chamber |
+| `src/i18n.js` | English / Tiếng Việt: language picker, Start ▸ Settings, the `ui` sheet translator, `{doc}` (how each girl calls you), `TL(en, vi)` for text in code |
+| `vendor/fonts/` | Handjet (SIL OFL 1.1, `Handjet.LICENSE`): the Vietnamese UI font, packed into the page (DotGothic16 / Pixelify Sans have no Vietnamese letters) |
 | `data/dialogue.xlsx` | Dialogue (writers edit this) |
 | `vendor/xlsx.full.min.js` | SheetJS 0.18.5 (Apache-2.0), reads the workbook in the browser |
 | `vendor/three.min.js` | three.js r149 (MIT, `vendor/three.LICENSE`), packed into `index.html` for the 3D projector |

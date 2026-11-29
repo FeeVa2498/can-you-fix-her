@@ -340,5 +340,5 @@ function morseQuizAnswer(yes) {
   if (yes) { giveKeys('vel', 5); S.flags.vel_morse_right = true; } else SFX.buzz();
   save();
   const d = DD.night[yes ? 'vel_morse_yes' : 'vel_morse_no'];
-  if (d) runDialogue(seq('vel', 'vel', playSteps(d.steps), 'NONE'));
+  if (d) runDialogue(seq('vel', 'vel', playSteps(d.steps, { g: 'vel' }), 'NONE'));
 }

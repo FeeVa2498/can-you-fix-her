@@ -33,7 +33,7 @@ const OW_WORDGAP = { paige: 0 };   // "E | O": the word gap falls inside Paige's
 function owBuild(g) {
   if (OWMAP[g]) return OWMAP[g];
   if (g === 'ray') return (OWMAP.ray = rayMap());
-  const ov = typeof mapOverride === 'function' && mapOverride(g); if (ov) return (OWMAP[g] = ov);   // a layout from the map editor
+  const ov = typeof mapOverride === 'function' && mapOverride(g); if (ov) return (OWMAP[g] = demoCutMap(ov));   // a layout from the map editor
   const lay = owLayers(g), H = 11, mid = OW_MID;
   const cells = [];   // [x, y, v] v: 1 floor · 2 gate · 3 seal
   const nodes = [], gates = [], seals = [];
@@ -86,7 +86,7 @@ function owBuild(g) {
   const W = x + 1, t = new Uint8Array(W * H);
   cells.forEach(([cx, cy, v]) => { if (cx >= 0 && cy >= 0 && cx < W && cy < H && (t[cy * W + cx] === 0 || v > 1)) t[cy * W + cx] = v; });
   const M = { g, W, H, t, nodes, gates, seals, start: [1, mid], core, nodeAt: new Map(nodes.map((n, k) => [n.y * W + n.x, k])) };
-  OWMAP[g] = M; return M;
+  OWMAP[g] = demoCutMap(M); return OWMAP[g];   // the demo stops after layer 1
 }
 function owBfs(t, W, H, [sx, sy]) {
   const d = new Int16Array(W * H).fill(-1), q = [[sx, sy]]; d[sy * W + sx] = 0;
@@ -123,6 +123,7 @@ function owFirstOpen(g) {
 const owGateOpen = (g, G) => g === 'ray' ? rayGateOpen(G) : S.g[g].layer >= G.layer;
 function owPassable(g, x, y) {
   const M = owBuild(g); if (x < 0 || y < 0 || x >= M.W || y >= M.H) return false;
+  if (M.demoWall && x === M.demoWall.x && y === M.demoWall.y) return false;   // demo: the rest of her isn't here
   const v = M.t[y * M.W + x]; if (v === 1) return true;
   if (v === 2) { const G = M.gates.find(G => G.x === x && G.y === y); return owGateOpen(g, G); }
   if (v === 3) { const sl = M.seals.find(q => q.x === x && q.y === y); return !!owState(g).solved[sl.pid]; }
@@ -171,15 +172,15 @@ function owHud() {
   if (OW.g && S.flags['mapmorse_' + OW.g] && !$('.ow-morse') && typeof mapMorseShow === 'function') setTimeout(() => mapMorseShow(OW.g), 50);   // Pixie read this map's Morse
   const g = OW.g; if (!g || !$('#ow-keys')) return;
   const M = owBuild(g), ks = owKeys(g), L = Math.min(M.gates.length, S.g[g].layer + 1), k = ks[L - 1], o = owState(g);
-  const done = S.g[g].layer >= M.gates.length;
+  const done = S.g[g].layer >= M.gates.length, demoDone = M.demoWall && done;
   if (g === 'ray') {
     $('#ow-keys').innerHTML = `${keyIcon(g)} <b>${RAY_GATES.filter(k => S.flags['del_' + k]).length}</b>/4 <small>keys</small> · <b>${raySolved()}</b>/${RAY_ALL} <small>memories</small>`;
     const gi = M.gates.findIndex(G => !G.fin && Math.abs(o.x - G.x) <= 2 && (G.y < 7 ? o.y < 7 : o.y > 7));
     $('#ow-reg').textContent = gi >= 0 ? 'a room' : o.x > 22 ? 'the last room' : 'the hall';
   } else {
-  $('#ow-keys').innerHTML = done ? `${keyIcon(g)} <b>every gate open</b>` : `${keyIcon(g)} <b>${k.have}</b>/${k.need} <small>keys · gate ${L}</small>`;
+  $('#ow-keys').innerHTML = demoDone ? `${keyIcon(g)} <b>${TL('layer 1 faced', 'đã vượt tầng 1')}</b>` : done ? `${keyIcon(g)} <b>every gate open</b>` : `${keyIcon(g)} <b>${k.have}</b>/${k.need} <small>keys · gate ${L}</small>`;
   const region = M.gates.findIndex(G => o.x < G.x); const rg = region < 0 ? 'core' : OW_REGION[region];
-  $('#ow-reg').textContent = `Layer ${region < 0 ? 3 : region + 1} · ${rg}`;
+  $('#ow-reg').textContent = M.demoWall && region < 0 ? `Layer 2 · ${TL('not in the demo', 'không có trong demo')}` : `Layer ${region < 0 ? 3 : region + 1} · ${rg}`;
   }
   const pct = staminaPct(), st = $('#ow-stam');
   st.querySelector('i').style.width = pct + '%'; st.querySelector('b').textContent = `stamina ${pct}%`; st.classList.toggle('low', pct <= 15);
@@ -330,6 +331,7 @@ function owMove(dx, dy) {
   owSpend('map'); if (S.dayOver) return;
   const v = nx >= 0 && ny >= 0 && nx < M.W && ny < M.H ? M.t[ny * M.W + nx] : 0;
   if (v === 2 && !owPassable(g, nx, ny)) { owGate(M.gates.find(G => G.x === nx && G.y === ny)); return; }
+  if (M.demoWall && nx === M.demoWall.x && ny === M.demoWall.y) { SFX.bump(); OW.shake = performance.now(); OW.anim = { from: [o.x, o.y], to: [o.x + dx * .18, o.y + dy * .18], t0: performance.now(), bump: true }; owSay(DEMO_WALL_TEXT().toLowerCase()); return; }
   if (v === 3 && !owPassable(g, nx, ny)) { SFX.bump(); OW.shake = performance.now(); owSay('clear this memory first'); return; }
   if (!owPassable(g, nx, ny)) { SFX.bump(); OW.anim = { from: [o.x, o.y], to: [o.x + dx * .18, o.y + dy * .18], t0: performance.now(), bump: true }; return; }
   OW.anim = { from: [o.x, o.y], to: [nx, ny], t0: performance.now() };

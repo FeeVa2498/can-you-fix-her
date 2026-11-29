@@ -29,14 +29,16 @@ const CH_MEM = {
 function titleScreen(hasSave) {
   return new Promise(res => {
     const el = document.createElement('div'); el.id = 'title';
-    el.innerHTML = `<div class="tt-box"><div class="logo">Can You<br>Fix Her</div><div class="sub">DIVE OS v2.4 ♡</div>
+    el.innerHTML = `<div class="tt-box"><div class="logo no-tr">Can You<br>Fix Her</div><div class="sub">DIVE OS v2.4 ♡${DEMO ? ' <span class="tt-demo">DEMO</span>' : ''}</div>
       <div class="tt-menu">
         <button class="btn primary" data-go="continue" ${hasSave ? '' : 'disabled'}>Continue</button>
         <button class="btn" data-go="new">New game</button>
-        <button class="btn" data-go="chamber">Test chamber</button>
-      </div><div class="tt-note" id="tt-note"></div></div>`;
+        ${DEMO ? '' : '<button class="btn" data-go="chamber">Test chamber</button>'}
+      </div><div class="tt-note" id="tt-note"></div>
+      <div class="tt-lang no-tr" role="group" aria-label="Language / Ngôn ngữ"><button class="btn" data-l="en" aria-pressed="${LANG !== 'vi'}">English</button><button class="btn" data-l="vi" aria-pressed="${LANG === 'vi'}">Tiếng Việt</button></div></div>`;
     document.body.appendChild(el);
     const done = v => { el.classList.add('out'); setTimeout(() => { el.remove(); res(v); }, REDUCED ? 0 : 300); };
+    $$('[data-l]', el).forEach(b => b.onclick = () => { auInit(); SFX.click(); setLang(b.dataset.l); $$('[data-l]', el).forEach(x => x.setAttribute('aria-pressed', String(x.dataset.l === LANG))); });
     $$('[data-go]', el).forEach(b => b.onclick = () => {
       auInit(); SFX.click();
       const v = b.dataset.go;
@@ -331,7 +333,7 @@ function storyMessage(p) {
   return new Promise(res => {
     const g = p.girl, vp = $('#pj-vp'); if (!vp) { res(); return; }
     let arr = typeof sesEntries === 'function' ? sesEntries(g, 'react', e => !e.trigger || /^(WIN|PERFECT)_/.test(e.trigger)) : [];
-    const steps = arr.length ? playSteps(pickRnd(arr).steps) : [FILLER];
+    const steps = arr.length ? playSteps(pickRnd(arr).steps, { g }) : [FILLER];
     const A = ART[g], box = document.createElement('div'); box.className = 'pj-chat';
     box.innerHTML = `<div class="pc-head">${A ? `<img src="${A.face}" alt="">` : '<i>?</i>'}<b>${esc(GIRLS[g].name)}</b><span>Yappy Yappy · now</span></div><div class="pc-log"></div><div class="pc-act"></div>`;
     vp.appendChild(box);

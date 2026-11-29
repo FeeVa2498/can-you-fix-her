@@ -176,7 +176,7 @@ function dlgPlay(sheet, id) {
   if (sheet === 'night_lines') {
     const d = DD.night[id]; if (!d) { toast('Dialogue', `${esc(id)} has no playable lines.`); return; }
     const ix = DD.nightIdx.find(e => e.id === id), g = ix && ix.girl || PLAYABLE.find(k => id.startsWith(k)) || 'prim';
-    S.met[g] = true; openYap(g); runDialogue(seq(g, g, playSteps(d.steps), 'NONE'));
+    S.met[g] = true; openYap(g); runDialogue(seq(g, g, playSteps(d.steps, { g }), 'NONE'));
   } else {
     const e = DD.boss.find(x => x.id === id); if (!e) { toast('Dialogue', `${esc(id)} could not be found.`); return; }
     const g = e.girl || 'prim'; S.met[g] = true;

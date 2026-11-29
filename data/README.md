@@ -208,3 +208,10 @@ Có thể xuống dòng trong ô (Alt+Enter trong Excel). Dùng được biến 
 
 - Tab **Checklist** tự đếm số đoạn đã viết so với mục tiêu gợi ý; cột "Còn thiếu" chuyển xanh khi xong.
 - Nếu bạn mở file `index.html` trực tiếp trên máy (không qua link GitHub Pages), game dùng bản hội thoại được đóng gói sẵn trong file. Muốn cập nhật bản đóng gói thì chạy `python3 build.py` (cần `openpyxl`).
+
+## Tiếng Việt (v78)
+
+- Mỗi tab hội thoại có cột `text_vi` ở cuối. Ô trống thì câu tiếng Anh (`text`) được dùng.
+- `{doc}` / `{Doc}`: cách cô gái gọi người chơi. Prim luôn là *doctor / bác sĩ*. Trix, Paige, Vel cũng gọi *doctor / bác sĩ* cho đến khi cổng layer 1 của cô ấy mở; sau đó lần lượt *newbie / tân thủ*, *player / tay chơi*, *rookie / tân binh*. Dùng được ở cả `text` và `text_vi`. Các cô xưng "tôi"; Boss xưng "tôi" và gọi người chơi "cậu".
+- Tab `ui`: chữ giao diện, `en` (đúng y chữ trên màn hình) → `vi`. Chữ có số hoặc tên bên trong được dịch bằng các mẫu trong `src/i18n.js` (`UI_RX`). Mở game với `?langcheck` rồi gõ `UI_MISS` trong console để xem chữ nào còn tiếng Anh.
+- Thư, câu hệ thống và giọng Boss trên map nằm trong code: dùng `TL('english', 'tiếng việt')`.

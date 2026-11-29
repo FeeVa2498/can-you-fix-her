@@ -46,7 +46,7 @@ function kitNights(el) {
     <h4>Boss · night questions about ${esc(GIRLS[g].name)} (${boss.length})</h4><div class="kit-talk">${boss.map((e, i) => `<button class="btn" data-nb="${i}">${esc(e.id)} <small>${esc(e.kind)}${e.day ? ' · day ' + esc(e.day) : ''}</small></button>`).join('') || '<i>none</i>'}</div>`;
   $$('[data-ng]', el).forEach(x => x.onclick = () => { KIT.ng = x.dataset.ng; kitNights(el); });
   const ready = () => { S.met[g] = true; S.g[g].sessions = Math.max(1, S.g[g].sessions || 0); if (S.active) { S.active = null; S.queue = []; } };
-  $$('[data-nc]', el).forEach(x => x.onclick = () => { SFX.click(); ready(); const d = DD.night[x.dataset.nc]; if (!d) return; openYap(g); runDialogue(seq(g, g, playSteps(d.steps), 'NONE')); });
+  $$('[data-nc]', el).forEach(x => x.onclick = () => { SFX.click(); ready(); const d = DD.night[x.dataset.nc]; if (!d) return; openYap(g); runDialogue(seq(g, g, playSteps(d.steps, { g }), 'NONE')); });
   $$('[data-nb]', el).forEach(x => x.onclick = () => { SFX.click(); ready(); const e = boss[+x.dataset.nb]; openYap('boss'); runDialogue(seq('boss', 'boss', playSteps(e.steps, { girl: GIRLS[g].name }), 'NONE')); });
   $('#kn-sim', el).onclick = () => { SFX.click(); ready(); S.phase = 'day'; S.todayWorked = [g]; S.session = null; S.g[g].ntDone = S.g[g].ntDone || []; goNight(); };
 }
