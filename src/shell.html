@@ -716,8 +716,8 @@ small.dots{color:var(--pink-deep);font-style:italic}
 #langpick{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:16px;box-sizing:border-box;
   background:radial-gradient(#fff 1.4px,transparent 1.6px) 0 0/18px 18px,linear-gradient(160deg,var(--bg-a),var(--bg-b));animation:dayin .4s ease-out}
 #langpick.out{opacity:0;transition:opacity .28s}
-#langpick .lp-win{position:relative;left:auto;top:auto;width:min(440px,100%);height:auto}
-.lp-body{padding:22px 26px;text-align:center}
+.lp-box{display:flex;flex-direction:column;gap:10px;width:min(260px,100%);padding:14px;background:var(--cream);border:3px solid var(--line);border-radius:12px;box-shadow:0 6px 0 var(--line);box-sizing:border-box}
+.lp-box .btn{font-size:20px;padding:10px 14px}
 .lp-h{font-family:'Pixelify Sans','DotGothic16',sans-serif;font-weight:700;font-size:26px;color:var(--ink);line-height:1.15}
 .lp-h small{font-family:'VT323',monospace;font-weight:400;font-size:24px;color:var(--ink-soft)}
 .lp-btns{display:flex;gap:12px;justify-content:center;margin:22px 0 14px;flex-wrap:wrap}
