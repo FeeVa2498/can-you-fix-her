@@ -2265,6 +2265,9 @@ async function step() {
   }
 }
 async function say(ch, n, tok) {
+  // one message at a time: if she already has a message you haven't read (her chat isn't open),
+  // the next one waits until you open it, so nothing piles up while you're elsewhere
+  while (S.unread[ch] > 0 && !liveViews(ch).length) { await wait(250); if (tok !== runToken) return false; }
   const sp = n.speaker, views = liveViews(ch);
   if (sp !== 'sys' && views.length) {
     const tmp = appendMsg(ch, { who: sp, text: '…', t: clockStr(), emo: n.emotion }); tmp.forEach(e => e.classList.add('typing'));
