@@ -480,8 +480,20 @@ function reqList(r) {
   return out;
 }
 function renderAllChoices() { Object.values(VIEWS).forEach(renderChoicesIn); }
+// the chat log sits above the choices: when they appear (and the log gets shorter) keep the last line in view
+function pinChatLog(root) {
+  const log = $('.chat-log', root); if (!log) return;
+  if (!log.__pin) {
+    log.__pin = { atEnd: true };
+    log.addEventListener('scroll', () => { log.__pin.atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 48; });
+    if (window.ResizeObserver) new ResizeObserver(() => { if (log.__pin.atEnd) log.scrollTop = log.scrollHeight; }).observe(log);
+  }
+  log.__pin.atEnd = true; log.scrollTop = log.scrollHeight;
+  requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+}
 function renderChoicesIn(v) {
   if (!v.root.isConnected) return;
+  setTimeout(() => pinChatLog(v.root), 0);
   if (S.tq && S.tq.g === v.ch && !S.active) { if (!$('.tq', v.root)) tqRender(); return; }
   const el = $('.chat-choices', v.root), a = S.active;
   if (a && a.ch === v.ch) {
