@@ -1636,6 +1636,7 @@ body.reckon #app{animation:none}
      Handjet (SIL OFL, vendor/fonts), packed into the page.
    ========================================================= */
 const DEMO = false;
+const CHAMBER_BUILD = false;   // chamber.html: opens straight into the Test chamber
 const LANG_KEY = 'cyfh_lang';
 let LANG = (() => { try { const v = localStorage.getItem(LANG_KEY); return v === 'vi' || v === 'en' ? v : null; } catch (e) { return null; } })();
 const isVI = () => LANG === 'vi';
@@ -3928,7 +3929,7 @@ async function main() {
   let auto = false; try { auto = sessionStorage.getItem('cyfh_autostart') === '1'; sessionStorage.removeItem('cyfh_autostart'); } catch (e) { }   // Designer kit ▸ Big days
   // no title screen: it's a computer, not a game. A save just carries on; otherwise straight to setup.
   // The Test chamber opens with ?chamber (full build only).
-  const pick = !DEMO && !auto && /[?&]chamber\b/.test(location.search) ? 'chamber' : saved && saved.player ? 'continue' : 'new';
+  const pick = !DEMO && !auto && (CHAMBER_BUILD || /[?&]chamber\b/.test(location.search)) ? 'chamber' : saved && saved.player ? 'continue' : 'new';
   document.addEventListener('pointerdown', () => auInit(), { once: true });
   if (pick === 'chamber' && !DEMO) { await bootOS(); openChamber(); return; }
   if (pick === 'new') { wipeSave(); saved = null; }
@@ -5451,7 +5452,8 @@ function renderChamber(b) {
   $('#co-kit', b).onclick = () => { SFX.click(); openKit(); };
   $$('[data-p]', b).forEach(x => x.oncontextmenu = e => { e.preventDefault(); openEditor(x.dataset.p); });
   $('#co-reset', b).onclick = () => { CH.done = {}; chSave(); renderChamber(b); };
-  $('#co-title', b).onclick = () => { location.href = location.pathname; };   // leave ?chamber: back to the computer
+  if (CHAMBER_BUILD) $('#co-title', b).hidden = true;   // chamber.html is only the chamber
+  else $('#co-title', b).onclick = () => { location.href = location.pathname; };   // leave ?chamber: back to the computer
 }
 // tiny preview of a panel (structure only, no answer)
 function miniBoard(p) { return `<svg class="mini g-${p.girl}" viewBox="${vb(p, .6)}" aria-hidden="true">${boardSVG(p, { mini: true })}</svg>`; }

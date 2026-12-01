@@ -91,7 +91,8 @@ function renderChamber(b) {
   $('#co-kit', b).onclick = () => { SFX.click(); openKit(); };
   $$('[data-p]', b).forEach(x => x.oncontextmenu = e => { e.preventDefault(); openEditor(x.dataset.p); });
   $('#co-reset', b).onclick = () => { CH.done = {}; chSave(); renderChamber(b); };
-  $('#co-title', b).onclick = () => { location.href = location.pathname; };   // leave ?chamber: back to the computer
+  if (CHAMBER_BUILD) $('#co-title', b).hidden = true;   // chamber.html is only the chamber
+  else $('#co-title', b).onclick = () => { location.href = location.pathname; };   // leave ?chamber: back to the computer
 }
 // tiny preview of a panel (structure only, no answer)
 function miniBoard(p) { return `<svg class="mini g-${p.girl}" viewBox="${vb(p, .6)}" aria-hidden="true">${boardSVG(p, { mini: true })}</svg>`; }

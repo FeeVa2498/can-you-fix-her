@@ -17,6 +17,7 @@ On GitHub Pages the game reads `data/dialogue.xlsx` fresh on every load (via the
 |---|---|
 | `index.html` | The built game (single file) |
 | `demo.html` | The public demo, same build with `DEMO = true`: days 1–3 (Prim, Trix), layer 1 only (a wall past the first gate), ends on a "Thanks for playing" card with a Steam wishlist link (`STEAM_URL` in `src/demo.js`). Own save slot, no test chamber |
+| `chamber.html` | Same full game, but it opens straight into the Test chamber (level editor, Designer kit). Shares the save and level edits of this browser with `index.html` |
 | `src/i18n.js` | English / Tiếng Việt: language picker, Start ▸ Settings, the `ui` sheet translator, `{doc}` (how each girl calls you), `TL(en, vi)` for text in code |
 | `vendor/fonts/` | Handjet (SIL OFL 1.1, `Handjet.LICENSE`): the Vietnamese UI font, packed into the page (DotGothic16 / Pixelify Sans have no Vietnamese letters) |
 | `data/dialogue.xlsx` | Dialogue (writers edit this) |

@@ -53,17 +53,19 @@ out = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
        '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
        + page[:i] + '\n</head>\n<body>\n' + page[i:] + '</body>\n</html>\n')
 # index.html = the full game · demo.html = the public demo (days 1-3, layer 1 only, ends on a thank-you card)
-for name, demo in (('index.html', 'false'), ('demo.html', 'true')):
-    page_out = out.replace('const DEMO = __DEMO__;', f'const DEMO = {demo};', 1)
+# chamber.html = the full game opening straight into the Test chamber (for testing levels and the Designer kit)
+for name, demo, chamber in (('index.html', 'false', 'false'), ('demo.html', 'true', 'false'), ('chamber.html', 'false', 'true')):
+    page_out = out.replace('const DEMO = __DEMO__;', f'const DEMO = {demo};', 1).replace('const CHAMBER_BUILD = __CHAMBER__;', f'const CHAMBER_BUILD = {chamber};', 1)
     if demo == 'true': page_out = page_out.replace('<title>Can You Fix Her</title>', '<title>Can You Fix Her · Demo</title>', 1)
+    if chamber == 'true': page_out = page_out.replace('<title>Can You Fix Her</title>', '<title>Can You Fix Her · Test chamber</title>', 1)
     open(P(name), 'w', encoding='utf-8').write(page_out)
 
 # syntax check when node is available
 try:
-    s = out[out.rindex('<script>') + 8:out.rindex('</script>')].replace('const DEMO = __DEMO__;', 'const DEMO = false;', 1)
+    s = out[out.rindex('<script>') + 8:out.rindex('</script>')].replace('const DEMO = __DEMO__;', 'const DEMO = false;', 1).replace('const CHAMBER_BUILD = __CHAMBER__;', 'const CHAMBER_BUILD = false;', 1)
     tmp = P('.build_check.js'); open(tmp, 'w', encoding='utf-8').write(s)
     r = subprocess.run(['node', '--check', tmp], capture_output=True, text=True); os.remove(tmp)
     if r.returncode: print(r.stderr); sys.exit(1)
 except FileNotFoundError:
     pass
-print('built index.html + demo.html', len(out) // 1024, 'KB')
+print('built index.html + demo.html + chamber.html', len(out) // 1024, 'KB')

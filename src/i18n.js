@@ -10,6 +10,7 @@
      Handjet (SIL OFL, vendor/fonts), packed into the page.
    ========================================================= */
 const DEMO = __DEMO__;
+const CHAMBER_BUILD = __CHAMBER__;   // chamber.html: opens straight into the Test chamber
 const LANG_KEY = 'cyfh_lang';
 let LANG = (() => { try { const v = localStorage.getItem(LANG_KEY); return v === 'vi' || v === 'en' ? v : null; } catch (e) { return null; } })();
 const isVI = () => LANG === 'vi';
