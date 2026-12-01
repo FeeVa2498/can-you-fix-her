@@ -1898,7 +1898,9 @@ function save() { /* progress is written at checkpoints only (start of morning, 
 function loadSave() { try { const t = localStorage.getItem(SAVE_KEY); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
 function wipeSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } }
 const UPD = new Set();
-setInterval(() => { if (S.flags && (S.flags.ping || S.flags.mailPing) && !document.getElementById('setup') && !document.getElementById('blackout')) SFX.vibrate(); }, 2600);
+// unread chat messages and unread mail make their app buzz (sound) and shake (icon) until you look
+const yapUnread = () => S && S.unread ? ['boss', ...PLAYABLE].reduce((a, k) => a + (S.unread[k] || 0), 0) : 0;
+setInterval(() => { if (S.flags && (S.flags.ping || S.flags.mailPing || yapUnread() > 0) && !document.getElementById('setup') && !document.getElementById('blackout') && !document.getElementById('lock')) SFX.vibrate(); }, 2600);
 function refresh() { UPD.forEach(f => { try { f(); } catch (e) { console.error(e); } }); try { if (typeof profCheck === 'function' && S.player && !S.flags.chamber) profCheck(); } catch (e) { } renderIcons(); renderTray(); applyAtmos(); }
 const layersTotal = () => ORDER.reduce((a, k) => a + S.g[k].layer, 0);
 const clockStr = () => { const m = S.mins % (24 * 60); return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60); };
@@ -2173,7 +2175,7 @@ function mountChat(key, root, ch) {
   $('.chat-log', root).addEventListener('click', () => { skipTyping = true; });
   VIEWS[key] = { ch, root }; renderView(key);
 }
-function setViewCh(key, ch) { if (!VIEWS[key]) return; VIEWS[key].ch = ch; S.unread[ch] = 0; renderView(key); }
+function setViewCh(key, ch) { if (!VIEWS[key]) return; VIEWS[key].ch = ch; S.unread[ch] = 0; renderView(key); renderIcons(); }
 function liveViews(ch) { return Object.values(VIEWS).filter(v => v.ch === ch && v.root.isConnected && !v.root.closest('.win').hidden); }
 function chStatus(ch) {
   if (ch === 'boss') return WHO.boss.sub;
@@ -2483,7 +2485,7 @@ function renderIcons() {
   const unread = ['boss', ...PLAYABLE].reduce((a, k) => a + (S.unread[k] || 0), 0);
   const mailUnread = S.mail.filter(m => !m.read).length;
   const list = [
-    { id: 'yap', label: 'Yappy Yappy', ic: 'chat', fn: () => openYap(), badge: unread, ping: S.flags.ping === 'yap' },
+    { id: 'yap', label: 'Yappy Yappy', ic: 'chat', fn: () => openYap(), badge: unread, ping: S.flags.ping === 'yap' || unread > 0 },
     { id: 'mail', label: 'DiveMail', ic: 'mail', fn: openMail, badge: mailUnread, ping: !!S.flags.mailPing && mailUnread > 0 },
     { id: 'brain', label: 'Fix-it', ic: 'wrench', fn: openBrain, ping: S.flags.ping === 'brain', isNew: S.phase === 'day' && availableToday().length > 0 && !S.session },
     { id: 'mbox', label: 'MementoBox', ic: 'box', fn: openMBox },
@@ -3293,13 +3295,14 @@ async function goNight() {
   S.phase = 'night'; S.mins = 22 * 60 + 14;
   S.night = { chats: 0, with: [], bossPending: true, bossDone: false };
   checkpoint('night');
-  closeWorkWins(); applyAtmos(); refresh();
+  Object.keys(WINS).forEach(id => { if (id !== 'music') closeWin(id); });   // the night starts on a clean desktop: everything closes but MusicBox
+  applyAtmos(); refresh();
   await lockScreen('Shift over');
   if (S.day === 1 && !S.flags.policyMail) { S.flags.policyMail = true; sendMail({ from: 'dive', subject: TL('Facility policy', 'Quy định của cơ sở'), body: TL('Welcome to the DIVE facility.\n\n1. Staff and patients may not leave the premises until all treatments are complete.\n2. During seismic events, remain indoors.\n3. Do not discuss your training. You have completed it.\n\n— DIVE Administration', 'Chào mừng đến với cơ sở DIVE.\n\n1. Nhân viên và bệnh nhân không được rời khỏi khuôn viên cho đến khi mọi đợt điều trị hoàn tất.\n2. Khi có động đất, hãy ở yên trong nhà.\n3. Không bàn về khoá đào tạo của bạn. Bạn đã hoàn thành nó.\n\n— Ban Quản lý DIVE') }); }
   if (S.mailQueue && S.mailQueue.length) { const q = S.mailQueue; S.mailQueue = []; for (const m of q) { sendMail(m); await wait(700); } }
   S.unread.boss = (S.unread.boss || 0) + 1;
   PLAYABLE.forEach(g => { if (girlWaiting(g)) S.unread[g] = (S.unread[g] || 0) + 1; });
-  SFX.chime(); openYap('boss'); refresh();
+  SFX.chime(); SFX.vibrate(); refresh();   // Yappy stays closed and shakes until you open it
   toast('Yappy Yappy', '<b>Boss</b> sent you a message.');
   for (const g of PLAYABLE.filter(nightMust)) { await wait(900); SFX.vibrate(); toast('Yappy Yappy', `<b>${esc(GIRLS[g].name)}</b> sent you a message.`); }
 }
