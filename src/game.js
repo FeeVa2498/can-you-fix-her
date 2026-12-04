@@ -2104,7 +2104,10 @@ function setupScreen() {
         const w = $('.win', el); w.classList.remove('su-nope'); void w.offsetWidth; w.classList.add('su-nope');
         const box = $('#su-egg', el);
         box.innerHTML = `${egg.av.length ? `<div class="su-egg-avs">${egg.av.map(k => `<img class="av" src="${eggAvatar(k)}" alt="">`).join('')}</div>` : ''}<div class="su-egg-tx">${esc(egg.text)}</div>`;
-        box.hidden = false; $('#su-name', el).focus(); return;
+        box.classList.remove('out'); box.hidden = false; $('#su-name', el).focus();
+        clearTimeout(box._t1); clearTimeout(box._t2);   // it stays a moment, then fades away
+        box._t1 = setTimeout(() => { box.classList.add('out'); box._t2 = setTimeout(() => { box.hidden = true; box.classList.remove('out'); }, 700); }, REDUCED ? 3000 : 3500);
+        return;
       }
       auInit(); SFX.click();
       const m = document.createElement('div'); m.className = 'su-modal';
