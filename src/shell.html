@@ -1380,7 +1380,8 @@ body.reckon #app{animation:none}
 .nz-lines b{font:400 12px var(--fun);color:var(--c);filter:brightness(.8);margin-right:4px}
 .nz-stk{position:absolute;font:600 22px var(--hand);color:#2a1430;pointer-events:none}.nz-stk.s1{right:34px;top:170px;background:#7dffb0;padding:2px 12px;border-radius:50%;transform:rotate(-12deg);box-shadow:2px 2px 0 #2a1430;font:400 16px var(--fun)}
 .nz-stk.s2{right:30px;top:236px;color:#fff;transform:rotate(-4deg);font-size:18px}
-.nz-cover:has(.nz-pola.dog) .nz-stk.s1{top:258px;right:150px}.nz-cover:has(.nz-pola.dog) .nz-stk.s2{top:268px}   /* the dog's caption is two lines: stickers move down */
+/* v138: both stickers sit on the photo's top-right corner, every day */
+.nz-stk.s1{right:6px;top:8px;z-index:3}.nz-stk.s2{right:4px;top:42px;z-index:3;transform:rotate(6deg);text-shadow:1px 1px 0 #2a1430,-1px 0 0 #2a1430,0 -1px 0 #2a1430}
 .nz-ticker{position:sticky;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;background:#2a1430;color:#fff;height:28px;overflow:hidden}
 .nz-ticker>b{flex:0 0 auto;font:400 12px var(--fun);background:#ffe14d;color:#2a1430;padding:0 10px;height:100%;display:grid;place-items:center;z-index:1}
 .nz-tk{display:flex;white-space:nowrap;animation:nztk 38s linear infinite;font:10px var(--mono);letter-spacing:.04em;opacity:.85}.nz-tk span{padding-right:20px}
