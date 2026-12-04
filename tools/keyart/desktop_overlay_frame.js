@@ -1,0 +1,14 @@
+const { chromium } = require('playwright'); const W = ms => new Promise(r => setTimeout(r, ms));
+(async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1920, height: 1080 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(fr => { window.FRAME = fr; }, process.env.FRAME ? JSON.parse(process.env.FRAME) : null); await p.goto('file://' + require('path').resolve(__dirname, '../../chamber.html') + ''); await p.evaluate(() => localStorage.setItem('cyfh_lang', 'en')); await p.reload(); await W(3000);
+  await p.evaluate(() => { Object.keys(WINS).forEach(k => closeWin(k)); if (typeof PIX !== 'undefined' && PIX.on) pixieOff();
+    S.flags.chamber = false; S.apps = ['Newsie.exe', 'MusicBox.exe', 'Pixie.exe', 'Snap.exe']; S.desk = { hide: [], bin: false }; S.unread = {}; S.flags.mailPing = false; S.flags.ping = false; renderIcons(); renderTray();
+    openYap('prim'); openBrain(); Object.values(WINS).forEach(w => w.el.style.visibility = 'hidden');
+    if (window.FRAME) { const f = document.createElement('div'); f.className = 'win'; f.id = 'ka-frame';
+      f.style.cssText = `position:fixed;left:${FRAME[0]}px;top:${FRAME[1]}px;width:${FRAME[2]}px;height:${FRAME[3]}px;z-index:500;background:transparent!important;box-shadow:10px 12px 0 rgba(60,20,110,.28);transform:rotate(${FRAME[4] || 0}deg)`;
+      f.innerHTML = '<div class="titlebar"><span class="tt">PRIM_01 · Fix-it.exe</span><span class="tbtns"><button class="btn tbtn">_</button><button class="btn tbtn">×</button></span></div><div style="position:absolute;inset:34px 0 0 0;background:transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.6)"></div>';
+      document.body.appendChild(f); } document.querySelectorAll('.toast').forEach(t => t.remove());
+    const st = document.createElement('style'); st.textContent = 'html,body,#app,#desktop{background:transparent!important}#ka-frame,#ka-frame>*{background:transparent!important}#ka-frame .titlebar{background:linear-gradient(90deg,#ff8ac8,#b693ef)!important;display:flex;align-items:center}#ka-frame .tbtns{display:flex;gap:4px;margin-left:auto}#ka-frame{border-width:3px!important}#desktop::after,#desktop::before,#crt,.crt{display:none!important}'; document.head.appendChild(st); });
+  await W(600); await p.mouse.move(1919, 500);
+  await p.screenshot({ path: process.env.OUT || 'ui_overlay.png', omitBackground: true });
+  console.log(await p.evaluate(() => [...document.querySelectorAll('#icons .dicon')].map(x => x.dataset.id)), errs); await b.close(); })();
