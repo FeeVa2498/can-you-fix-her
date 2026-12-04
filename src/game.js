@@ -83,9 +83,8 @@ function auInit() {
   AU.master = ctx.createGain(); AU.master.gain.value = AU.on ? .5 : 0; AU.master.connect(ctx.destination);
   AU.lp = ctx.createBiquadFilter(); AU.lp.type = 'lowpass'; AU.lp.frequency.value = 1700;
   AU.music = ctx.createGain(); AU.music.gain.value = .15; AU.lp.connect(AU.music); AU.music.connect(AU.master);
-  const len = ctx.sampleRate * 2, crack = ctx.createBuffer(1, len, ctx.sampleRate), cd = crack.getChannelData(0);
-  for (let i = 0; i < len; i++) cd[i] = Math.random() < .0008 ? (Math.random() * 2 - 1) : (Math.random() * 2 - 1) * .012;
-  const s = ctx.createBufferSource(); s.buffer = crack; s.loop = true; AU.crackle = ctx.createGain(); AU.crackle.gain.value = .2; s.connect(AU.crackle); AU.crackle.connect(AU.master); s.start();
+  // v123: the looping static crackle (the "rẹt rẹt" under everything) is gone; AU.crackle stays as a silent node
+  AU.crackle = ctx.createGain(); AU.crackle.gain.value = 0;
   pcAmbience(); setDegrade();
 }
 function setDegrade() {
@@ -93,7 +92,6 @@ function setDegrade() {
   const d = clamp(layersTotal() / 10 + S.quakes * .08, 0, 1); AU.degrade = d;
   const t = AU.ctx.currentTime;
   AU.lp.frequency.setTargetAtTime((S.phase === 'night' ? 1100 : 1700) - d * 700, t, .5);
-  AU.crackle.gain.setTargetAtTime(.18 + d * .5, t, .5);
 }
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 function tone(f, t, dur, vol, type = 'sine', dest) {
