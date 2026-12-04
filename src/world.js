@@ -142,6 +142,8 @@ function openWorld(g) {
   openWin('fixit', { title: `Fix-it · ${GIRLS[g].name}`, icon: 'brain', w: ww, h: Math.min(H - 16, 720), x, y: 8, noClose: () => !!S.session,
     onClose: () => { owStop(); }, render: b => owRenderShell(b) });
   placeWin('fixit', x, 8, ww, Math.min(H - 16, 720));
+  // during a session the temp chat is docked to the right of the gameplay window: same top and height, they move together
+  if (S.session && g !== 'ray' && WINS.yap) { placeWin('yap', x + ww + 8, 8, cw, Math.min(H - 16, 720)); dockWins('fixit', 'yap'); }
   focusWin('fixit');
 }
 function owRenderShell(b) {

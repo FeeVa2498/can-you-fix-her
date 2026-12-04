@@ -2279,6 +2279,7 @@ async function say(ch, n, tok) {
   if (S.phase !== 'day') tick(); const m = { who: sp, text: n.text, t: clockStr(), emo: n.emotion || undefined };
   if (ch === 'session' && PORTRAIT[sp] && n.emotion) setFeedEmo(n.emotion);
   S.logs[ch].push(m);
+  if (ch === 'session' && GIRLS[sp] && liveViews(ch).length) SFX.chime();   // she wrote in the temp chat: a message sound, so you notice while playing
   if (liveViews(ch).length) {
     const els = appendMsg(ch, { ...m, text: '' });
     await Promise.all(els.map(el => typeInto(el.querySelector('.tx') || el, n.text)));
@@ -2442,22 +2443,31 @@ function openWin(id, o) {
   dk.appendChild(el);
   const rec = { el, o, body: el.querySelector('.win-body'), upd: [] }; WINS[id] = rec;
   el.addEventListener('pointerdown', () => focusWin(id), true);
-  const minimize = () => { el.hidden = true; renderTasks(); };
+  const minimize = () => { el.hidden = true; if (DOCK[id] && WINS[DOCK[id]]) WINS[DOCK[id]].el.hidden = true; renderTasks(); };
   el.querySelector('[data-a=close]').onclick = () => { SFX.click(); if (o.tray) { rec.tray = true; el.hidden = true; renderTasks(); renderTrayApps(); return; } if (o.noClose && o.noClose()) { minimize(); toast(o.title, o.closeMsg || 'This window stays open until the session ends.'); } else closeWin(id); };
   el.querySelector('[data-a=min]').onclick = () => { SFX.click(); minimize(); };
   const tb = el.querySelector('.titlebar');
   tb.addEventListener('pointerdown', e => {
     if (e.target.closest('button') || narrow()) return;
     const sx = e.clientX, sy = e.clientY, ox = el.offsetLeft, oy = el.offsetTop; tb.setPointerCapture(e.pointerId);
-    const mv = ev => { el.style.left = clamp(ox + ev.clientX - sx, -el.offsetWidth + 80, dk.clientWidth - 60) + 'px'; el.style.top = clamp(oy + ev.clientY - sy, 0, dk.clientHeight - 30) + 'px'; };
+    const pt = DOCK[id] && WINS[DOCK[id]] ? WINS[DOCK[id]].el : null, px = pt ? pt.offsetLeft - ox : 0, py = pt ? pt.offsetTop - oy : 0;   // a docked window comes along
+    const mv = ev => {
+      el.style.left = clamp(ox + ev.clientX - sx, -el.offsetWidth + 80, dk.clientWidth - 60) + 'px'; el.style.top = clamp(oy + ev.clientY - sy, 0, dk.clientHeight - 30) + 'px';
+      if (pt) { pt.style.left = (el.offsetLeft + px) + 'px'; pt.style.top = (el.offsetTop + py) + 'px'; }
+    };
     const up = () => { tb.removeEventListener('pointermove', mv); tb.removeEventListener('pointerup', up); };
     tb.addEventListener('pointermove', mv); tb.addEventListener('pointerup', up);
   });
   o.render(rec.body, rec); focusWin(id); renderTasks();
   return rec;
 }
-function closeWin(id) { const w = WINS[id]; if (!w) return; w.upd.forEach(f => UPD.delete(f)); if (w.o.onClose) w.o.onClose(); w.el.remove(); delete WINS[id]; renderTasks(); }
-function focusWin(id) { Object.entries(WINS).forEach(([k, w]) => w.el.classList.toggle('inactive', k !== id)); const w = WINS[id]; if (w) { w.el.hidden = false; w.el.style.zIndex = ++zTop; } renderTasks(); }
+/* docked windows: two windows that move, come to the front and minimize together
+   (during a session the temp chat is docked to the Fix-it gameplay window) */
+const DOCK = {};
+function dockWins(a, b) { DOCK[a] = b; DOCK[b] = a; [a, b].forEach(k => WINS[k] && WINS[k].el.classList.add('docked')); }
+function undock(id) { const p = DOCK[id]; [id, p].forEach(k => { if (k) { delete DOCK[k]; if (WINS[k]) WINS[k].el.classList.remove('docked'); } }); }
+function closeWin(id) { const w = WINS[id]; if (!w) return; if (DOCK[id]) undock(id); w.upd.forEach(f => UPD.delete(f)); if (w.o.onClose) w.o.onClose(); w.el.remove(); delete WINS[id]; renderTasks(); }
+function focusWin(id) { const p = DOCK[id] && WINS[DOCK[id]] ? DOCK[id] : null; Object.entries(WINS).forEach(([k, w]) => w.el.classList.toggle('inactive', k !== id && k !== p)); if (p) { WINS[p].el.hidden = false; WINS[p].el.style.zIndex = ++zTop; } const w = WINS[id]; if (w) { w.el.hidden = false; w.el.style.zIndex = ++zTop; } renderTasks(); }
 function addUpd(rec, f) { rec.upd.push(f); UPD.add(f); }
 function renderTasks() {
   const t = $('#tasks'); if (!t) return;
@@ -3493,8 +3503,9 @@ function startSession(g) {
   // she talks first; the scan only starts once the chat is done
   if (g === 'ray') { yapCh = 'boss'; setViewCh('yap', 'boss'); renderBuddies(); sessionScan(); return; }   // no small talk on the last day; Ray talks in her own chat
   // Paige: heads or tails before every session; call it right and the session runs on a lucky streak
-  if (g === 'paige') { runDialogue(seq('session', g, [...sesIntro(g), paigeCoinStep()], 'SES_COIN')); return; }
+  if (g === 'paige') { runDialogue(seq('session', g, [...sesIntro(g), paigeCoinStep()], 'SES_COIN')); sessionScan(); return; }
   runDialogue(seq('session', g, sesIntro(g), 'SES_SCAN'));
+  sessionScan();   // straight into her map; she talks in the temp chat docked beside it
 }
 // the feed on the left, the chat on the right; the map window goes in the middle after the scan
 function sessionLayout(g) {
@@ -3506,8 +3517,7 @@ function sessionLayout(g) {
 async function sessionScan() {
   const ss = S.session; if (!ss || ss.scanned) return;
   ss.scanned = true;
-  const g = ss.g, first = owFirstOpen(g);
-  if (first && g !== 'ray') await magnifierIntro(first, { noCam: true });
+  const g = ss.g;   // (no Magnifier scan screen any more: DIVE opens the map)
   ['magnifier', 'feedcam'].forEach(closeWin);
   if (!S.session) return;
   openWorld(g);
@@ -3929,7 +3939,9 @@ function day1Start() {
 async function day1Arrive() {
   await wait(1200);
   if (!S.flags.welcomeMail) { S.flags.welcomeMail = true; sendMail({ from: 'dive', subject: TL('Welcome to DIVE — your appointment', 'Chào mừng đến với DIVE — quyết định bổ nhiệm'), body: TL(`Dear ${S.player ? S.player.name : 'Counsellor'},\n\nCongratulations. We are pleased to confirm your appointment as Counsellor (probationary, 14 days) at the DIVE patient care facility, effective today.\n\nYour duties:\n  · run treatment sessions with your assigned patients (Fix-it)\n  · clear each patient's layers of insecurity, one memory at a time\n  · report to your supervisor, Boss (@r.admin), every morning and night\n\nYour workstation, accommodation and meals are provided. You will not need to leave the premises.\n\nYour training is complete. You may not remember it. This is normal.\n\nYou can't work without a little bit of music. Attached is MusicBox, our special player with "vibe mode": it automatically chooses your music based on the situation. Enjoy.\n\nWelcome aboard,\n— DIVE Human Resources\n\nP.S. Your supervisor is very excited to meet you.`, `Kính gửi ${S.player ? S.player.name : 'Tư vấn viên'},\n\nXin chúc mừng. Chúng tôi vui mừng xác nhận bạn được bổ nhiệm làm Tư vấn viên (thử việc 14 ngày) tại cơ sở chăm sóc bệnh nhân DIVE, có hiệu lực từ hôm nay.\n\nNhiệm vụ của bạn:\n  · thực hiện các buổi trị liệu với bệnh nhân được phân công (Fix-it)\n  · gỡ từng tầng bất an của mỗi bệnh nhân, từng ký ức một\n  · báo cáo với cấp trên, Boss (@r.admin), mỗi sáng và mỗi tối\n\nChỗ làm việc, chỗ ở và bữa ăn đều đã được sắp xếp. Bạn sẽ không cần rời khỏi khuôn viên.\n\nBạn đã hoàn thành khoá đào tạo. Có thể bạn không nhớ. Điều này là bình thường.\n\nLàm việc thì không thể thiếu chút nhạc. Đính kèm là MusicBox, trình phát nhạc đặc biệt của chúng tôi với "vibe mode": tự chọn nhạc theo tình huống. Chúc bạn nghe vui.\n\nChào mừng bạn gia nhập,\n— Phòng Nhân sự DIVE\n\nT.B. Cấp trên của bạn rất háo hức được gặp bạn.`), atts: [{ kind: 'app', name: 'MusicBox.exe' }] }); }
-  await wait(5000);
+  // Boss writes only after you've installed MusicBox from that mail
+  while (!S.apps.includes('MusicBox.exe')) { await wait(500); if (S.day !== 1 || S.flags.briefStarted || !S.player) return; }
+  await wait(2500);
   if (S.day !== 1 || S.flags.briefStarted) return;
   S.flags.d1Yap = true; S.unread.boss = 1; S.flags.ping = 'yap'; SFX.vibrate();
   toast('Yappy Yappy', '<b>Boss</b> sent you a message.', () => openYap('boss'));
@@ -4536,6 +4548,8 @@ function openWorld(g) {
   openWin('fixit', { title: `Fix-it · ${GIRLS[g].name}`, icon: 'brain', w: ww, h: Math.min(H - 16, 720), x, y: 8, noClose: () => !!S.session,
     onClose: () => { owStop(); }, render: b => owRenderShell(b) });
   placeWin('fixit', x, 8, ww, Math.min(H - 16, 720));
+  // during a session the temp chat is docked to the right of the gameplay window: same top and height, they move together
+  if (S.session && g !== 'ray' && WINS.yap) { placeWin('yap', x + ww + 8, 8, cw, Math.min(H - 16, 720)); dockWins('fixit', 'yap'); }
   focusWin('fixit');
 }
 function owRenderShell(b) {
