@@ -142,8 +142,8 @@ setInterval(() => {
 }, 1200);
 function mbSetVol(v) { MB.vol = v; mbSave(); if (MB.el) MB.el.volume = v * .55 * (AU.on ? 1 : 0); else if (MB.bus && MB.playing) MB.bus.gain.setTargetAtTime(v * .9, AU.ctx.currentTime, .1); }
 
-/* ---------------- MusicBox.exe: compact skin ---------------- */
-function openMusicBox() {
+/* ---------------- MusicBox.exe: the old compact skin (kept; not used since the bunny skin, v118) ---------------- */
+function openMusicBoxClassic() {
   S.used = S.used || {}; S.used['MusicBox.exe'] = true;
   auInit(); mbInit(); pcBusy(6);
   if (WINS.music) { WINS.music.tray = false; renderTrayApps(); }
@@ -169,12 +169,56 @@ function openMusicBox() {
     mbRender(); mbVis();
   } });
 }
+/* ---------------- MusicBox.exe: bunny keychain skin (artist's art, src/art/musicbox) ----------------
+   Laid out 1:1 on the artist's 1920×1080 mock (origin = top-left of body.png), then scaled by MBX_SCALE. */
+const MBX_ART = __MBX_ART__;
+const MBX_SCALE = .6, MBX_W = 645, MBX_H = 628;
+function openMusicBox() {
+  if (!MBX_ART.body) return openMusicBoxClassic();
+  S.used = S.used || {}; S.used['MusicBox.exe'] = true;
+  auInit(); mbInit(); pcBusy(6);
+  if (WINS.music) { WINS.music.tray = false; renderTrayApps(); }
+  const A = k => MBX_ART[k], w = Math.round(MBX_W * MBX_SCALE), h = Math.round(MBX_H * MBX_SCALE), dk = $('#desktop');
+  openWin('music', { title: 'MusicBox.exe', icon: 'note', w, h, x: Math.max(6, (dk ? dk.clientWidth : 1200) - w - 40), y: 40, skin: true, cls: 'bunny', tray: true, dragSel: '.mbz-body,.mbz-screen,.mbz-chain',
+    render: (b, rec) => {
+    b.innerHTML = `<div class="mbz" style="--mbs:${MBX_SCALE}">
+      <img class="mbz-chain k1" src="${A('keychain_01')}" alt="" draggable="false"><img class="mbz-chain k2" src="${A('keychain_02')}" alt="" draggable="false">
+      <img class="mbz-body" src="${A('body')}" alt="" draggable="false">
+      <button class="mbz-vibe no-tr" id="mb-vibe" aria-pressed="false" title="${TL("Vibe mode: MusicBox picks the track for what's happening", "Chế độ Vibe: MusicBox tự chọn bài theo chuyện đang xảy ra")}" style="background-image:url(${A('button_vibe')})">VIBE</button>
+      <label class="mbz-vol" title="Volume" style="background-image:url(${A('volume_01')})"><i class="fill" style="background-image:url(${A('volume_02')})"></i><img class="knob" src="${A('volume_03')}" alt="" draggable="false"><input type="range" id="mb-vol" min="0" max="1" step=".05" aria-label="Volume"></label>
+      <div class="mbz-screen" style="background-image:url(${A('screen')})">
+        <div class="mbx-mq no-tr"><span id="mb-title"></span></div>
+        <div class="mbz-row no-tr"><span id="mb-mode"></span><span id="mb-time">00:00</span></div>
+        <canvas id="mb-vis" width="300" height="60"></canvas>
+        <div class="mbz-hearts" aria-hidden="true">${[1, 2, 3, 4].map(i => `<img src="${A('heart_0' + i)}" alt="" style="--i:${i}">`).join('')}</div>
+      </div>
+      <div class="mbz-list" style="background-image:url(${A('playlist')})"><select id="mb-list" class="no-tr" aria-label="Playlist">${mbTracks().map(t => `<option value="${t.id}">${esc(t.title)} - ${esc(t.by)}</option>`).join('')}</select><img src="${A('icon_more')}" alt="" draggable="false"></div>
+      <button class="mbz-btn prev" id="mb-prev" aria-label="Previous track"><img src="${A('button_pre')}" alt="" draggable="false"></button>
+      <button class="mbz-btn play" id="mb-play" aria-label="Play or pause"><img class="pl" src="${A('button_play')}" alt="" draggable="false"><img class="pa" src="${A('button_pause')}" alt="" draggable="false"></button>
+      <button class="mbz-btn next" id="mb-next" aria-label="Next track"><img src="${A('button_next')}" alt="" draggable="false"></button>
+      <button class="mbz-btn mini" id="mb-mini" aria-label="Minimize"><img src="${A('button_mini')}" alt="" draggable="false"></button>
+      <button class="mbz-btn x" id="mb-x" aria-label="Close"><img src="${A('button_x')}" alt="" draggable="false"></button>
+    </div>`;
+    const el = rec.el;
+    $('#mb-mini', b).onclick = () => el.querySelector('.titlebar [data-a=min]').click();
+    $('#mb-x', b).onclick = () => el.querySelector('.titlebar [data-a=close]').click();
+    $('#mb-play', b).onclick = () => { SFX.click(); if (MB.playing) mbPause(); else mbPlay(MB.vibe ? (TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id : (MB.cur || 'lull')); };
+    $('#mb-prev', b).onclick = () => { SFX.click(); mbStep(-1); };
+    $('#mb-next', b).onclick = () => { SFX.click(); mbStep(1); };
+    $('#mb-vibe', b).onclick = () => { SFX.click(); MB.vibe = !MB.vibe; mbSave(); if (MB.vibe && !MB.playing) mbPlay((TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id); mbRender(); };
+    const vol = $('#mb-vol', b), knob = () => b.querySelector('.mbz-vol').style.setProperty('--v', vol.value);
+    vol.value = MB.vol; knob(); vol.oninput = e => { mbSetVol(+e.target.value); knob(); };
+    $('#mb-list', b).onchange = e => { MB.vibe = false; mbSave(); MB.playing = false; mbPlay(e.target.value); };
+    mbRender(); mbVis();
+  } });
+}
 function mbRender() {
   const t = $('#mb-title'); if (!t) return;
   const T = TRACKS.find(x => x.id === MB.cur);
   t.textContent = T ? `${T.title} · ${T.by}   ✧   ` : 'MusicBox · no track   ✧   ';
-  $('#mb-mode').textContent = MB.vibe ? `VIBE · ${({ desktop: 'desktop', map: 'her map', level: 'a memory', night: 'night', boss: 'boss', tired: 'running low' })[mbContext()]}` : 'PLAYLIST';
-  $('#mb-play').textContent = MB.playing ? '❚❚' : '▶';
+  $('#mb-mode').textContent = MB.vibe ? `VIBE · ${({ desktop: TL('desktop', 'màn hình'), map: TL('her map', 'bản đồ'), level: TL('an anomaly', 'dị thường'), night: TL('night', 'đêm'), boss: TL('boss', 'sếp'), tired: TL('running low', 'sắp cạn sức') })[mbContext()]}` : 'PLAYLIST';
+  const pb = $('#mb-play'); if (pb.classList.contains('mbz-btn')) pb.classList.toggle('on', MB.playing); else pb.textContent = MB.playing ? '❚❚' : '▶';
+  const z = pb.closest('.mbz'); if (z) z.classList.toggle('playing', MB.playing);
   $('#mb-vibe').setAttribute('aria-pressed', String(MB.vibe)); $('#mb-vibe').classList.toggle('on', MB.vibe);
   if (T) $('#mb-list').value = T.id;
 }
@@ -188,7 +232,7 @@ function mbVis() {
     for (let i = 0; i < 18; i++) {
       let v = MB.el ? (MB.playing ? (.3 + .5 * Math.abs(Math.sin(performance.now() / (180 + i * 37) + i))) : 0) : data[i + 1] / 255;
       if (!MB.playing) v *= .1;
-      const h = Math.max(1, v * cv.height); x.fillStyle = `hsl(${290 - i * 7},90%,${60 + v * 20}%)`; x.fillRect(i * 8.3, cv.height - h, 6, h);
+      const h = Math.max(1, v * cv.height); x.fillStyle = `hsl(${290 - i * 7},90%,${60 + v * 20}%)`; const st = cv.width / 18; x.fillRect(i * st, cv.height - h, st * .72, h);
     }
     const tm = $('#mb-time'); if (tm && MB.playing) { const s = (performance.now() - t0) / 1000 | 0; tm.textContent = `${pad2(s / 60 | 0)}:${pad2(s % 60)}`; }
     if ((performance.now() / 1000 | 0) % 2 === 0) mbRender();

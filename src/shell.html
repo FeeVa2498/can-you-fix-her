@@ -1274,6 +1274,41 @@ line.ed-hov{stroke-width:.14}
 body:not(.nocrt) #app{border-radius:28px/22px;overflow:hidden}
 html{background:#120818}
 @media (prefers-reduced-motion:reduce){#crt{animation:none}.mbx-mq span,.mbx-orb i{animation:none}}
+/* ---------- MusicBox.exe: bunny keychain skin (v118). Coordinates are the artist's mock at 1:1, scaled by --mbs ---------- */
+.win.bunny .titlebar{display:none}
+.mbz{position:absolute;left:0;top:0;width:645px;height:628px;transform:scale(var(--mbs,.6));transform-origin:0 0;pointer-events:none;user-select:none;-webkit-user-select:none}
+.mbz > *{position:absolute;pointer-events:auto}
+.mbz img{display:block;-webkit-user-drag:none}
+.mbz-body{left:0;top:0;width:606px;height:628px;cursor:grab;filter:drop-shadow(6px 9px 0 rgba(43,24,80,.25))}
+.mbz-chain{cursor:grab}.mbz-chain.k1{left:530px;top:167px}.mbz-chain.k2{left:539px;top:304px}
+.mbz-btn{padding:0;border:0;background:none;cursor:pointer;line-height:0}
+.mbz-btn:hover img{filter:brightness(1.08)}.mbz-btn:active{transform:translateY(3px)}
+.mbz-btn:focus-visible,.mbz-vibe:focus-visible{outline:3px dashed #ff5fa8;outline-offset:2px;border-radius:50%}
+.mbz-btn.prev{left:151px;top:534px}.mbz-btn.next{left:314px;top:534px}.mbz-btn.play{left:219px;top:524px}
+.mbz-btn.mini{left:558px;top:206px}.mbz-btn.x{left:565px;top:321px}
+.mbz-btn.play .pa,.mbz-btn.play.on .pl{display:none}.mbz-btn.play.on .pa{display:block}
+.mbz-vibe{left:194px;top:119px;width:131px;height:70px;border:0;padding:0 0 4px;background:center/100% 100% no-repeat;cursor:pointer;
+  font:700 34px/1 var(--display);letter-spacing:1px;color:#ff4fa3;text-shadow:2px 0 #3a2f78,-2px 0 #3a2f78,0 2px #3a2f78,0 -2px #3a2f78,2px 2px #3a2f78,-2px -2px #3a2f78,2px -2px #3a2f78,-2px 2px #3a2f78;
+  filter:saturate(.15) brightness(.97);transition:filter .2s}
+.mbz-vibe.on{filter:none}.mbz-vibe:active{transform:translateY(3px)}
+.mbz-vol{left:175px;top:202px;width:168px;height:23px;background:center/100% 100% no-repeat;--v:.6}
+.mbz-vol .fill{position:absolute;left:4px;top:4px;height:15px;width:calc(12px + var(--v) * 148px);background:center/100% 100% no-repeat}
+.mbz-vol .knob{position:absolute;top:-4px;left:calc(var(--v) * 148px + 1px);width:30px;height:30px;pointer-events:none}
+.mbz-vol input{position:absolute;inset:-8px 0;width:100%;height:calc(100% + 16px);margin:0;opacity:0;cursor:pointer}
+.mbz-screen{left:85px;top:239px;width:350px;height:212px;background:center/100% 100% no-repeat;cursor:grab;color:#8ff4ff;font-family:var(--mono);font-size:21px;line-height:1}
+.mbz-screen .mbx-mq{position:absolute;left:21px;right:18px;top:24px;white-space:nowrap;overflow:hidden}
+.mbz-screen .mbx-mq span{display:inline-block;padding-left:100%;animation:mq 12s linear infinite;text-shadow:0 0 6px #4fd8ff}
+.mbz-row{position:absolute;left:21px;right:18px;top:48px;display:flex;justify-content:space-between;color:#f4ecff}
+.mbz-row #mb-time{color:#8ff4ff}
+.mbz-screen #mb-vis{position:absolute;left:24px;top:98px;width:300px;height:60px;image-rendering:pixelated}
+.mbz-hearts{position:absolute;left:121px;top:170px;display:flex;gap:7px}
+.mbz.playing .mbz-hearts img{animation:mbzHeart 1.2s ease-in-out infinite;animation-delay:calc(var(--i) * .15s)}
+@keyframes mbzHeart{0%,100%{transform:translateY(0)}40%{transform:translateY(-4px) scale(1.1)}}
+.mbz-list{left:84px;top:467px;width:352px;height:43px;background:center/100% 100% no-repeat}
+.mbz-list select{appearance:none;-webkit-appearance:none;position:absolute;inset:0;width:100%;height:100%;padding:0 40px 0 12px;border:0;background:transparent;font:21px var(--mono);color:#3a2f78;cursor:pointer}
+.mbz-list img{position:absolute;right:10px;top:17px;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.mbz-screen .mbx-mq span,.mbz.playing .mbz-hearts img{animation:none}}
+
 
 /* ---------- reckoning ---------- */
 body.reckon #desktop{filter:saturate(.25) brightness(.85)}

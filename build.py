@@ -43,6 +43,11 @@ for key, f in [('__PRIM_BODY__', 'jirai_body.png'), ('__PRIM_FACE__', 'jirai_fac
                ('__TRIX_BODY__', 'egirl_body.png'), ('__TRIX_FACE__', 'egirl_face.png')]:
     js = js.replace(key, 'data:image/png;base64,' + base64.b64encode(open(P('src', 'art', f), 'rb').read()).decode())
 
+# MusicBox bunny skin (art by the team's artist, src/art/musicbox/*.png) as data URLs
+mbx_dir = P('src', 'art', 'musicbox')
+mbx = {f[:-4]: 'data:image/png;base64,' + base64.b64encode(open(os.path.join(mbx_dir, f), 'rb').read()).decode() for f in sorted(os.listdir(mbx_dir)) if f.endswith('.png')} if os.path.isdir(mbx_dir) else {}
+js = js.replace('__MBX_ART__', json.dumps(mbx))
+
 shell = open(P('src', 'shell.html'), encoding='utf-8').read()
 page = shell.replace('/*GAME*/', js)
 # three.js (MIT, vendor/three.min.js) for the 3D projector, in its own script tag before the game

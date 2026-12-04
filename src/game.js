@@ -611,8 +611,8 @@ function openWin(id, o) {
   el.querySelector('[data-a=close]').onclick = () => { SFX.click(); if (o.tray) { rec.tray = true; el.hidden = true; renderTasks(); renderTrayApps(); return; } if (o.noClose && o.noClose()) { minimize(); toast(o.title, o.closeMsg || 'This window stays open until the session ends.'); } else closeWin(id); };
   el.querySelector('[data-a=min]').onclick = () => { SFX.click(); minimize(); };
   const tb = el.querySelector('.titlebar');
-  tb.addEventListener('pointerdown', e => {
-    if (e.target.closest('button') || narrow()) return;
+  const drag = (e, tb) => {
+    if (e.target.closest('button,input,select') || narrow()) return;
     const sx = e.clientX, sy = e.clientY, ox = el.offsetLeft, oy = el.offsetTop; tb.setPointerCapture(e.pointerId);
     const pt = DOCK[id] && WINS[DOCK[id]] ? WINS[DOCK[id]].el : null, px = pt ? pt.offsetLeft - ox : 0, py = pt ? pt.offsetTop - oy : 0;   // a docked window comes along
     const mv = ev => {
@@ -621,7 +621,11 @@ function openWin(id, o) {
     };
     const up = () => { tb.removeEventListener('pointermove', mv); tb.removeEventListener('pointerup', up); };
     tb.addEventListener('pointermove', mv); tb.addEventListener('pointerup', up);
-  });
+  };
+  tb.addEventListener('pointerdown', e => drag(e, tb));
+  // skins without a visible title bar say which of their parts can be grabbed (o.dragSel)
+  if (o.dragSel) el.addEventListener('pointerdown', e => { const h = e.target.closest(o.dragSel); if (h && el.contains(h)) drag(e, h); });
+  if (o.cls) el.classList.add(...o.cls.split(' '));
   o.render(rec.body, rec); focusWin(id); renderTasks();
   return rec;
 }
@@ -2121,7 +2125,7 @@ function day1Start() {
 // day 1 on the desktop: the welcome mail lands first, Boss's Yappy message about 5 s later
 async function day1Arrive() {
   await wait(1200);
-  if (!S.flags.welcomeMail) { S.flags.welcomeMail = true; sendMail({ from: 'dive', subject: TL('Welcome to DIVE — your appointment', 'Chào mừng đến với DIVE — quyết định bổ nhiệm'), body: TL(`Dear ${S.player ? S.player.name : 'Counsellor'},\n\nCongratulations. We are pleased to confirm your appointment as Counsellor (probationary, 14 days) at the DIVE patient care facility, effective today.\n\nYour duties:\n  · run treatment sessions with your assigned patients (Fix-it)\n  · find and clear the anomalies in each patient's brain, layer by layer\n  · report to your supervisor, Boss (@r.admin), every morning and night\n\nYour workstation, accommodation and meals are provided. You will not need to leave the premises.\n\nYour training is complete. You may not remember it. This is normal.\n\nYou can't work without a little bit of music. Attached is MusicBox, our special player with "vibe mode": it automatically chooses your music based on the situation. Enjoy.\n\nWelcome aboard,\n— DIVE Human Resources\n\nP.S. Your supervisor is very excited to meet you.`, `Kính gửi ${S.player ? S.player.name : 'Tư vấn viên'},\n\nXin chúc mừng. Chúng tôi vui mừng xác nhận bạn được bổ nhiệm làm Tư vấn viên (thử việc 14 ngày) tại cơ sở chăm sóc bệnh nhân DIVE, có hiệu lực từ hôm nay.\n\nNhiệm vụ của bạn:\n  · thực hiện các buổi trị liệu với bệnh nhân được phân công (Fix-it)\n  · tìm và loại bỏ các điểm dị thường trong não mỗi bệnh nhân, từng tầng một\n  · báo cáo với cấp trên, Boss (@r.admin), mỗi sáng và mỗi tối\n\nChỗ làm việc, chỗ ở và bữa ăn đều đã được sắp xếp. Bạn sẽ không cần rời khỏi khuôn viên.\n\nBạn đã hoàn thành khoá đào tạo. Có thể bạn không nhớ. Điều này là bình thường.\n\nLàm việc thì không thể thiếu chút nhạc. Đính kèm là MusicBox, trình phát nhạc đặc biệt của chúng tôi với "vibe mode": tự chọn nhạc theo tình huống. Chúc bạn nghe vui.\n\nChào mừng bạn gia nhập,\n— Phòng Nhân sự DIVE\n\nT.B. Cấp trên của bạn rất háo hức được gặp bạn.`), atts: [{ kind: 'app', name: 'MusicBox.exe' }] }); }
+  if (!S.flags.welcomeMail) { S.flags.welcomeMail = true; sendMail({ from: 'dive', subject: TL('Welcome to DIVE — your appointment', 'Chào mừng đến với DIVE — quyết định bổ nhiệm'), body: TL(`Dear ${S.player ? S.player.name : 'Counsellor'},\n\nCongratulations. We are pleased to confirm your appointment as Counsellor (probationary, 14 days) at the DIVE patient care facility, effective today.\n\nYour duties:\n  · run treatment sessions with your assigned patients (Fix-it)\n  · find and clear the anomalies in each patient's brain, layer by layer\n  · report to your supervisor, Boss (@r.admin), every morning and night\n\nYour workstation, accommodation and meals are provided. You will not need to leave the premises.\n\nYour training is complete. You may not remember it. This is normal.\n\nYou can't work without a little bit of music. Attached is MusicBox, our special player with "vibe mode": it automatically chooses your music based on the situation. Enjoy.\n\nWelcome aboard,\n— DIVE Human Resources\n\nP.S. Your supervisor is very excited to meet you.`, `Kính gửi ${S.player ? S.player.name : 'Tư vấn viên'},\n\nXin chúc mừng. Chúng tôi vui mừng xác nhận bạn được bổ nhiệm làm Tư vấn viên (thử việc 14 ngày) tại cơ sở chăm sóc bệnh nhân DIVE, có hiệu lực từ hôm nay.\n\nNhiệm vụ của bạn:\n  · thực hiện các buổi trị liệu với bệnh nhân được phân công (Fix-it)\n  · tìm và loại bỏ các điểm dị thường trong não mỗi bệnh nhân, từng tầng một\n  · báo cáo với cấp trên, Boss (@r.admin), mỗi sáng và mỗi tối\n\nChỗ làm việc, chỗ ở và bữa ăn đều đã được sắp xếp. Bạn sẽ không cần rời khỏi khuôn viên.\n\nBạn đã hoàn thành khoá đào tạo. Có thể bạn không nhớ. Điều này là bình thường.\n\nLàm việc thì không thể thiếu chút nhạc. Đính kèm là MusicBox, trình phát nhạc đặc biệt của chúng tôi với "Chế độ Vibe": tự chọn nhạc theo tình huống. Chúc bạn nghe vui.\n\nChào mừng bạn gia nhập,\n— Phòng Nhân sự DIVE\n\nT.B. Cấp trên của bạn rất háo hức được gặp bạn.`), atts: [{ kind: 'app', name: 'MusicBox.exe' }] }); }
   // Boss writes only after you've installed MusicBox from that mail
   while (!S.apps.includes('MusicBox.exe')) { await wait(500); if (S.day !== 1 || S.flags.briefStarted || !S.player) return; }
   await wait(2500);
