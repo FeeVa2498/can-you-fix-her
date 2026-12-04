@@ -71,7 +71,7 @@ function renderChamber(b) {
     }).join('')}</div>
     <div class="chm-main">
       <div class="chm-head"><b>${G.name}</b> <span>${esc(G.tag)}${G.rules ? ' · ' + esc(G.rules) : ''}</span></div>
-      ${layers.map(L => `<div class="chm-layer"><h4>Layer ${L} · ${REGION[L]}</h4><div class="chm-cards">${list.filter(p => p.layer === L).sort((a, c) => a.n - c.n).map((p, idx) => {
+      ${layers.map(L => `<div class="chm-layer"><h4>Layer ${L}</h4><div class="chm-cards">${list.filter(p => p.layer === L).sort((a, c) => a.n - c.n).map((p, idx) => {
         const d = CH.done[p.id];
         return `<button class="chm-card bevel${d ? ' done' : ''}" data-p="${p.id}"><span class="no">${idx + 1}</span>${miniBoard(p)}<small>${d ? `✓ ${fmtT(d.t)}<br>${d.tries} ${d.tries === 1 ? 'try' : 'tries'}${d.peek ? '<br><i>saw solution</i>' : ''}` : 'not solved<br>&nbsp;'}</small></button>`;
       }).join('')}</div></div>`).join('')}
@@ -141,7 +141,7 @@ function magDashHTML(p) {
   const labels = [['PREFRONTAL', 46, 62, 8, 18], ['AMYGDALA', 74, 96, 6, 138], ['HIPPOCAMPUS', 104, 92, 120, 140], ['THALAMUS', 100, 70, 150, 40], ['VISUAL', 160, 80, 168, 112]];
   const call = labels.map(([n, x, y, lx, ly], i) => `<g class="mg-call${n === R.name ? ' hot' : ''}"><circle cx="${x}" cy="${y}" r="3"/><polyline points="${x},${y} ${lx + (lx < x ? 34 : 0)},${ly} ${lx + (lx < x ? 0 : 34)},${ly}"/><text x="${lx}" y="${ly - 3}">${n}</text><text class="v" id="mgv${i}" x="${lx}" y="${ly + 9}">0.00</text></g>`).join('');
   return `<div class="mg">
-    <div class="mg-head"><span>SUBJECT · ${esc(GIRLS[g].name.toUpperCase())}</span><span>REGION · ${REGION[p.layer].toUpperCase()} · L${p.layer}</span><span class="rec">● <i id="mg-state">SCANNING</i></span></div>
+    <div class="mg-head"><span>SUBJECT · ${esc(GIRLS[g].name.toUpperCase())}</span><span>LAYER ${p.layer}</span><span class="rec">● <i id="mg-state">SCANNING</i></span></div>
     <div class="mg-body">
       <div class="mg-p mg-brain"><svg viewBox="0 0 200 160" aria-label="Brain scan of ${esc(GIRLS[g].name)}">
         <defs><radialGradient id="mgglow"><stop offset="0" stop-color="#ff4fd8" stop-opacity=".9"/><stop offset="1" stop-color="#ff4fd8" stop-opacity="0"/></radialGradient>
@@ -286,7 +286,7 @@ function renderProjector(b, p, idx, nL) {
           <button class="btn" id="pj-sol" aria-pressed="false">Solution</button>
           <button class="btn primary" id="pj-next" hidden>Next ▸</button>
         </div>
-        <div class="pj-status"><span id="pj-st1">Ready</span><span>Layer ${p.layer} · ${REGION[p.layer]} · ${idx}/${nL}</span><span id="pj-moves"></span><span id="pj-fps"></span></div>
+        <div class="pj-status"><span id="pj-st1">Ready</span><span>Layer ${p.layer} · ${idx}/${nL}</span><span id="pj-moves"></span><span id="pj-fps"></span></div>
         ${CH.opt.debug ? `<div class="pj-debug">solutions: ${p.solutions} · fewest moves ${p.minMoves || '?'}${p.boxes ? ` · random-play wins ${p.luck}% · answer ${p.solIn}` : ''}</div>` : ''}
       </div>`;
       $('#pj-back', b).onclick = () => { closeWin('projector'); ['feedcam', 'magnifier'].forEach(closeWin); focusWin('chamber'); };

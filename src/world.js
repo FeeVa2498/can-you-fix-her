@@ -182,7 +182,7 @@ function owHud() {
   } else {
   $('#ow-keys').innerHTML = demoDone ? `${keyIcon(g)} <b>${TL('layer 1 faced', 'đã vượt tầng 1')}</b>` : done ? `${keyIcon(g)} <b>every gate open</b>` : `${keyIcon(g)} <b>${k.have}</b>/${k.need} <small>keys · gate ${L}</small>`;
   const region = M.gates.findIndex(G => o.x < G.x); const rg = region < 0 ? 'core' : OW_REGION[region];
-  $('#ow-reg').textContent = M.demoWall && region < 0 ? `Layer 2 · ${TL('not in the demo', 'không có trong demo')}` : `Layer ${region < 0 ? 3 : region + 1} · ${rg}`;
+  $('#ow-reg').textContent = M.demoWall && region < 0 ? `Layer 2 · ${TL('not in the demo', 'không có trong demo')}` : `Layer ${region < 0 ? 3 : region + 1}`;
   }
   const pct = staminaPct(), st = $('#ow-stam');
   st.querySelector('i').style.width = pct + '%'; st.querySelector('b').textContent = `stamina ${pct}%`; st.classList.toggle('low', pct <= 15);

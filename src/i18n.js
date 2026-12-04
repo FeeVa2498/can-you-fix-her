@@ -41,7 +41,7 @@ const UI_RX = [
   [/^Day (\d+) ([☀☾])$/, 'Ngày $1 $2'],
   [/^Day (\d+) of (\d+)$/, 'Ngày $1 / $2'],
   [/^stamina (\d+)%$/, 'thể lực $1%'],
-  [/^Layer (\d) · memory$/, 'Tầng $1 · ký ức'], [/^Layer (\d) · feeling$/, 'Tầng $1 · cảm xúc'], [/^Layer (\d) · self$/, 'Tầng $1 · bản thân'], [/^Layer (\d) · core$/, 'Tầng $1 · lõi'],
+  [/^Layer (\d)$/, 'Tầng $1'], [/^LAYER (\d)$/, 'TẦNG $1'], [/^Layer (\d) · (\d+)\/(\d+)$/, 'Tầng $1 · $2/$3'], [/^Layer (\d) · memory$/, 'Tầng $1 · ký ức'], [/^Layer (\d) · feeling$/, 'Tầng $1 · cảm xúc'], [/^Layer (\d) · self$/, 'Tầng $1 · bản thân'], [/^Layer (\d) · core$/, 'Tầng $1 · lõi'],
   [/^Layer (\d)$/, 'Tầng $1'], [/^Layer (\d) · (.+)$/, 'Tầng $1 · $2'],
   [/^keys · gate (\d+)$/, 'chìa · cổng $1'],
   [/^Memory (\d)·(\d+)$/, 'Ký ức $1·$2'],
