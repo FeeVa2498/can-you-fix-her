@@ -18,10 +18,10 @@ exec(open('title_bw.py').read().split('def glitch')[1].join(['def glitch', '']).
 src = open('title_bw.py').read()
 ns = {'Image': Image, 'ImageFilter': ImageFilter, 'random': random, 'bg': bg}
 exec('def glitch' + src.split('def glitch', 1)[1].split('GRAY_P, GRAY_T')[0], ns)
-logo = Image.open('logo.png').convert('RGBA'); bg.alpha_composite(logo, (677, 266))
 S = '/home/claude/can-you-fix-her/src/art/'
-ns['place'](ns['glitch'](S + 'egirl_body.png', frac=.6, gray=.37), 980, 360, 60)          # Trix, left
+ns['place'](ns['glitch'](S + 'egirl_body.png', frac=.6, gray=.37), 980, 470, 60)          # Trix, left
 ns['place'](ns['glitch'](S + 'jirai_body.png', flip=True, gray=.335), 980, 1580, 60)     # Prim, right
+logo = Image.open('logo.png').convert('RGBA'); bg.alpha_composite(logo, (677, 266))   # logo above the girls
 wish = Image.open('deco3_wish.png').convert('RGBA'); r, g, b, a = wish.split(); L = Image.merge('RGB', (r, g, b)).convert('L'); wish = Image.merge('RGBA', (L, L, L, a))
 w, h = wish.size; torn = Image.new('RGBA', wish.size, (0, 0, 0, 0)); y = 0; random.seed(5)
 while y < h:

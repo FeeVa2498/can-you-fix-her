@@ -16,9 +16,9 @@ const I = {
   pad: '<path d="M8 9h16q6 0 7 9t-4 9q-3 0-5-4H10q-2 4-5 4t-4-9 7-9z" fill="#d8c6f4"/><rect x="7" y="15" width="7" height="2" fill="#6b4a9e"/><rect x="9.5" y="12.5" width="2" height="7" fill="#6b4a9e"/><circle cx="21" cy="14" r="1.8" fill="#ff8cc6"/><circle cx="25" cy="17" r="1.8" fill="#8fdcf7"/><circle cx="21" cy="19" r="1.8" fill="#ffd86e"/><circle cx="17" cy="17" r="1.8" fill="#8fe0b0"/>',
 };
 const WISH = [['beam', 1300, 95, 150, 8], ['note8', 1605, 85, 130, -10], ['sharp', 1245, 270, 110, -6], ['quarter', 1670, 290, 120, 12], ['note8', 1405, 10, 95, 6],
-  ['king', 520, 95, 150, 6], ['knight', 320, 20, 130, -8], ['rook', 650, 40, 115, 10], ['pawn', 470, 420, 115, -12], ['queen', 150, 25, 110, 0]];
-const GIVEN = [['palette', 1190, 680, 170, 10], ['brush', 1295, 855, 145, 0], ['pencil', 1215, 530, 120, 10], ['pad', 470, 820, 170, 8]];
-const PILLS = [['LIVE', '#eb2846', '#fff', 520, 600, -6, ''], ['3.2K', '#ff8cc6', '#fff', 480, 720, -5, '♥'], ['12.4K', '#b693ef', '#fff', 90, 850, 4, '◉'], ['+1 sub', '#8fdcf7', '#4a2d6e', 40, 940, -3, '']];
+  ['king', 600, 95, 150, 6], ['knight', 410, 20, 130, -8], ['rook', 730, 40, 115, 10], ['pawn', 545, 420, 115, -12], ['queen', 230, 25, 110, 0]];
+const GIVEN = [['palette', 1190, 680, 170, 10], ['brush', 1295, 855, 145, 0], ['pencil', 1215, 530, 120, 10], ['pad', 580, 820, 170, 8]];
+const PILLS = [['LIVE', '#eb2846', '#fff', 630, 600, -6, ''], ['3.2K', '#ff8cc6', '#fff', 590, 720, -5, '♥'], ['12.4K', '#b693ef', '#fff', 200, 850, 4, '◉'], ['+1 sub', '#8fdcf7', '#4a2d6e', 150, 940, -3, '']];
 (async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
   await p.goto('file:///home/claude/can-you-fix-her/chamber.html'); await W(2500);
   for (const layer of ['wish', 'given']) {
