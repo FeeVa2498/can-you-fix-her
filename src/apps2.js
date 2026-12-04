@@ -130,7 +130,7 @@ function newsRender1(b) {
     const picks = ['travel', 'games', 'music', 'odds', 'health', 'tech'].map(k => [k, newsTab(k)[0]])   // each section's current cover story.filter(x => x[1]).slice(d % 2, d % 2 + 4);
     page = `<div class="nz-cover"><div class="nz-mast">Newsie<i>!</i></div><div class="nz-issue">ISSUE #${String(d).padStart(2, '0')} · DAY ${d} · FREE · 100% TRUE*</div>
       ${d === NEWS_DOG_DAY && NEWS_ART.dog_of_the_day ? `<figure class="nz-pola dog"><img src="${NEWS_ART.dog_of_the_day}" alt="a dog, lying on a tiled floor"><figcaption class="no-tr">Cat of the da... <b>WAIT that's a dog?!</b></figcaption><span class="nz-tape"></span></figure>`
-        : `<figure class="nz-pola"><canvas width="96" height="64" id="nw-cat"></canvas><figcaption>cat of the day ♡</figcaption><span class="nz-tape"></span></figure>`}
+        : `<figure class="nz-pola"><canvas width="96" height="64" id="nw-cat"></canvas><span class="nz-catname no-tr">${esc((MEME_CATS[d] || MEME_CATS[1])[0])}</span><figcaption>cat of the day ♡</figcaption><span class="nz-tape"></span></figure>`}
       <div class="nz-hl"><span class="nz-burst">BREAKING!!</span><h2><mark>${esc(hl)}</mark></h2><p>${esc(sub)}</p>${by}</div>
       <ul class="nz-lines">${picks.map(([k, s]) => { const T = NEWS_TABS.find(t => t[0] === k); return `<li><button data-t="${k}" style="--c:${T[3]}"><b>${T[2]} ${esc(T[1].toUpperCase())}</b> ${esc(s[0])} →</button></li>`; }).join('')}</ul>
       <span class="nz-stk s1">NEW!</span><span class="nz-stk s2">*probably</span></div>`;
@@ -145,7 +145,7 @@ function newsRender1(b) {
   b.innerHTML = `<div class="nz" style="--c:${tab[3]}"><div class="nz-page">${page}${tab[0] === 'front' ? tickerHTML : ''}</div>
     <nav class="nz-tabs">${NEWS_TABS.map(([k, l, ic, c]) => `<button class="nz-tab${k === tab[0] ? ' on' : ''}" data-t="${k}" style="--c:${c}"><span>${ic}</span>${esc(l)}</button>`).join('')}</nav></div>`;
   $$('[data-t]', b).forEach(x => x.onclick = () => { SFX.click(); NEWSIE.tab = x.dataset.t; newsRender(b); const pg = $('.nz-page', b); if (pg) pg.scrollTop = 0; });
-  const cv = $('#nw-cat', b); if (cv) drawLoafCat(cv);
+  const cv = $('#nw-cat', b); if (cv) (MEME_CATS[d] || MEME_CATS[1])[1](cv);   // a different meme cat every day
 }
 // a black-and-white cat, loafed (the front-page photo)
 function drawLoafCat(cv) {
@@ -159,6 +159,155 @@ function drawLoafCat(cv) {
   px(61, 20, 4, 3, '#cfe36a'); px(73, 20, 4, 3, '#cfe36a'); px(62, 21, 2, 2, '#111'); px(74, 21, 2, 2, '#111');
   px(68, 26, 2, 1, '#e88a98'); px(14, 40, 10, 4, '#1a1a1a'); px(12, 38, 4, 4, '#1a1a1a');          // nose, tail
   for (let i = 0; i < W * H / 40; i++) { x.fillStyle = `rgba(0,0,0,${Math.random() * .06})`; x.fillRect(Math.random() * W | 0, Math.random() * H | 0, 1, 1); }
+}
+
+/* ---------------- Newsie: the cat of the day (14 days) ----------------
+   Pixel homages to famous meme cats, drawn in code on the 96×64 polaroid (no photos, no copied images).
+   Day 1 Maxwell (drawLoafCat) · day 3 is the team's dog (a real photo, NEWS_ART). */
+const MEME_CATS = {
+  1: ['maxwell', c => drawLoafCat(c)],
+  2: ['huh cat', c => mcDraw(c, mcHuh)],
+  4: ['smudge', c => mcDraw(c, mcSmudge)],
+  5: ['vibing cat', c => mcDraw(c, mcVibe)],
+  6: ['side-eye cat', c => mcDraw(c, mcSideEye)],
+  7: ['banana cat', c => mcDraw(c, mcBanana)],
+  8: ['bingus', c => mcDraw(c, mcBingus)],
+  9: ['big floppa', c => mcDraw(c, mcFloppa)],
+  10: ['chipi chipi', c => mcDraw(c, mcChipi)],
+  11: ['polite cat', c => mcDraw(c, mcPolite)],
+  12: ['oiia cat', c => mcDraw(c, mcOiia)],
+  13: ['longcat', c => mcDraw(c, mcLong)],
+  14: ['crying cat 👍', c => mcDraw(c, mcCryThumb)],
+};
+function mcDraw(cv, f) {
+  const x = cv.getContext('2d'), W = cv.width, H = cv.height; x.imageSmoothingEnabled = false; x.clearRect(0, 0, W, H);
+  const R = (a, b, w, h, c) => { x.fillStyle = c; x.fillRect(a | 0, b | 0, w | 0, h | 0); };
+  const E = (cx, cy, rx, ry, c) => { x.fillStyle = c; for (let y = -ry; y <= ry; y++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / (ry + .5)) ** 2))); x.fillRect(cx - w, cy + y, w * 2 + 1, 1); } };
+  const T = (pts, c) => { x.fillStyle = c; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill(); };
+  f(R, E, T, W, H, x);
+  for (let i = 0; i < W * H / 40; i++) { x.fillStyle = `rgba(0,0,0,${Math.random() * .06})`; x.fillRect(Math.random() * W | 0, Math.random() * H | 0, 1, 1); }   // photo grain
+}
+// a cat's head: ears, face, optional white muzzle (used by several)
+function mcHead(R, E, T, cx, cy, r, fur, ear = '#e8a0a8', muzzle) {
+  T([[cx - r, cy - r * .2], [cx - r * .75, cy - r * 1.35], [cx - r * .2, cy - r * .75]], fur); T([[cx + r, cy - r * .2], [cx + r * .75, cy - r * 1.35], [cx + r * .2, cy - r * .75]], fur);
+  T([[cx - r * .8, cy - r * .45], [cx - r * .7, cy - r * 1.05], [cx - r * .4, cy - r * .7]], ear); T([[cx + r * .8, cy - r * .45], [cx + r * .7, cy - r * 1.05], [cx + r * .4, cy - r * .7]], ear);
+  E(cx, cy, r, r * .85 | 0, fur); if (muzzle) E(cx, cy + r * .35 | 0, r * .45 | 0, r * .3 | 0, muzzle);
+}
+// day 2 · huh cat: an orange-and-white face, ears back a little, wide round eyes, "huh?"
+function mcHuh(R, E, T) {
+  R(0, 0, 96, 64, '#cfc6b8'); R(0, 50, 96, 14, '#b9ae9c');
+  mcHead(R, E, T, 48, 36, 24, '#e39b4c', '#f0b8b0', '#f6efe6');
+  R(30, 20, 36, 3, '#c97d33'); R(34, 15, 28, 2, '#c97d33');                       // tabby stripes
+  E(39, 32, 6, 6, '#f6f2ea'); E(57, 32, 6, 6, '#f6f2ea'); E(39, 32, 2, 2, '#1a1410'); E(57, 32, 2, 2, '#1a1410');   // big eyes, tiny pupils
+  R(46, 40, 4, 2, '#d77a8a'); R(46, 45, 4, 3, '#6b2b2b');                         // nose, small open mouth
+  R(70, 6, 22, 11, '#fff'); R(72, 8, 18, 7, '#fff'); R(68, 14, 4, 4, '#fff');       // speech bubble "huh?"
+  R(73, 9, 1, 5, '#222'); R(75, 11, 1, 3, '#222'); R(74, 11, 1, 1, '#222'); R(77, 11, 1, 3, '#222'); R(78, 13, 1, 1, '#222'); R(79, 11, 1, 3, '#222'); R(81, 9, 1, 5, '#222'); R(83, 11, 1, 3, '#222'); R(82, 11, 1, 1, '#222'); R(85, 9, 3, 1, '#222'); R(87, 10, 1, 2, '#222'); R(86, 12, 1, 1, '#222'); R(86, 14, 1, 1, '#222');
+}
+// day 4 · smudge: a white cat at the dinner table, very unimpressed by a plate of salad
+function mcSmudge(R, E, T) {
+  R(0, 0, 96, 64, '#d8cbb4'); R(0, 0, 96, 6, '#c4b59a');
+  R(0, 44, 96, 20, '#f4f1ea'); R(0, 44, 96, 2, '#e1dccf');                        // tablecloth
+  E(28, 50, 16, 5, '#ffffff'); E(28, 49, 12, 3, '#6fae4a'); R(22, 47, 4, 2, '#d8443c'); R(31, 48, 3, 2, '#e7d35a');   // plate of salad
+  mcHead(R, E, T, 64, 28, 17, '#f7f5f0', '#f2b6bf');
+  E(64, 46, 18, 8, '#f7f5f0');                                                    // body behind the table edge
+  R(55, 25, 7, 2, '#2a2a2a'); R(67, 25, 7, 2, '#2a2a2a'); R(56, 23, 6, 1, '#9a9a9a'); R(67, 23, 6, 1, '#9a9a9a');   // squinting, frowning
+  R(62, 31, 4, 2, '#e88a98'); R(60, 35, 2, 1, '#555'); R(62, 34, 4, 1, '#555'); R(66, 35, 2, 1, '#555');           // nose, mouth turned down
+  R(46, 30, 9, 1, '#bbb'); R(73, 30, 9, 1, '#bbb');
+}
+// day 5 · vibing cat: a white cat with its head tilted, eyes shut, nodding to the beat
+function mcVibe(R, E, T, W, H, x) {
+  R(0, 0, 96, 64, '#5a6b7a'); R(0, 40, 96, 24, '#3e4a55'); R(10, 8, 18, 22, '#6f8090'); R(66, 4, 22, 26, '#6f8090');   // street at dusk
+  E(48, 52, 18, 12, '#f2f0ea');
+  mcHead(R, E, T, 44, 28, 15, '#f2f0ea', '#f0b6c0');                              // head bobbed to one side
+  R(35, 27, 6, 1, '#333'); R(36, 26, 4, 1, '#333'); R(47, 27, 6, 1, '#333'); R(48, 26, 4, 1, '#333');   // eyes shut, content
+  R(42, 31, 4, 2, '#e88a98'); R(40, 35, 3, 1, '#666'); R(43, 36, 2, 1, '#666'); R(45, 35, 3, 1, '#666');
+  R(26, 22, 2, 1, '#fff'); R(24, 26, 2, 1, '#fff'); R(62, 22, 2, 1, '#fff'); R(64, 26, 2, 1, '#fff');      // bob lines
+  const note = (a, b) => { R(a, b, 2, 6, '#ffe98a'); R(a + 2, b, 3, 2, '#ffe98a'); E(a - 1, b + 6, 2, 1, '#ffe98a'); };
+  note(16, 14); note(76, 20); note(70, 8);
+}
+// day 6 · side-eye cat: a grey face, both eyes cut hard to one side, deeply suspicious
+function mcSideEye(R, E, T) {
+  R(0, 0, 96, 64, '#e9e2d6'); R(0, 52, 96, 12, '#d4ccbd');
+  mcHead(R, E, T, 48, 36, 24, '#8a8f99', '#d8a0ab', '#c9ccd2');
+  R(30, 22, 36, 2, '#757a84'); R(36, 18, 24, 2, '#757a84');
+  E(38, 32, 6, 4, '#e6ec9a'); E(58, 32, 6, 4, '#e6ec9a'); R(31, 28, 15, 3, '#8a8f99'); R(51, 28, 15, 3, '#8a8f99');   // heavy lids
+  R(32, 31, 3, 4, '#111'); R(52, 31, 3, 4, '#111');                              // pupils hard left
+  R(46, 40, 4, 2, '#d77a8a'); R(44, 44, 3, 1, '#555'); R(47, 45, 4, 1, '#555');
+}
+// day 7 · banana cat: a cat in a banana costume, crying
+function mcBanana(R, E, T) {
+  R(0, 0, 96, 64, '#bfe4f2'); R(0, 50, 96, 14, '#a6d0e0');
+  E(48, 34, 26, 30, '#f5d43c'); E(48, 34, 22, 26, '#f9e46a'); R(46, 2, 4, 6, '#6b5a2a');   // the peel, with its stem
+  T([[22, 40], [10, 62], [30, 56]], '#f5d43c'); T([[74, 40], [86, 62], [66, 56]], '#f5d43c');
+  E(48, 38, 15, 14, '#f2ece2');                                                   // face in the opening
+  E(41, 36, 4, 4, '#1a1a1a'); E(55, 36, 4, 4, '#1a1a1a'); R(40, 34, 2, 2, '#fff'); R(54, 34, 2, 2, '#fff');
+  R(39, 40, 2, 9, '#7fc8ff'); R(55, 40, 2, 9, '#7fc8ff');                         // tears
+  R(46, 42, 4, 2, '#e88a98'); R(44, 47, 8, 1, '#555'); R(44, 46, 1, 1, '#555'); R(51, 46, 1, 1, '#555');   // wobbly mouth
+}
+// day 8 · bingus: a hairless pink cat, all wrinkles and big ears
+function mcBingus(R, E, T) {
+  R(0, 0, 96, 64, '#cfd8e6'); R(0, 50, 96, 14, '#b8c3d4');
+  T([[24, 30], [16, 2], [40, 18]], '#e8b4b0'); T([[72, 30], [80, 2], [56, 18]], '#e8b4b0'); T([[26, 26], [21, 8], [37, 19]], '#d68f92'); T([[70, 26], [75, 8], [59, 19]], '#d68f92');
+  E(48, 36, 23, 21, '#eebcb6'); E(48, 54, 26, 8, '#eebcb6');
+  R(38, 20, 20, 1, '#d79a98'); R(36, 23, 24, 1, '#d79a98'); R(40, 26, 16, 1, '#d79a98');   // forehead wrinkles
+  E(38, 34, 6, 5, '#8fd0a0'); E(58, 34, 6, 5, '#8fd0a0'); R(37, 31, 2, 7, '#1a1a1a'); R(57, 31, 2, 7, '#1a1a1a');
+  R(46, 41, 4, 2, '#c96a7a'); R(43, 45, 4, 1, '#a06060'); R(49, 45, 4, 1, '#a06060');
+}
+// day 9 · big floppa: a caracal, sandy face, long black ear tufts, sitting like it owns the place
+function mcFloppa(R, E, T) {
+  R(0, 0, 96, 64, '#e7dfcf'); R(0, 50, 96, 14, '#cbbd9f'); R(60, 30, 36, 20, '#9c4e4e'); R(60, 28, 36, 3, '#b86464');   // a sofa
+  E(44, 52, 20, 12, '#c79a64');
+  T([[26, 28], [20, 2], [38, 20]], '#c79a64'); T([[62, 28], [68, 2], [50, 20]], '#c79a64'); R(19, 0, 3, 6, '#1a1410'); R(67, 0, 3, 6, '#1a1410'); T([[21, 6], [24, 16], [27, 8]], '#1a1410'); T([[67, 6], [64, 16], [61, 8]], '#1a1410');
+  E(44, 32, 19, 16, '#c79a64'); E(44, 40, 9, 6, '#efe2c8');
+  R(32, 26, 9, 1, '#2a1a10'); R(48, 26, 9, 1, '#2a1a10'); E(36, 30, 3, 2, '#d6b04a'); E(52, 30, 3, 2, '#d6b04a'); R(36, 29, 1, 3, '#111'); R(52, 29, 1, 3, '#111');
+  R(42, 36, 4, 2, '#3a2418'); R(38, 42, 12, 1, '#7a5a40'); R(30, 33, 3, 6, '#3a2a20'); R(55, 33, 3, 6, '#3a2a20');   // the dark tear lines
+}
+// day 10 · chipi chipi chapa chapa: a little white-and-orange cat on two legs, mid-dance
+function mcChipi(R, E, T) {
+  R(0, 0, 96, 64, '#ffd6e8'); for (let i = 0; i < 8; i++) R(i * 12, 0, 6, 64, '#ffc4de');
+  E(48, 42, 10, 13, '#f6f1e8'); R(40, 54, 5, 8, '#f6f1e8'); R(51, 52, 5, 8, '#f6f1e8');   // body, legs
+  T([[39, 36], [26, 26], [30, 24]], '#f6f1e8'); T([[57, 36], [70, 26], [66, 24]], '#f6f1e8');   // arms up
+  mcHead(R, E, T, 48, 22, 12, '#f6f1e8', '#f0b6c0'); E(52, 18, 6, 5, '#e39b4c'); T([[56, 14], [58, 4], [62, 14]], '#e39b4c');
+  R(43, 21, 2, 2, '#222'); R(51, 21, 2, 2, '#222'); R(47, 25, 2, 1, '#e88a98'); R(45, 27, 6, 2, '#b44');
+  R(12, 10, 2, 7, '#ff5fa8'); R(14, 10, 3, 2, '#ff5fa8'); E(11, 17, 2, 1, '#ff5fa8'); R(80, 30, 2, 7, '#8a5cff'); R(82, 30, 3, 2, '#8a5cff'); E(79, 37, 2, 1, '#8a5cff');
+  R(22, 55, 6, 1, '#c9a'); R(66, 57, 6, 1, '#c9a');
+}
+// day 11 · polite cat: a brown tabby sitting very straight, mouth shut, eyes wide, waiting nicely
+function mcPolite(R, E, T) {
+  R(0, 0, 96, 64, '#efe6da'); R(0, 50, 96, 14, '#d9cbb6');
+  E(48, 50, 18, 13, '#8c6a4c'); E(48, 52, 8, 10, '#e9dccb');
+  mcHead(R, E, T, 48, 28, 17, '#8c6a4c', '#d8a0ab', '#e9dccb');
+  R(36, 16, 24, 2, '#6b4e36'); R(40, 12, 16, 2, '#6b4e36'); R(32, 24, 4, 1, '#6b4e36'); R(60, 24, 4, 1, '#6b4e36');
+  E(41, 26, 4, 4, '#c9d76a'); E(55, 26, 4, 4, '#c9d76a'); E(41, 26, 2, 3, '#111'); E(55, 26, 2, 3, '#111'); R(40, 24, 1, 1, '#fff'); R(54, 24, 1, 1, '#fff');
+  R(46, 32, 4, 2, '#d77a8a'); R(45, 35, 6, 1, '#5a4030');                         // mouth: a perfectly straight line
+  E(44, 61, 3, 2, '#e9dccb'); E(52, 61, 3, 2, '#e9dccb');                          // paws together
+}
+// day 12 · oiia cat: an orange tabby spinning so fast it blurs, mouth open
+function mcOiia(R, E, T, W, H, x) {
+  R(0, 0, 96, 64, '#2b1f3a'); for (let i = 0; i < 14; i++) R((i * 37) % 96, (i * 23) % 64, 1, 1, '#ffe98a');
+  x.globalAlpha = .18; E(30, 34, 14, 13, '#e39b4c'); E(66, 34, 14, 13, '#e39b4c'); x.globalAlpha = 1;   // motion ghosts left and right
+  x.strokeStyle = '#ffd6a0'; x.lineWidth = 1; [24, 28].forEach(r => { x.beginPath(); x.arc(48, 34, r, 3.6, 5.6); x.stroke(); x.beginPath(); x.arc(48, 34, r, .5, 2.5); x.stroke(); });
+  mcHead(R, E, T, 48, 34, 15, '#e39b4c', '#f0b6c0', '#f6efe6'); R(37, 24, 22, 2, '#c97d33');
+  E(42, 31, 3, 3, '#fff'); E(54, 31, 3, 3, '#fff'); R(42, 31, 1, 1, '#111'); R(54, 31, 1, 1, '#111');
+  E(48, 41, 3, 3, '#5a1f2a');                                                     // "O"
+}
+// day 13 · longcat: a white cat that just keeps going, edge to edge
+function mcLong(R, E, T) {
+  R(0, 0, 96, 64, '#9fc6e8'); R(0, 52, 96, 12, '#86b0d4');
+  R(14, 22, 82, 18, '#f7f5f0'); E(14, 31, 6, 9, '#f7f5f0');                        // the body, out of frame on the right
+  mcHead(R, E, T, 14, 30, 11, '#f7f5f0', '#f2b6bf');
+  R(9, 28, 2, 2, '#222'); R(17, 28, 2, 2, '#222'); R(13, 32, 2, 1, '#e88a98');
+  E(30, 38, 4, 3, '#f7f5f0'); E(40, 39, 4, 3, '#f7f5f0');                          // front paws, dangling
+  R(80, 4, 14, 8, '#fff'); R(81, 6, 12, 1, '#999'); R(81, 9, 9, 1, '#999');        // a "is long" note
+}
+// day 14 · crying cat, thumbs up: teary eyes, a brave little smile, one thumb (not his) up
+function mcCryThumb(R, E, T) {
+  R(0, 0, 96, 64, '#d6e2d0'); R(0, 50, 96, 14, '#c1d0b8');
+  mcHead(R, E, T, 42, 34, 22, '#d9d2c4', '#e8a0a8', '#f4f1ea'); R(28, 20, 28, 2, '#bdb4a2');
+  E(34, 31, 6, 6, '#3a3a3a'); E(50, 31, 6, 6, '#3a3a3a'); E(35, 29, 3, 3, '#cfe8ff'); E(51, 29, 3, 3, '#cfe8ff'); R(32, 26, 2, 2, '#fff'); R(48, 26, 2, 2, '#fff');   // big wet eyes
+  R(31, 37, 2, 6, '#8cc8f0'); R(53, 37, 2, 6, '#8cc8f0');
+  R(40, 38, 4, 2, '#d77a8a'); R(37, 43, 2, 1, '#666'); R(39, 44, 6, 1, '#666'); R(45, 43, 2, 1, '#666');
+  R(72, 36, 14, 16, '#f2c4a0'); R(75, 22, 7, 16, '#f2c4a0'); R(76, 23, 5, 3, '#ffe0d0'); R(72, 40, 14, 1, '#d9a07a'); R(72, 44, 14, 1, '#d9a07a'); R(72, 48, 14, 1, '#d9a07a'); R(70, 50, 18, 14, '#6a8fd0');   // a human thumbs-up
 }
 
 /* ---------------- Pixie.exe: a fairy that lives on the desktop ---------------- */
