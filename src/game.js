@@ -1200,7 +1200,7 @@ function primSnapSend() {
 }
 function primSnapSeen() { if (S.flags.prim_photo_seen) return; S.flags.prim_photo_seen = true; save(); renderAllChoices(); }
 /* Prim's last night: the third option (after the personal log) */
-function primTruth() { const e = DD.night.prim_truth; if (e) runDialogue(seq('prim', 'prim', playSteps(e.steps, { g: 'prim' }), 'NONE')); }
+function primTruth() { const e = DD.night.prim_reckoning_truth; if (e) runDialogue(seq('prim', 'prim', playSteps(e.steps, { g: 'prim' }), 'NONE')); }
 function primOffline() { const m = { who: 'sys', text: TL('prim is offline', 'prim đã offline'), t: clockStr() }; S.logs.prim.push(m); appendMsg('prim', m); S.flags.prim_offline = true; save(); renderBuddies(); }
 // all-cold journal: Prim says what she thinks of you, then she is gone from Yappy and Profiles
 async function primErase() {
