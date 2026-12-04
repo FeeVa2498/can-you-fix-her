@@ -211,7 +211,9 @@ const ICONS = {
   tag: '<rect x="8" y="6" width="16" height="22" rx="4" fill="#d8d8d8"/><circle cx="16" cy="10" r="2" fill="#666"/><rect x="11" y="15" width="10" height="2" fill="#666"/><rect x="11" y="19" width="8" height="2" fill="#666"/><path d="M16 6V2" stroke="#999" stroke-width="1.5"/>',
   queen: '<path d="M8 26h16l-2-12 4-6-6 4-4-7-4 7-6-4 4 6z" fill="#f5eeff"/><rect x="7" y="26" width="18" height="3" fill="#b693ef"/><circle cx="16" cy="4" r="2" fill="#ff8cc6"/>',
 };
-const icon = n => `<svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">${ICONS[n] || ICONS.doc}</svg>`;
+// artist icons (src/art/icons/*.png, embedded by build.py) win over the code-drawn ones; the old SVG stays in ICONS
+const ICON_ART = __ICON_ART__;
+const icon = n => ICON_ART[n] ? `<img class="ic-art" src="${ICON_ART[n]}" alt="" aria-hidden="true" draggable="false">` : `<svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">${ICONS[n] || ICONS.doc}</svg>`;
 const LOCK_SVG = '<svg viewBox="0 0 12 14" aria-hidden="true"><rect x="1" y="6" width="10" height="8" fill="currentColor"/><rect x="3" y="1" width="6" height="7" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 
 /* =========================================================
