@@ -2050,10 +2050,11 @@ const NAME_EGGS = {
   vel: { av: ['vel'], text: 'HEY get yuor own neam sodlier' },
   feeva: { av: ['@feeva'], text: 'Thanks for giving my world a chance' },
   dive: { av: ['@feeva', '@dev', '@artistF', '@artistM'], text: 'My team is full of talented human beings. I owe them so much' },
+  'mew mew': { av: ['@artistF'], text: 'I hope you like my art. I tried my best to make them extra-cute' },   // the female artist
   ori: { av: [], text: 'Hey?! Spoiler alert!!!' },
   ray: { av: [], text: 'Hey?! Spoiler alert!!!' },
 };
-function nameEgg(name) { return NAME_EGGS[String(name || '').trim().toLowerCase()] || null; }
+function nameEgg(name) { return NAME_EGGS[String(name || '').trim().toLowerCase().replace(/\s+/g, ' ')] || null; }   // any case, extra spaces ignored
 function eggAvatar(k) { return k[0] === '@' ? avatarURL(TEAM_AV[k.slice(1)]) : portraitURL(k); }
 function setupScreen() {
   return new Promise(resolve => {
