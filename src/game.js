@@ -2306,7 +2306,9 @@ async function main() {
   let auto = false; try { auto = sessionStorage.getItem('cyfh_autostart') === '1'; sessionStorage.removeItem('cyfh_autostart'); } catch (e) { }   // Designer kit ▸ Big days
   // no title screen: it's a computer, not a game. A save just carries on; otherwise straight to setup.
   // The Test chamber opens with ?chamber (full build only).
-  const pick = !DEMO && !auto && (CHAMBER_BUILD || /[?&]chamber\b/.test(location.search)) ? 'chamber' : saved && saved.player ? 'continue' : 'new';
+  let pick = !DEMO && !auto && (CHAMBER_BUILD || /[?&]chamber\b/.test(location.search)) ? 'chamber' : saved && saved.player ? 'continue' : 'new';
+  // the copy hosted on GitHub Pages (or ?menu anywhere) opens on a small menu: Continue · New game · Test chamber
+  if (!DEMO && !CHAMBER_BUILD && !auto && pick !== 'chamber' && (/\.github\.io$/.test(location.hostname) || /[?&]menu\b/.test(location.search))) pick = await titleScreen(!!(saved && saved.player));
   document.addEventListener('pointerdown', () => auInit(), { once: true });
   if (pick === 'chamber' && !DEMO) { await bootOS(); openChamber(); return; }
   if (pick === 'new') { wipeSave(); saved = null; }
