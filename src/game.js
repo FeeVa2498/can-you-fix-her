@@ -522,19 +522,16 @@ function renderChoicesIn(v) {
     const g = v.ch, ok = canNightChat(g), c = nightConvo(g);
     if (ok && c.by === 'girl') { el.innerHTML = `<button class="composer" data-nc="${g}"><span class="dots">${esc(GIRLS[g].name)} is typing</span><b>Read</b></button>`; }
     else if (ok) { el.innerHTML = `<button class="composer" data-nc="${g}"><span>Message ${esc(GIRLS[g].name)}…</span><b>Send</b></button>`; }
-    else el.innerHTML = `<div class="status-line">${esc(nightChatWhyNot(g))}</div>`;
+    else { const why = nightChatWhyNot(g); el.innerHTML = why ? `<div class="status-line">${esc(why)}</div>` : ''; }
     const b = $('[data-nc]', el); if (b) b.onclick = () => { SFX.click(); startNightChat(g); };
     return;
   }
-  el.innerHTML = `<div class="status-line">${esc(statusText(v.ch))}</div>`;
+  const stx = statusText(v.ch);
+  el.innerHTML = stx ? `<div class="status-line">${esc(stx)}</div>` : '';   // like a real chat app: nothing under a quiet chat
 }
 function statusText(ch) {
   if (S.active && S.active.ch !== ch) return 'Waiting… another conversation is active.';
-  if (ch === 'session') return S.session ? 'Session in progress.' : 'No session.';
-  if (ch === 'boss') return 'Boss is away.';
-  if (S.g[ch] && S.g[ch].gone) return `${WHO[ch].name} has left the facility.`;
-  if (ch === 'news') return 'Read-only channel.';
-  return `${WHO[ch].name} is offline.`;
+  return '';   // no "is offline / is away / session in progress" lines: a quiet chat just stays quiet
 }
 function choose(i) {
   const a = S.active; if (!a) return;
@@ -1170,8 +1167,7 @@ function girlWaiting(g) { const c = nightConvo(g); return nightAvail(g) && c && 
 function nightChatWhyNot(g) {
   if (S.g[g].gone) return `${GIRLS[g].name} left the facility.`;
   if (S.active) return 'Waiting… another conversation is active.';
-  if (S.night.with.includes(g)) return `${GIRLS[g].name} is offline.`;
-  if (!nightConvo(g)) return `${GIRLS[g].name} is offline.`;
+  if (S.night.with.includes(g) || !nightConvo(g)) return '';
   if (S.night.chats >= nightSlots(g)) return S.night.chats >= NIGHT_CHATS ? 'It\'s late. Get some sleep.' : 'Talk to today\'s patient first.';
   return '';
 }
@@ -1683,7 +1679,9 @@ function sessionLayout(g) {
 async function sessionScan() {
   const ss = S.session; if (!ss || ss.scanned) return;
   ss.scanned = true;
-  const g = ss.g;   // (no Magnifier scan screen any more: DIVE opens the map)
+  const g = ss.g, first = owFirstOpen(g);
+  // the scan still plays, but once it locks it projects into her map by itself (no Project button to press)
+  if (first && g !== 'ray') await magnifierIntro(first, { noCam: true, auto: true });
   ['magnifier', 'feedcam'].forEach(closeWin);
   if (!S.session) return;
   openWorld(g);
@@ -1735,6 +1733,21 @@ async function sessionLayerOpened(g, L) {
 }
 /* she runs out of stamina: the screen jolts, she says she's done, the session closes.
    The work day is over: Start ▸ Shut down to go to the night. */
+// Boss, after your first session runs out of stamina (once)
+function bossFirstShift() {
+  return [
+    { lines: [TL('Hey! Saw your session just wrapped up.', 'Này! Thấy phiên của cậu vừa xong rồi.'), TL('So? How was it? First time inside someone\'s head.', 'Sao? Thấy thế nào? Lần đầu vào trong đầu người khác đấy.')],
+      choices: [
+        { t: TL('It kinda comes naturally. It\'s like my body moved on its own.', 'Tự nhiên lắm. Cứ như cơ thể tự cử động vậy.'), r: [TL('Ha! Muscle memory.', 'Ha! Phản xạ tự nhiên đấy.')] },
+        { t: TL('I knew exactly what I had to do once I got inside her brain.', 'Vừa vào trong não cô ấy là tôi biết chính xác phải làm gì.'), r: [TL('Of course you did.', 'Tất nhiên rồi.')] },
+        { t: TL('Strange. Like I\'ve done it a hundred times before.', 'Lạ lắm. Cứ như tôi đã làm cả trăm lần rồi.'), r: [TL('Because you have, silly.', 'Vì cậu làm cả trăm lần rồi mà, ngốc.')] }] },
+    { lines: [TL('See? I knew it. You\'d get the hang of it in no time.', 'Thấy chưa? Tôi biết mà. Cậu sẽ thạo việc ngay thôi.'), TL('It\'s your specialty, after all.', 'Dù sao đó cũng là chuyên môn của cậu mà.'), TL('When you\'re ready, shut down the computer and get some rest.', 'Khi nào xong thì tắt máy rồi nghỉ ngơi đi nhé.')],
+      choices: [
+        { t: TL('How do I do that?', 'Tắt kiểu gì cơ?'), r: [TL('Oh my. Did the jet lag make you forget how to use a computer?', 'Trời ạ. Jet lag làm cậu quên cả cách dùng máy tính cơ bản rồi à?'), TL('Or is the Start button in the corner of the screen not obvious enough?', 'Hay nút Start ở góc màn hình chưa đủ rõ ràng?')] },
+        { t: TL('Got it.', 'Rõ.'), r: [TL('That\'s the spirit!', 'Tinh thần đấy!')] }] },
+    { lines: [TL('Anyway, I\'ve got some stuff to take care of. Get some rest, okay?', 'Thôi, tôi bận chút việc phải đi đây. Cậu nghỉ ngơi đi nhé.')] },
+  ];
+}
 function overload() {
   if (S.dayOver || S.phase !== 'day') return;
   S.dayOver = true; S.mins = DAY_END;
@@ -1753,6 +1766,8 @@ function overload() {
     }
     for (const t of ['*** patient stamina depleted · session locked ***', 'Start ▸ Shut down to end the work day.']) { const m = { who: 'sys', text: t, t: clockStr() }; S.logs.session.push(m); appendMsg('session', m); await wait(500); }
     await wait(1600); closeSession();
+    // the first time she runs out of stamina, Boss checks in on how it went
+    if (!S.flags.bossFirstShift && g !== 'ray') { S.flags.bossFirstShift = true; await wait(2500); runDialogue(seq('boss', 'boss', bossFirstShift(), 'NONE')); }
   })();
   toast('DIVE OS', 'Patient stamina depleted. <b>Start ▸ Shut down</b> to end the work day.', () => toggleStart(true));
   refresh();

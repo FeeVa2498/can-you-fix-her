@@ -116,8 +116,10 @@ function magnifierIntro(p, o = {}) {
     const stop = magDashRun(p);
     const f = $('#magf'), go = $('#mag-go'), bar = $('#magbar'), lens = $('#lens');
     requestAnimationFrame(() => lens && lens.classList.add('on'));
-    let k = 0; const iv = setInterval(() => { k = Math.min(100, k + 2); f.textContent = k; bar.style.width = k + '%'; if (k >= 100) { clearInterval(iv); go.disabled = false; go.focus(); SFX.chime(); $('#mg-state').textContent = 'LOCKED'; } }, REDUCED ? 5 : 45);
+    let k = 0; const iv = setInterval(() => { k = Math.min(100, k + 2); f.textContent = k; bar.style.width = k + '%'; if (k >= 100) { clearInterval(iv); go.disabled = false; go.focus(); SFX.chime(); $('#mg-state').textContent = 'LOCKED'; if (o.auto) setTimeout(() => finish(true), 600); } }, REDUCED ? 5 : 45);   // o.auto: the story projects by itself once locked
+    let done = false;
     const finish = async beam => {
+      if (done) return; done = true;
       clearInterval(iv); stop();
       if (beam && !REDUCED) {
         SFX.link();
