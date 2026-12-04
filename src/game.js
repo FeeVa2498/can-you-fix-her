@@ -2053,7 +2053,7 @@ function setupScreen() {
        <div class="su-row"><span>Outfit color</span>${sw('oc', PALETTE)}</div>
        <div class="su-row"><span>Accessory</span>${pick('acc', ACCS.length, 'accessory')}</div>
       </div></div>
-      <div class="su-foot"><span class="su-sync"></span><div class="su-btns"><button class="btn primary" id="su-ok">Confirm</button></div></div></div></section>`;
+      <div class="su-foot"><span class="su-sync su-beta no-tr">${TL('Avatar Builder 0.9.4-beta · experimental build, may be unstable', 'Avatar Builder 0.9.4-beta · bản thử nghiệm, có thể không ổn định')}</span><div class="su-btns"><button class="btn primary" id="su-ok">Confirm</button></div></div></div></section>`;
     document.body.appendChild(el);
     const cv = $('#su-cv', el), paint = blink => drawAvatar(cv, P, blink);
     const upd = () => {

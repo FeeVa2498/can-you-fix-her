@@ -375,6 +375,7 @@ body.nocrt #crt{display:none}
 .su-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:6px 6px 2px;border-top:2px dotted var(--line-soft);margin-top:6px}
 .su-sync{font-family:var(--mono);font-size:15px;color:var(--line-soft);min-width:0}
 .su-sync.flick{color:var(--danger)}
+.su-sync.su-beta{font-size:12px;color:var(--ink-soft);opacity:.65;letter-spacing:.02em}   /* small print in the creator's corner: it's a beta */
 .su-btns{display:flex;gap:8px}
 .su-modal{position:absolute;inset:0;display:grid;place-items:center;background:rgba(255,224,241,.75);z-index:3}
 .su-modal .card{max-width:340px;padding:14px 16px;box-shadow:5px 6px 0 var(--shadow)}
@@ -3934,7 +3935,7 @@ function setupScreen() {
        <div class="su-row"><span>Outfit color</span>${sw('oc', PALETTE)}</div>
        <div class="su-row"><span>Accessory</span>${pick('acc', ACCS.length, 'accessory')}</div>
       </div></div>
-      <div class="su-foot"><span class="su-sync"></span><div class="su-btns"><button class="btn primary" id="su-ok">Confirm</button></div></div></div></section>`;
+      <div class="su-foot"><span class="su-sync su-beta no-tr">${TL('Avatar Builder 0.9.4-beta · experimental build, may be unstable', 'Avatar Builder 0.9.4-beta · bản thử nghiệm, có thể không ổn định')}</span><div class="su-btns"><button class="btn primary" id="su-ok">Confirm</button></div></div></div></section>`;
     document.body.appendChild(el);
     const cv = $('#su-cv', el), paint = blink => drawAvatar(cv, P, blink);
     const upd = () => {
@@ -8534,7 +8535,7 @@ function rvSetupHTML() {
      <div class="su-row"><span>Outfit</span>${pick('outfit')}</div><div class="su-row"><span>Outfit color</span>${sw('oc', PALETTE)}</div>
      <div class="su-row"><span>Accessory</span>${pick('acc')}</div>
     </div></div>
-    <div class="su-foot"><span class="su-sync"></span><div class="su-btns"><button class="btn primary" id="rv-ok" tabindex="-1">Confirm</button></div></div></div></section>`;
+    <div class="su-foot"><span class="su-sync su-beta no-tr">${TL('Avatar Builder 0.9.4-beta · experimental build, may be unstable', 'Avatar Builder 0.9.4-beta · bản thử nghiệm, có thể không ổn định')}</span><div class="su-btns"><button class="btn primary" id="rv-ok" tabindex="-1">Confirm</button></div></div></div></section>`;
 }
 function rvPlayer() { const p = S.player && S.player.name ? S.player : { name: 'Rookie', hair: 2, hc: 9, eye: 11, skin: 1, outfit: 0, oc: 7, acc: 0 }; return { name: p.name, hair: p.hair | 0, hc: p.hc | 0, eye: p.eye | 0, skin: p.skin | 0, outfit: p.outfit | 0, oc: p.oc | 0, acc: p.acc | 0 }; }
 
