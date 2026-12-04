@@ -561,6 +561,7 @@ function doAction(a) {
   else if (a.action === 'UNSET_FLAG') delete S.flags[a.value];
   else if (a.action === 'SHOW') { S.show[a.value[0]] = a.value[1]; renderShowcase(); }
   else if (a.action === 'GLITCH') glitch(a.value || 'soft');
+  else if (a.action === 'SILENCE') { try { if (MB.playing) mbPause(); if (PC.out && AU.ctx) PC.out.gain.setTargetAtTime(0, AU.ctx.currentTime, .15); } catch (e) { } }   // the music just stops (Ray's questions)
   else if (a.action === 'PROBATION') { S.flags.probation = true; }
   else if (a.action === 'PING') { S.flags.ping = a.value; S.met = S.met || {}; S.met.prim = true; SFX.vibrate(); }
   save(); refresh();
@@ -914,13 +915,14 @@ function parseEffects(str, file, row) {
     else if (k === 'probation') act.push({ action: 'PROBATION' });
     else if (k === 'ping' && v) act.push({ action: 'PING', value: v });
     else if (k === 'glitch') act.push({ action: 'GLITCH', value: v || 'soft' });
+    else if (k === 'silence') act.push({ action: 'SILENCE' });   // music and the machine's hum stop
     else if (k === 'show' && /^\w+\s*=\s*\w+$/.test(v)) act.push({ action: 'SHOW', value: v.split(/\s*=\s*/) });
     else if (k === 'quiz' && v) act.push({ action: 'QUIZ', value: v });
     else if (k === 'keys' && +v > 0) act.push({ action: 'KEYS', value: +v });   // keys:5 — keys for the girl you're talking to
     else if (k === 'e4keys') act.push({ action: 'E4KEYS' });
     else if (k === 'buff') act.push({ action: 'BUFF' });   // a good answer in the session chat: a little stamina back, or (rarely) a solution   // Trix's Elite Four result: 2 keys per game she won   // starts a timed question when the talk ends (e.g. quiz:trix_tarot)
     else if (k === 'pause' && !isNaN(+v)) pause = +v;
-    else dataIssue(file, row, `unknown effect "${tok}" (use know:, flag:, unflag:, journal:, probation, ping:, glitch, show:, keys:, buff, pause:)`);
+    else dataIssue(file, row, `unknown effect "${tok}" (use know:, flag:, unflag:, journal:, probation, ping:, glitch, silence, show:, keys:, buff, pause:)`);
   });
   return { act, pause };
 }
@@ -1184,13 +1186,13 @@ function startNightChat(g) {
 /* ---------------- mail, apps, mementos ---------------- */
 // one reward per gate: layer 1 → her software, layer 2 → her memento (it does something), layer 3 → a letter. All arrive at night.
 const MEMENTOS = {   // every memento does something in her memories. layer 2 → her memento, layer 3 → its upgrade (same slot)
-  'tracing_paper.mem': { ic: 'thread', from: 'Prim', desc: 'Unlocks Undo in memories (Z): 20 a day. Undo is free, but time already spent stays spent.' },
-  'hourglass.mem': { ic: 'hourglass', from: 'Trix', desc: 'Resetting a memory costs no time: 10 free resets in each memory.' },
+  'tracing_paper.mem': { ic: 'thread', from: 'Prim', desc: 'Unlocks Undo in anomalies (Z): 20 a day. Undo is free, but time already spent stays spent.' },
+  'hourglass.mem': { ic: 'hourglass', from: 'Trix', desc: 'Resetting an anomaly costs no time: 10 free resets in each anomaly.' },
   'lucky_d20.mem': { ic: 'dice', from: 'Paige', desc: 'One input in five costs no time. Roll with it.' },
   'dog_tag.mem': { ic: 'tag', from: 'Vel', desc: 'Walking on a map costs half: every other step is free.' },
   // layer 3: the same gift, as she really is (replaces the layer-2 one in MementoBox; the old name still counts)
-  'repeat_sign.mem': { ic: 'repeat', from: 'Prim', up: 'tracing_paper.mem', desc: 'Undo in memories: 50 a day, and each undo gives back the minute that step cost.' },
-  'chess_clock.mem': { ic: 'chessclock', from: 'Trix', up: 'hourglass.mem', desc: 'Resetting a memory never costs time.' },
+  'repeat_sign.mem': { ic: 'repeat', from: 'Prim', up: 'tracing_paper.mem', desc: 'Undo in anomalies: 50 a day, and each undo gives back the minute that step cost.' },
+  'chess_clock.mem': { ic: 'chessclock', from: 'Trix', up: 'hourglass.mem', desc: 'Resetting an anomaly never costs time.' },
   'loaded_d20.mem': { ic: 'loaded', from: 'Paige', up: 'lucky_d20.mem', desc: 'One input in three costs no time. It was always loaded.' },
   'field_compass.mem': { ic: 'compass', from: 'Vel', up: 'dog_tag.mem', desc: 'Walking on a map costs nothing.' },
 };
@@ -1697,7 +1699,7 @@ function sessionBuff() {
   const sys = t => { const m = { who: 'sys', text: t, t: clockStr() }; S.logs.session.push(m); appendMsg('session', m); };
   if (S.solDay !== S.day && Math.random() < SOL_CHANCE) {
     S.solDay = S.day; S.solutions = (S.solutions || 0) + 1; SFX.item();
-    setTimeout(() => { sys(TL(`*** lucky · +1 SOLUTION (you have ${S.solutions}) · use it in any memory ***`, `*** may mắn · +1 LỜI GIẢI (đang có ${S.solutions}) · dùng được ở mọi ký ức ***`)); toast('DIVE OS', TL(`<b>+1 solution.</b> Open it from the projector bar in any memory.`, `<b>+1 lời giải.</b> Mở nó từ thanh máy chiếu ở bất kỳ ký ức nào.`)); }, 300);
+    setTimeout(() => { sys(TL(`*** lucky · +1 SOLUTION (you have ${S.solutions}) · use it in any anomaly ***`, `*** may mắn · +1 LỜI GIẢI (đang có ${S.solutions}) · dùng được ở mọi điểm dị thường ***`)); toast('DIVE OS', TL(`<b>+1 solution.</b> Open it from the projector bar in any anomaly.`, `<b>+1 lời giải.</b> Mở nó từ thanh máy chiếu ở bất kỳ điểm dị thường nào.`)); }, 300);
   } else {
     const back = Math.min(BUFF_MINS, S.mins - DAY_START); S.mins -= back; SFX.chime();
     setTimeout(() => sys(TL(`*** she perks up · +${back} min stamina ***`, `*** cô ấy tươi tỉnh hơn · +${back} phút thể lực ***`)), 300);
@@ -2119,7 +2121,7 @@ function day1Start() {
 // day 1 on the desktop: the welcome mail lands first, Boss's Yappy message about 5 s later
 async function day1Arrive() {
   await wait(1200);
-  if (!S.flags.welcomeMail) { S.flags.welcomeMail = true; sendMail({ from: 'dive', subject: TL('Welcome to DIVE — your appointment', 'Chào mừng đến với DIVE — quyết định bổ nhiệm'), body: TL(`Dear ${S.player ? S.player.name : 'Counsellor'},\n\nCongratulations. We are pleased to confirm your appointment as Counsellor (probationary, 14 days) at the DIVE patient care facility, effective today.\n\nYour duties:\n  · run treatment sessions with your assigned patients (Fix-it)\n  · clear each patient's layers of insecurity, one memory at a time\n  · report to your supervisor, Boss (@r.admin), every morning and night\n\nYour workstation, accommodation and meals are provided. You will not need to leave the premises.\n\nYour training is complete. You may not remember it. This is normal.\n\nYou can't work without a little bit of music. Attached is MusicBox, our special player with "vibe mode": it automatically chooses your music based on the situation. Enjoy.\n\nWelcome aboard,\n— DIVE Human Resources\n\nP.S. Your supervisor is very excited to meet you.`, `Kính gửi ${S.player ? S.player.name : 'Tư vấn viên'},\n\nXin chúc mừng. Chúng tôi vui mừng xác nhận bạn được bổ nhiệm làm Tư vấn viên (thử việc 14 ngày) tại cơ sở chăm sóc bệnh nhân DIVE, có hiệu lực từ hôm nay.\n\nNhiệm vụ của bạn:\n  · thực hiện các buổi trị liệu với bệnh nhân được phân công (Fix-it)\n  · gỡ từng tầng bất an của mỗi bệnh nhân, từng ký ức một\n  · báo cáo với cấp trên, Boss (@r.admin), mỗi sáng và mỗi tối\n\nChỗ làm việc, chỗ ở và bữa ăn đều đã được sắp xếp. Bạn sẽ không cần rời khỏi khuôn viên.\n\nBạn đã hoàn thành khoá đào tạo. Có thể bạn không nhớ. Điều này là bình thường.\n\nLàm việc thì không thể thiếu chút nhạc. Đính kèm là MusicBox, trình phát nhạc đặc biệt của chúng tôi với "vibe mode": tự chọn nhạc theo tình huống. Chúc bạn nghe vui.\n\nChào mừng bạn gia nhập,\n— Phòng Nhân sự DIVE\n\nT.B. Cấp trên của bạn rất háo hức được gặp bạn.`), atts: [{ kind: 'app', name: 'MusicBox.exe' }] }); }
+  if (!S.flags.welcomeMail) { S.flags.welcomeMail = true; sendMail({ from: 'dive', subject: TL('Welcome to DIVE — your appointment', 'Chào mừng đến với DIVE — quyết định bổ nhiệm'), body: TL(`Dear ${S.player ? S.player.name : 'Counsellor'},\n\nCongratulations. We are pleased to confirm your appointment as Counsellor (probationary, 14 days) at the DIVE patient care facility, effective today.\n\nYour duties:\n  · run treatment sessions with your assigned patients (Fix-it)\n  · find and clear the anomalies in each patient's brain, layer by layer\n  · report to your supervisor, Boss (@r.admin), every morning and night\n\nYour workstation, accommodation and meals are provided. You will not need to leave the premises.\n\nYour training is complete. You may not remember it. This is normal.\n\nYou can't work without a little bit of music. Attached is MusicBox, our special player with "vibe mode": it automatically chooses your music based on the situation. Enjoy.\n\nWelcome aboard,\n— DIVE Human Resources\n\nP.S. Your supervisor is very excited to meet you.`, `Kính gửi ${S.player ? S.player.name : 'Tư vấn viên'},\n\nXin chúc mừng. Chúng tôi vui mừng xác nhận bạn được bổ nhiệm làm Tư vấn viên (thử việc 14 ngày) tại cơ sở chăm sóc bệnh nhân DIVE, có hiệu lực từ hôm nay.\n\nNhiệm vụ của bạn:\n  · thực hiện các buổi trị liệu với bệnh nhân được phân công (Fix-it)\n  · tìm và loại bỏ các điểm dị thường trong não mỗi bệnh nhân, từng tầng một\n  · báo cáo với cấp trên, Boss (@r.admin), mỗi sáng và mỗi tối\n\nChỗ làm việc, chỗ ở và bữa ăn đều đã được sắp xếp. Bạn sẽ không cần rời khỏi khuôn viên.\n\nBạn đã hoàn thành khoá đào tạo. Có thể bạn không nhớ. Điều này là bình thường.\n\nLàm việc thì không thể thiếu chút nhạc. Đính kèm là MusicBox, trình phát nhạc đặc biệt của chúng tôi với "vibe mode": tự chọn nhạc theo tình huống. Chúc bạn nghe vui.\n\nChào mừng bạn gia nhập,\n— Phòng Nhân sự DIVE\n\nT.B. Cấp trên của bạn rất háo hức được gặp bạn.`), atts: [{ kind: 'app', name: 'MusicBox.exe' }] }); }
   // Boss writes only after you've installed MusicBox from that mail
   while (!S.apps.includes('MusicBox.exe')) { await wait(500); if (S.day !== 1 || S.flags.briefStarted || !S.player) return; }
   await wait(2500);

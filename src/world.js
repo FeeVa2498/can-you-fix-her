@@ -153,7 +153,7 @@ function owRenderShell(b) {
       <span class="ow-stam" id="ow-stam" title="Her stamina for today. Every input costs a little."><i></i><b></b></span>
       <button class="btn" id="ow-end">End session</button></div>
     <div class="ow-main" id="ow-main"><div class="ow-view" id="ow-view"><canvas id="ow-cv"></canvas><canvas class="ow-mini" id="ow-mini"></canvas><div class="ow-card" id="ow-card" hidden></div><div class="ow-sub" id="ow-sub" aria-live="polite"></div><div class="ow-msg" id="ow-msg" aria-live="polite"></div></div></div>
-    <div class="ow-help">W A S D / arrows: move · Enter: dive into a memory · Esc (in a memory): back to the map</div></div>`;
+    <div class="ow-help">W A S D / arrows: move · Enter: dive into an anomaly · Esc (in an anomaly): back to the map</div></div>`;
   $('#ow-end', b).onclick = () => { SFX.click(); endSessionEarly(); };
   const cv = $('#ow-cv', b), view = $('#ow-view', b);
   if (OW.ro) OW.ro.disconnect();
@@ -192,7 +192,7 @@ function owHud() {
   if (OW.mode === 'map' && ni != null) {
     const n = M.nodes[ni], p = PANELS.find(q => q.id === n.pid);
     card.hidden = false;
-    card.innerHTML = `<b>Memory ${n.layer}·${n.i + 1}</b>${o.solved[n.pid] ? ' <span class="got">key taken ✓</span>' : ''}<span class="go">Enter ▸ dive in</span>`;
+    card.innerHTML = `<b>${OW.g === 'ray' ? 'Memory' : 'Anomaly'} ${n.layer}·${n.i + 1}</b>${o.solved[n.pid] ? ' <span class="got">key taken ✓</span>' : ''}<span class="go">Enter ▸ dive in</span>`;
   } else card.hidden = true;
 }
 function keyIcon(g) { return `<svg class="kic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="5" cy="8" r="3.4" fill="none" stroke="${OW_THEME[g].acc}" stroke-width="2"/><path d="M8 8h7M12 8v3M14.5 8v2" stroke="${OW_THEME[g].acc}" stroke-width="2" fill="none"/></svg>`; }
@@ -232,8 +232,9 @@ const BOSS_TIPS = [   // order = priority when one memory brings several at once
   { id: 'colors', has: p => (p.exit || []).some(e => e[2] != null), say: ['Coloured goals want matching boxes. She\'d notice.'] },
 ];
 const BOSS_SAY = {   // not tied to a memory
-  map: ['Pretty intuitive, huh?', 'What, you expected a tutorial telling you to press WASD? You got this.', 'Glowing tiles are memories. Go in. They mostly don\'t bite.'],
-  gate: ['Gate wants keys. Memories give keys.', 'Not all of them. I\'m not a monster.'],
+  // the glowing tiles are "anomalies" in her brain: Boss's word (they're really her will to live; see the reckoning)
+  map: ['Okay, it looks like you\'re in.', 'Come on, this is not a game. You expect someone to tell you to move with W A S D and press E to enter or something?', 'Glowing tiles are anomalies. Go in. They mostly don\'t bite.'],
+  gate: ['Gate wants keys. Anomalies give keys.', 'Not all of them. I\'m not a monster.'],
 };
 const tipSeen = id => S.flags.chamber ? !!(CH.tips && CH.tips[id]) : !!S.flags['tip_' + id];
 function tipMark(id) { if (S.flags.chamber) { CH.tips = CH.tips || {}; CH.tips[id] = 1; chSave(); } else { S.flags['tip_' + id] = true; save(); } }
@@ -334,7 +335,7 @@ function owMove(dx, dy) {
   const v = nx >= 0 && ny >= 0 && nx < M.W && ny < M.H ? M.t[ny * M.W + nx] : 0;
   if (v === 2 && !owPassable(g, nx, ny)) { owGate(M.gates.find(G => G.x === nx && G.y === ny)); return; }
   if (M.demoWall && nx === M.demoWall.x && ny === M.demoWall.y) { SFX.bump(); OW.shake = performance.now(); OW.anim = { from: [o.x, o.y], to: [o.x + dx * .18, o.y + dy * .18], t0: performance.now(), bump: true }; owSay(DEMO_WALL_TEXT().toLowerCase()); return; }
-  if (v === 3 && !owPassable(g, nx, ny)) { SFX.bump(); OW.shake = performance.now(); owSay('clear this memory first'); return; }
+  if (v === 3 && !owPassable(g, nx, ny)) { SFX.bump(); OW.shake = performance.now(); owSay('clear this anomaly first'); return; }
   if (!owPassable(g, nx, ny)) { SFX.bump(); OW.anim = { from: [o.x, o.y], to: [o.x + dx * .18, o.y + dy * .18], t0: performance.now(), bump: true }; return; }
   OW.anim = { from: [o.x, o.y], to: [nx, ny], t0: performance.now() };
   o.x = nx; o.y = ny; SFX.step(o.x + o.y); owReveal(g); owHud();
@@ -388,7 +389,7 @@ function storyProjectorChrome(b, p) {
   const label = () => { if (!PJ || !PJ.solOn) sb.textContent = used() ? '✦ Solution' : `✦ Solution ×${S.solutions || 0}`; };
   if (S.flags.chamber || PJ_STORY.g === 'ray' || !(used() || (S.solutions || 0) > 0)) { sb.remove(); const bx = $('#pj-solbox', b); if (bx) bx.remove(); }
   else {
-    label(); sb.title = 'Spend a solution to watch this memory solved';
+    label(); sb.title = 'Spend a solution to watch this anomaly solved';
     sb.onclick = () => {
       if (!used()) {   // first click asks, second click spends
         if (!sb.dataset.arm) { sb.dataset.arm = '1'; SFX.click(); sb.textContent = `Use 1 of ${S.solutions}? Click again`; setTimeout(() => { delete sb.dataset.arm; label(); }, 3000); return; }

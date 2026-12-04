@@ -6,9 +6,10 @@
    Tracks are composed live with WebAudio, plus the projector theme (audio/projector_bgm.mp3).
    ========================================================= */
 const PC = { on: false };
+const PC_LEVEL = .3;   // the machine's hum, fan and disk clicks: 30 % of v83 everywhere (they were grating)
 function pcAmbience() {
   if (PC.on || !AU.ctx) return; PC.on = true;
-  const ctx = AU.ctx, out = ctx.createGain(); out.gain.value = .125; out.connect(AU.master); PC.out = out;   // fan, hum, CRT whine, disk: a quarter of the old level
+  const ctx = AU.ctx, out = ctx.createGain(); out.gain.value = .125 * PC_LEVEL; out.connect(AU.master); PC.out = out;   // fan, hum, CRT whine, disk clicks
   // fan: low filtered noise
   const len = ctx.sampleRate * 3, nb = ctx.createBuffer(1, len, ctx.sampleRate), d = nb.getChannelData(0);
   let b = 0; for (let i = 0; i < len; i++) { b = (b + (Math.random() * 2 - 1) * .02) * .995; d[i] = b; }
@@ -121,10 +122,10 @@ function mbPlay(id) {
     const sched = () => { while (MB.next < ctx.currentTime + 1.2) { try { T.bar(MB.next, MB.bar, B); } catch (e) { } MB.bar++; MB.next += B; } };
     sched(); MB.timer = setInterval(sched, 300);
   }
-  if (PC.out) PC.out.gain.setTargetAtTime(.25, ctx.currentTime, .5);
+  if (PC.out) PC.out.gain.setTargetAtTime(.25 * PC_LEVEL, ctx.currentTime, .5);
   mbRender();
 }
-function mbPause() { MB.playing = false; mbStopTrack(); if (PC.out && AU.ctx) PC.out.gain.setTargetAtTime(.5, AU.ctx.currentTime, .5); mbRender(); }
+function mbPause() { MB.playing = false; mbStopTrack(); if (PC.out && AU.ctx) PC.out.gain.setTargetAtTime(.5 * PC_LEVEL, AU.ctx.currentTime, .5); mbRender(); }
 function mbStep(d) { const L = mbTracks(), i = L.findIndex(t => t.id === MB.cur), n = L[(i + d + L.length) % L.length]; MB.vibe = false; mbSave(); MB.playing = false; mbPlay(n.id); }
 function mbSave() { S.music = { vibe: MB.vibe, vol: MB.vol }; }
 // Vibe mode: what's on screen right now

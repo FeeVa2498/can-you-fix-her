@@ -45,6 +45,7 @@ const UI_RX = [
   [/^Layer (\d)$/, 'Tầng $1'], [/^Layer (\d) · (.+)$/, 'Tầng $1 · $2'],
   [/^keys · gate (\d+)$/, 'chìa · cổng $1'],
   [/^Memory (\d)·(\d+)$/, 'Ký ức $1·$2'],
+  [/^Anomaly (\d)·(\d+)$/, 'Dị thường $1·$2'],
   [/^Return to (.+) ▶$/, 'Quay lại với $1 ▶'],
   [/^DIVE · (.+) ▸$/, 'DIVE · $1 ▸'],
   [/^locked · (\d+)\/(\d+) keys$/, 'đang khoá · $1/$2 chìa'],

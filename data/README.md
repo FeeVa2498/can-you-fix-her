@@ -215,3 +215,8 @@ Có thể xuống dòng trong ô (Alt+Enter trong Excel). Dùng được biến 
 - `{doc}` / `{Doc}`: cách cô gái gọi người chơi. Prim luôn là *doctor / bác sĩ*. Trix, Paige, Vel cũng gọi *doctor / bác sĩ* cho đến khi cổng layer 1 của cô ấy mở; sau đó lần lượt *newbie / tân thủ*, *player / tay chơi*, *rookie / tân binh*. Dùng được ở cả `text` và `text_vi`. Các cô xưng "tôi"; Boss xưng "tôi" và gọi người chơi "cậu".
 - Tab `ui`: chữ giao diện, `en` (đúng y chữ trên màn hình) → `vi`. Chữ có số hoặc tên bên trong được dịch bằng các mẫu trong `src/i18n.js` (`UI_RX`). Mở game với `?langcheck` rồi gõ `UI_MISS` trong console để xem chữ nào còn tiếng Anh.
 - Thư, câu hệ thống và giọng Boss trên map nằm trong code: dùng `TL('english', 'tiếng việt')`.
+
+## v84
+- Các ô phát sáng trên map gọi là **anomaly / điểm dị thường** (lời Boss), không phải memory. Sự thật (reckoning_reveal): đó là *will to live* của các cô.
+- Effect mới `silence`: tắt nhạc và tiếng máy khi câu thoại đó bắt đầu.
+- Lời thoại react / intro trong `session` chỉ là đau nhói hoặc nhẹ nhõm chung chung, không hé lộ tính cách thật.
