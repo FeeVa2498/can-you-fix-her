@@ -41,3 +41,8 @@ place(glitch(src + 'egirl_body.png', flip=True, frac=.6), 980, 1590, 60)   # Tri
 orig = Image.open(os.path.join(HERE, 'title_bg.png')).convert('RGBA')
 bg.save(os.path.join(HERE, 'title_keyart_1920x1080.png'))
 print(bg.size)
+
+# with the desktop on top (taskbar, icons): run desktop_overlay.js first, it writes ui_overlay.png
+ov = os.path.join(HERE, 'ui_overlay.png')
+if os.path.exists(ov):
+    k = bg.copy(); k.alpha_composite(Image.open(ov).convert('RGBA')); k.save(os.path.join(HERE, 'title_keyart_desktop_1920x1080.png'))

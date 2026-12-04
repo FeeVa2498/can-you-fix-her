@@ -1,0 +1,10 @@
+const { chromium } = require('playwright'); const W = ms => new Promise(r => setTimeout(r, ms));
+(async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1920, height: 1080 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('file://' + require('path').resolve(__dirname, '../../chamber.html') + ''); await p.evaluate(() => localStorage.setItem('cyfh_lang', 'en')); await p.reload(); await W(3000);
+  await p.evaluate(() => { Object.keys(WINS).forEach(k => closeWin(k)); if (typeof PIX !== 'undefined' && PIX.on) pixieOff();
+    S.flags.chamber = false; S.apps = ['Newsie.exe', 'MusicBox.exe', 'Pixie.exe', 'Snap.exe']; S.desk = { hide: [], bin: false }; S.unread = {}; S.flags.mailPing = false; S.flags.ping = false; renderIcons(); renderTray();
+    openYap('prim'); openBrain(); Object.values(WINS).forEach(w => w.el.style.visibility = 'hidden'); document.querySelectorAll('.toast').forEach(t => t.remove());
+    const st = document.createElement('style'); st.textContent = 'html,body,#app,#desktop{background:transparent!important}#desktop::after,#desktop::before,#crt,.crt{display:none!important}'; document.head.appendChild(st); });
+  await W(600); await p.mouse.move(1919, 500);
+  await p.screenshot({ path: require('path').join(__dirname, 'ui_overlay.png'), omitBackground: true });
+  console.log(await p.evaluate(() => [...document.querySelectorAll('#icons .dicon')].map(x => x.dataset.id)), errs); await b.close(); })();
