@@ -5225,35 +5225,31 @@ function drawRayBound(cv) {
 
 /* =========================================================
    SOUND OF THE MACHINE · until MusicBox.exe is installed there is no music at all, only an old PC:
-   CRT whine and hum, the fan, the hard disk seeking now and then.
+   only the CRT's high whine now and then (v120: fan, hum and disk clicks removed).
    MusicBox.exe (Prim's layer-1 gift): a compact Y2K media-player skin. Two modes:
    Playlist (you pick) and Vibe (it picks a track for what's happening on screen).
    Tracks are composed live with WebAudio, plus the projector theme (audio/projector_bgm.mp3).
    ========================================================= */
 const PC = { on: false };
-const PC_LEVEL = .1;   // the machine's hum, fan and disk clicks: 10 % of v83 everywhere (they were grating; 30 % in v116 was still too loud)
+// v120: the fan, mains hum and hard-disk clicks are gone. All that is left of the machine is the CRT's
+// high whine, and only now and then: a short burst every 25–60 s, at its old (v83) level.
+const PC_LEVEL = 1, PC_WHINE = { gap: [25, 60], len: [1.2, 2.4], vol: .0012 * .125 };
 function pcAmbience() {
   if (PC.on || !AU.ctx) return; PC.on = true;
-  const ctx = AU.ctx, out = ctx.createGain(); out.gain.value = .125 * PC_LEVEL; out.connect(AU.master); PC.out = out;   // fan, hum, CRT whine, disk clicks
-  // fan: low filtered noise
-  const len = ctx.sampleRate * 3, nb = ctx.createBuffer(1, len, ctx.sampleRate), d = nb.getChannelData(0);
-  let b = 0; for (let i = 0; i < len; i++) { b = (b + (Math.random() * 2 - 1) * .02) * .995; d[i] = b; }
-  const fan = ctx.createBufferSource(); fan.buffer = nb; fan.loop = true;
-  const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 380; const fg = ctx.createGain(); fg.gain.value = .9;
-  fan.connect(fl); fl.connect(fg); fg.connect(out); fan.start();
-  // mains hum and the CRT's high whine
-  const hum = ctx.createOscillator(); hum.frequency.value = 50; const hg = ctx.createGain(); hg.gain.value = .006; hum.connect(hg); hg.connect(out); hum.start();
-  const wh = ctx.createOscillator(); wh.frequency.value = 15734 / 2; const wg = ctx.createGain(); wg.gain.value = .0012; wh.connect(wg); wg.connect(out); wh.start();
-  // the hard disk: little bursts of seek clicks
-  const seek = () => {
-    if (!AU.ctx) return; const t = ctx.currentTime + .05, n = 3 + (Math.random() * 9 | 0);
-    for (let i = 0; i < n; i++) noiseHit(t + i * (.03 + Math.random() * .05), .012, 2400 + Math.random() * 2000, .05 + Math.random() * .05, out);
-    PC.seekT = setTimeout(seek, 2500 + Math.random() * 9000);
+  const ctx = AU.ctx, out = ctx.createGain(); out.gain.value = PC_LEVEL; out.connect(AU.master); PC.out = out;
+  const rnd = ([a, b]) => a + Math.random() * (b - a);
+  const whine = () => {
+    if (!AU.ctx) return;
+    const t = ctx.currentTime + .05, len = rnd(PC_WHINE.len), o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = 15734 / 2 + (Math.random() * 40 - 20);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(PC_WHINE.vol, t + .04); g.gain.setValueAtTime(PC_WHINE.vol, t + len - .06); g.gain.linearRampToValueAtTime(0, t + len);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + len + .05);
+    PC.seekT = setTimeout(whine, rnd(PC_WHINE.gap) * 1000);
   };
-  PC.seekT = setTimeout(seek, 1500);
+  PC.seekT = setTimeout(whine, rnd(PC_WHINE.gap) * 1000);
 }
-// a burst of disk activity (opening a window, installing)
-function pcBusy(n = 14) { if (!AU.ctx || !PC.out) return; const t = AU.ctx.currentTime; for (let i = 0; i < n; i++) noiseHit(t + i * .045 + Math.random() * .02, .012, 2800, .07, PC.out); }
+// disk activity used to click here (opening windows, installing); the PC sounds are gone, so it's silent
+function pcBusy() { }
 
 /* ---------------- tracks ---------------- */
 const mt = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -5348,10 +5344,9 @@ function mbPlay(id) {
     const sched = () => { while (MB.next < ctx.currentTime + 1.2) { try { T.bar(MB.next, MB.bar, B); } catch (e) { } MB.bar++; MB.next += B; } };
     sched(); MB.timer = setInterval(sched, 300);
   }
-  if (PC.out) PC.out.gain.setTargetAtTime(.25 * PC_LEVEL, ctx.currentTime, .5);
   mbRender();
 }
-function mbPause() { MB.playing = false; mbStopTrack(); if (PC.out && AU.ctx) PC.out.gain.setTargetAtTime(.5 * PC_LEVEL, AU.ctx.currentTime, .5); mbRender(); }
+function mbPause() { MB.playing = false; mbStopTrack(); mbRender(); }
 function mbStep(d) { const L = mbTracks(), i = L.findIndex(t => t.id === MB.cur), n = L[(i + d + L.length) % L.length]; MB.vibe = false; mbSave(); MB.playing = false; mbPlay(n.id); }
 function mbSave() { S.music = { vibe: MB.vibe, vol: MB.vol }; }
 // Vibe mode: what's on screen right now
