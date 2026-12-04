@@ -189,19 +189,29 @@ function langPicker() {
 /* ---------------- Start ▸ Settings ---------------- */
 function openSettings() {
   openWin('settings', {
-    title: 'Settings', icon: 'drive', w: 360, h: 250, x: 260, y: 120, render: b => {
+    title: 'Settings', icon: 'drive', w: 440, h: 520, x: 240, y: 30, render: (b, rec) => {
       const draw = () => {
-        const crt = !document.body.classList.contains('nocrt');
+        const crt = !document.body.classList.contains('nocrt'), D = S.desk || (S.desk = { hide: [], bin: false });
+        const apps = typeof deskInstalled === 'function' ? deskInstalled() : [];
         b.innerHTML = `<div class="set-win">
           <fieldset class="sunk"><legend>Language</legend>
             <div class="lang-row no-tr"><button class="btn${LANG !== 'vi' ? ' primary' : ''}" data-l="en" aria-pressed="${LANG !== 'vi'}">English</button><button class="btn${LANG === 'vi' ? ' primary' : ''}" data-l="vi" aria-pressed="${LANG === 'vi'}">Tiếng Việt</button></div>
             <p class="hint">New lines come in the new language. What's already on screen stays as it is.</p></fieldset>
-          <fieldset class="sunk"><legend>Display</legend><label><input type="checkbox" id="st-crt" ${crt ? 'checked' : ''}> CRT scanlines</label></fieldset></div>`;
+          <fieldset class="sunk"><legend>Sound</legend><label><input type="checkbox" id="st-snd" ${AU.on ? 'checked' : ''}> Sound on</label></fieldset>
+          <fieldset class="sunk"><legend>Display</legend><label><input type="checkbox" id="st-crt" ${crt ? 'checked' : ''}> CRT scanlines</label></fieldset>
+          ${S.flags && S.flags.wallpapers ? `<fieldset class="sunk"><legend>Wallpaper</legend><div class="st-walls">${WALLS.map(([n], i) => `<button class="st-wall${(S.wall || 0) === i ? ' on' : ''}" data-w="${i}" title="${esc(n)}">${i ? `<img src="${wallURL(i)}" alt="">` : '<span class="st-w0">DIVE OS</span>'}</button>`).join('')}</div></fieldset>` : ''}
+          <fieldset class="sunk"><legend>Desktop apps</legend><p class="hint">Ticked apps sit on the desktop. Every installed app is in the Start menu.</p>
+            <div class="st-apps">${apps.map(d => `<label><input type="checkbox" data-a="${d[0]}" ${D.hide.includes(d[0]) ? '' : 'checked'}> ${icon(d[2])}<span class="no-tr">${esc(d[1])}</span></label>`).join('')}
+              <label><input type="checkbox" id="st-bin" ${D.bin ? 'checked' : ''}> ${icon('trash')}<span>Recycle Bin</span></label></div></fieldset></div>`;
         b.querySelectorAll('[data-l]').forEach(x => x.onclick = () => { SFX.click(); setLang(x.dataset.l); draw(); });
+        b.querySelector('#st-snd').onchange = e => { if (e.target.checked !== AU.on) $('#soundbtn').click(); };
         b.querySelector('#st-crt').onchange = e => { document.body.classList.toggle('nocrt', !e.target.checked); try { localStorage.setItem('cyfh_crt', e.target.checked ? '1' : '0'); } catch (er) { } };
+        b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => { SFX.click(); S.wall = +x.dataset.w; save(); applyWall(); draw(); });
+        b.querySelectorAll('[data-a]').forEach(x => x.onchange = () => { const k = x.dataset.a; D.hide = D.hide.filter(h => h !== k); if (!x.checked) D.hide.push(k); save(); renderIcons(); });
+        b.querySelector('#st-bin').onchange = e => { D.bin = e.target.checked; save(); renderIcons(); };
         if (isVI()) trTree(b);
       };
-      draw();
+      addUpd(rec, () => {}); draw();
     }
   });
   focusWin('settings');

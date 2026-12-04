@@ -3,14 +3,14 @@
    jump to the big days, cutscenes, the boss's level, a gallery.
    Plus Boss's journal as a book: one page per girl.
    ========================================================= */
-const KIT_APPS = ['MusicBox.exe', 'UnitConv.exe', 'Fortune.exe', 'Newsie.exe', 'Pixie.exe'];
-const KIT_OPEN = { 'MusicBox.exe': () => openMusicBox(), 'UnitConv.exe': () => openConv(), 'Fortune.exe': () => openFortune(), 'Newsie.exe': () => openNews(), 'Pixie.exe': () => PIX.on ? pixieOff() : pixieOn() };
+const KIT_APPS = ['MusicBox.exe', 'UnitConv.exe', 'Fortune.exe', 'Newsie.exe', 'Pixie.exe', 'Snap.exe'];
+const KIT_OPEN = { 'MusicBox.exe': () => openMusicBox(), 'UnitConv.exe': () => openConv(), 'Fortune.exe': () => openFortune(), 'Newsie.exe': () => openNews(), 'Pixie.exe': () => PIX.on ? pixieOff() : pixieOn(), 'Snap.exe': () => openSnap() };
 const KIT = { tab: 'apps', g: 'prim' };
 function openKit() {
   const dk = $('#desktop'), H = dk ? dk.clientHeight : 700;
   openWin('kit', { title: 'Designer kit', icon: 'puzzle', w: 900, h: Math.max(580, Math.min(H - 24, 760)), x: 120, y: 12, render: (b, rec) => { addUpd(rec, () => kitRender(b)); kitRender(b); } });
 }
-const KIT_TABS = [['apps', 'Apps'], ['nights', 'Night talks'], ['maps', 'Maps'], ['medit', 'Map editor'], ['events', 'Big days'], ['cuts', 'Cutscenes'], ['boss', 'Boss level'], ['gallery', 'Gallery'], ['finale', 'Finale'], ['dlg', 'Dialogue']];
+const KIT_TABS = [['apps', 'Apps'], ['nights', 'Night talks'], ['maps', 'Maps'], ['medit', 'Map editor'], ['events', 'Big days'], ['cuts', 'Cutscenes'], ['boss', 'Boss level'], ['gallery', 'Gallery'], ['finale', 'Finale'], ['secrets', 'Secrets'], ['dlg', 'Dialogue']];
 function kitRender(b) {
   if (KIT.tab === 'medit' && $('#me-cv', b)) return;   // the editor redraws itself
   if (KIT.tab === 'dlg' && $('.dlg-list', b)) return;
@@ -18,7 +18,7 @@ function kitRender(b) {
   b.innerHTML = `<div class="kit"><div class="kit-tabs">${KIT_TABS.map(([k, t]) => `<button class="kit-tab${KIT.tab === k ? ' on' : ''}" data-k="${k}">${t}</button>`).join('')}</div><div class="kit-body sunk" id="kit-body"></div></div>`;
   $$('.kit-tab', b).forEach(x => x.onclick = () => { SFX.click(); KIT.tab = x.dataset.k; b.innerHTML = ''; kitRender(b); });
   const body = $('#kit-body', b);
-  ({ apps: kitApps, nights: kitNights, maps: kitMaps, medit: kitMapEditor, events: kitEvents, cuts: kitCuts, boss: kitBoss, gallery: kitGallery, finale: kitFinale, dlg: kitDialogue })[KIT.tab](body);
+  ({ apps: kitApps, nights: kitNights, maps: kitMaps, medit: kitMapEditor, events: kitEvents, cuts: kitCuts, boss: kitBoss, gallery: kitGallery, finale: kitFinale, secrets: kitSecrets, dlg: kitDialogue })[KIT.tab](body);
 }
 
 /* ---------- apps ---------- */

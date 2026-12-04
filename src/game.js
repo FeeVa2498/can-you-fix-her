@@ -50,7 +50,8 @@ function fresh() {
   const g = {}; ORDER.forEach(k => g[k] = { layer: 0, dmg: 0, lvl: 0, ex: 0, sessions: 0, doneDay: 0, gone: false, nt: 0 });
   return {
     player: null, day: 1, phase: 'day', mins: 9 * 60, g, dayOver: false,
-    inv: [], apps: [], mementos: [], know: [], flags: {}, seen: {},
+    inv: [], apps: ['Newsie.exe'], appDay: { 'Newsie.exe': 1 }, mementos: [], know: [], flags: {}, seen: {},
+    jt: { warm: 0, cold: 0, missed: 0 }, desk: { hide: [], bin: false }, wall: 0, binPass: String(1000 + Math.floor(Math.random() * 9000)),
     logs: { boss: [], session: [], prim: [], trix: [], paige: [], vel: [], news: [] }, unread: { boss: 0, prim: 0, trix: 0, paige: 0, vel: 0, news: 0 },
     active: null, queue: [], dyn: {}, session: null, route: [],
     todayLayers: 0, todayFixed: [], todayWorked: [], best: 0,
@@ -67,7 +68,7 @@ const UPD = new Set();
 // unread chat messages and unread mail make their app buzz (sound) and shake (icon) until you look
 const yapUnread = () => S && S.unread ? ['boss', ...PLAYABLE].reduce((a, k) => a + (S.unread[k] || 0), 0) : 0;
 setInterval(() => { if (S.flags && (S.flags.ping || yapUnread() > 0) && !document.getElementById('setup') && !document.getElementById('blackout') && !document.getElementById('lock')) SFX.vibrate(); }, 2600);
-function refresh() { UPD.forEach(f => { try { f(); } catch (e) { console.error(e); } }); try { if (typeof profCheck === 'function' && S.player && !S.flags.chamber) profCheck(); } catch (e) { } renderIcons(); renderTray(); applyAtmos(); }
+function refresh() { UPD.forEach(f => { try { f(); } catch (e) { console.error(e); } }); try { if (typeof profCheck === 'function' && S.player && !S.flags.chamber) profCheck(); } catch (e) { } renderIcons(); renderTray(); applyAtmos(); if (typeof applyWall === 'function') applyWall(); }
 const layersTotal = () => ORDER.reduce((a, k) => a + S.g[k].layer, 0);
 const clockStr = () => { const m = S.mins % (24 * 60); return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60); };
 const tick = (n = 1) => { S.mins += n; };
@@ -183,6 +184,9 @@ const ICONS = {
   conv: '<rect x="3" y="4" width="26" height="24" fill="#fff"/><rect x="6" y="7" width="20" height="6" fill="#8fdcf7"/><path d="M8 18h14l-3-3M24 23H10l3 3" stroke="#e2458f" stroke-width="2" fill="none"/>',
   atlas: '<circle cx="16" cy="16" r="12" fill="#8fdcf7"/><path d="M9 9q4 3 2 7t3 7M20 6q-2 5 3 7t2 8" fill="#7be3a4"/><rect x="15" y="4" width="2" height="24" fill="#ffffff" opacity=".6"/>',
   gallery: '<rect x="2" y="6" width="28" height="20" fill="#ffd86e"/><rect x="5" y="9" width="22" height="14" fill="#fff"/><path d="M7 21l6-6 4 4 3-3 5 5z" fill="#ff8cc6"/><circle cx="21" cy="13" r="2" fill="#8fdcf7"/>',
+  cam: '<rect x="4" y="9" width="24" height="17" rx="3" fill="#ff9ccc"/><rect x="10" y="6" width="8" height="4" fill="#ff9ccc"/><circle cx="16" cy="17" r="6" fill="#3a2a5a"/><circle cx="16" cy="17" r="3.5" fill="#8ff4ff"/><circle cx="14.5" cy="15.5" r="1.2" fill="#fff"/><rect x="22" y="11" width="3" height="2" fill="#fff"/>',
+  wall: '<rect x="4" y="6" width="24" height="18" fill="#ff8ad8"/><rect x="4" y="16" width="24" height="8" fill="#6a4ad6"/><circle cx="16" cy="15" r="5" fill="#ffd86e"/><rect x="4" y="18" width="24" height="1" fill="#8ff4ff"/><rect x="4" y="21" width="24" height="1" fill="#8ff4ff"/><rect x="14" y="24" width="4" height="4" fill="#d8c6f4"/>',
+  pinkdoc: '<rect x="7" y="3" width="15" height="26" fill="#ffd6ea"/><rect x="22" y="9" width="4" height="20" fill="#ffd6ea"/><rect x="10" y="12" width="12" height="2" fill="#ff5fa8"/><rect x="10" y="16" width="13" height="2" fill="#ff5fa8"/><rect x="10" y="20" width="9" height="2" fill="#ff5fa8"/><path d="M19 22c0-2 3-2 3 0 0-2 3-2 3 0 0 2-3 4-3 4s-3-2-3-4z" fill="#ff3d8f"/>',
   doc: '<rect x="7" y="3" width="15" height="26" fill="#fff"/><rect x="22" y="9" width="4" height="20" fill="#fff"/><rect x="10" y="12" width="12" height="2" fill="#b9a3dc"/><rect x="10" y="16" width="13" height="2" fill="#b9a3dc"/><rect x="10" y="20" width="9" height="2" fill="#b9a3dc"/>',
   id: '<rect x="3" y="7" width="26" height="19" rx="3" fill="#fff3fa" stroke="#4a2d6e" stroke-width="2"/><circle cx="11" cy="15" r="3.5" fill="#ff8cc6"/><rect x="6" y="20" width="10" height="3" rx="1.5" fill="#ff8cc6"/><rect x="18" y="12" width="8" height="2" fill="#4a2d6e"/><rect x="18" y="16" width="8" height="2" fill="#b693ef"/><rect x="18" y="20" width="6" height="2" fill="#b693ef"/>',
   journal: '<rect x="6" y="3" width="20" height="26" fill="#c7a17a"/><rect x="9" y="3" width="2" height="26" fill="#8a5a3a"/><rect x="14" y="10" width="9" height="2" fill="#fff4e0"/><rect x="14" y="14" width="7" height="2" fill="#fff4e0"/><path d="M20 22l3 3 3-3" fill="#ff5fa8"/>',
@@ -554,7 +558,8 @@ function doAction(a) {
   else if (a.action === 'SET_FLAG') S.flags[a.value] = true;
   else if (a.action === 'COIN_PICK') { if (S.session) S.session.pick = a.value; }
   else if (a.action === 'E4KEYS') { if (!S.flags.trix_e4_paid) { S.flags.trix_e4_paid = true; const k = 2 * (S.flags.trix_e4 || 0), L = S.g.trix.layer + 1; if (k) { S.g.trix.bonusKeys = S.g.trix.bonusKeys || {}; S.g.trix.bonusKeys[L] = (S.g.trix.bonusKeys[L] || 0) + k; SFX.item(); toast('Keys', `+${k} of Trix's keys (layer ${L})`); } } }
-  else if (a.action === 'QUIZ') { const id = a.value, go = () => { if (S.active || (S.queue && S.queue.length)) { setTimeout(go, 300); return; } if (id === 'trix_tarot') tarotStart(); else if (id === 'prim_news') newsQuizStart(); else if (id === 'vel_morse') morseQuizStart(); else startTimedQ(id); }; setTimeout(go, 300); }
+  else if (a.action === 'QUIZ' && a.value === 'prim_snap') primSnapSend();   // the photo arrives mid-chat, before her question
+  else if (a.action === 'QUIZ') { const id = a.value, go = () => { if (S.active || (S.queue && S.queue.length)) { setTimeout(go, 300); return; } if (id === 'trix_tarot') tarotStart(); else if (id === 'prim_news') newsQuizStart(); else if (id === 'prim_snap') { /* sent right away (below) */ } else if (id === 'prim_truth') primTruth(); else if (id === 'prim_offline') primOffline(); else if (id === 'prim_erase') primErase(); else if (id === 'vel_morse') morseQuizStart(); else startTimedQ(id); }; setTimeout(go, 300); }
   else if (a.action === 'BUFF') sessionBuff();
   else if (a.action === 'KEYS') { const g = S.active && S.active.ch; if (g && S.g[g]) giveKeys(g, a.value); }
   else if (a.action === 'UNSET_FLAG') delete S.flags[a.value];
@@ -562,6 +567,8 @@ function doAction(a) {
   else if (a.action === 'GLITCH') glitch(a.value || 'soft');
   else if (a.action === 'SILENCE') { try { if (MB.playing) mbPause(); if (PC.out && AU.ctx) PC.out.gain.setTargetAtTime(0, AU.ctx.currentTime, .15); } catch (e) { } }   // the music just stops (Ray's questions)
   else if (a.action === 'PROBATION') { S.flags.probation = true; }
+  else if (a.action === 'TONE') { S.jt = S.jt || { warm: 0, cold: 0, missed: 0 }; S.jt[a.value]++; }
+  else if (a.action === 'BOSS_NEWS') bossNewsAnswer(a.value);
   else if (a.action === 'PING') { S.flags.ping = a.value; S.met = S.met || {}; S.met.prim = true; SFX.vibrate(); }
   save(); refresh();
 }
@@ -675,11 +682,11 @@ function renderIcons() {
   if (S.apps.includes('Pixie.exe')) list.push({ id: 'pixie', label: 'Pixie.exe', ic: 'pixie', fn: () => PIX.on ? pixieOff() : launchApp('Pixie.exe', pixieOn), isNew: PIX.on });
   if (S.apps.includes('MusicBox.exe')) list.push({ id: 'music', label: 'MusicBox.exe', ic: 'note', fn: () => launchApp('MusicBox.exe', openMusicBox) });
   if (S.apps.includes('Fortune.exe')) list.push({ id: 'fortune', label: 'Fortune.exe', ic: 'tarot', fn: () => launchApp('Fortune.exe', openFortune) });
-  const SHOW_BIN = false;   // Recycle Bin and the locked personal_log.txt: hidden for now (the code stays)
-  if (SHOW_BIN) list.push({ id: 'bin', label: 'Recycle Bin', ic: 'trash', fn: openBin });
+  if (S.apps.includes('Snap.exe')) list.push({ id: 'snap', label: 'Snap.exe', ic: 'cam', fn: () => launchApp('Snap.exe', openSnap) });
+  if (S.desk && S.desk.bin) list.push({ id: 'bin', label: 'Recycle Bin', ic: 'trash', fn: openBin });   // off until ticked in Settings ▸ Desktop apps
   if (S.flags.rkFiles) list.push({ id: 'vm', label: 'DiveVM', ic: 'drive', fn: openVM, isNew: PLAYABLE.some(g => !S.flags['del_' + g]) });
-  if (SHOW_BIN && S.flags.logRestored) list.push({ id: 'log', label: 'personal_log.txt', ic: 'lockdoc', fn: openLog });
-  if (S.flags.chamber) { const keep = ['music', 'conv', 'fortune', 'news', 'pixie', 'profiles', 'mbox']; list.splice(0, list.length, ...list.filter(i => keep.includes(i.id))); }   // test chamber: every app, installed
+  { const hide = (S.desk && S.desk.hide) || []; for (let i = list.length - 1; i >= 0; i--) if (DESK_APPS.some(d => d[0] === list[i].id) && hide.includes(list[i].id)) list.splice(i, 1); }   // Settings ▸ Desktop apps
+  if (S.flags.chamber) { const keep = ['music', 'conv', 'fortune', 'news', 'pixie', 'profiles', 'mbox', 'snap', 'bin']; list.splice(0, list.length, ...list.filter(i => keep.includes(i.id))); }   // test chamber: every app, installed
   const sig = JSON.stringify(list.map(i => [i.id, i.badge, i.isNew, i.label, i.ic, i.ping]));
   if (box.dataset.sig === sig) return; box.dataset.sig = sig;
   box.innerHTML = list.map(i => `<button class="dicon${i.isNew ? ' new' : ''}${i.ping ? ' ping' : ''}" data-id="${i.id}">${icon(i.ic)}<span>${esc(i.label)}</span>${i.badge ? `<span class="badge">${i.badge} new</span>` : ''}</button>`).join('');
@@ -716,18 +723,28 @@ function trayMenu(k, btn) {
 function buildTaskbar() {
   $('#startbtn').innerHTML = `${icon('soul')}<span>Start</span>`;
   const sm = $('#startmenu');
-  const items = [
-    ['Yappy Yappy', 'chat', () => openYap()], ['DiveMail', 'mail', openMail], ['Fix-it', 'wrench', openBrain], ['MementoBox', 'box', openMBox], null,   // Recycle Bin: out of the Start menu for now (openBin stays)
-   
-    ['Settings', 'drive', openSettings], ['New game…', 'exe', confirmReset], ['Shut down', 'lock', startShutDown],
-  ];
-  sm.innerHTML = `<div class="side">DIVE OS <i>v2.4</i></div><ul>${items.map((it, i) => it ? `<li><button role="menuitem" data-i="${i}">${icon(it[1])}<span>${esc(it[0])}</span></button></li>` : '<li><hr></li>').join('')}</ul>`;
-  $$('button', sm).forEach(b => b.onclick = () => { SFX.click(); toggleStart(false); items[b.dataset.i][2](); });
+  buildStartMenu();
   $('#startbtn').onclick = () => { SFX.click(); toggleStart(sm.hidden); };
   document.addEventListener('pointerdown', e => { if (!sm.hidden && !e.target.closest('#startmenu,#startbtn')) toggleStart(false); });
   $('#soundbtn').onclick = () => { AU.on = !AU.on; $('#soundbtn').textContent = AU.on ? '♪' : '×'; if (AU.master) AU.master.gain.value = AU.on ? .5 : 0; if (typeof bgmMute === 'function') bgmMute(); if (typeof FIN_MUSIC !== 'undefined' && FIN_MUSIC.el && FIN_MUSIC.active) FIN_MUSIC.el.volume = AU.on ? FIN_MUSIC.LEVEL : 0; };
 }
-function toggleStart(on) { const sm = $('#startmenu'); sm.hidden = !on; $('#startbtn').setAttribute('aria-expanded', String(on)); $('#startbtn').classList.toggle('on', on); }
+// the desktop's apps: [id, name, icon, open]. Every one of them is in the Start menu once installed; Settings ▸ Desktop apps picks
+// which also sit on the desktop (all of them by default). The Recycle Bin is never in Start and is off on the desktop until ticked.
+const DESK_APPS = [
+  ['yap', 'Yappy Yappy', 'chat', () => openYap()], ['mail', 'DiveMail', 'mail', () => openMail()], ['brain', 'Fix-it', 'wrench', () => openBrain()], ['mbox', 'MementoBox', 'box', () => openMBox()], ['profiles', 'Profiles', 'id', () => openProfiles()],
+  ['news', 'Newsie.exe', 'news', () => launchApp('Newsie.exe', openNews), 'Newsie.exe'], ['music', 'MusicBox.exe', 'note', () => launchApp('MusicBox.exe', openMusicBox), 'MusicBox.exe'],
+  ['pixie', 'Pixie.exe', 'pixie', () => PIX.on ? pixieOff() : launchApp('Pixie.exe', pixieOn), 'Pixie.exe'], ['conv', 'UnitConv.exe', 'conv', () => launchApp('UnitConv.exe', openConv), 'UnitConv.exe'],
+  ['fortune', 'Fortune.exe', 'tarot', () => launchApp('Fortune.exe', openFortune), 'Fortune.exe'], ['snap', 'Snap.exe', 'cam', () => launchApp('Snap.exe', openSnap), 'Snap.exe'],
+];
+const deskInstalled = () => DESK_APPS.filter(d => !d[4] || (S.apps || []).includes(d[4]) || (S.flags && S.flags.chamber));
+function buildStartMenu() {
+  const sm = $('#startmenu'); if (!sm) return;
+  const items = [...deskInstalled().map(d => [d[1], d[2], d[3]]), null, ['Settings', 'drive', openSettings], ['New game…', 'exe', confirmReset], ['Shut down', 'lock', startShutDown]];
+  sm.innerHTML = `<div class="side">DIVE OS <i>v2.4</i></div><ul>${items.map((it, i) => it ? `<li><button role="menuitem" data-i="${i}">${icon(it[1])}<span>${esc(it[0])}</span></button></li>` : '<li><hr></li>').join('')}</ul>`;
+  $$('button', sm).forEach(b => b.onclick = () => { SFX.click(); toggleStart(false); items[b.dataset.i][2](); });
+  if (isVI()) trTree(sm);
+}
+function toggleStart(on) { if (on) buildStartMenu(); const sm = $('#startmenu'); sm.hidden = !on; $('#startbtn').setAttribute('aria-expanded', String(on)); $('#startbtn').classList.toggle('on', on); }
 function confirmReset() {
   openWin('reset', {
     title: 'New game', icon: 'exe', w: 340, h: 200, render: b => {
@@ -761,7 +778,7 @@ function renderBuddies() {
   const typing = ch => S.phase === 'night' && !S.active && (ch === 'boss' ? S.night.bossPending : girlWaiting(ch) && canNightChat(ch));
   const row = (ch, sub) => `<button class="buddy${yapCh === ch ? ' sel' : ''}" data-ch="${ch}">${avHTML(ch)}<span>${esc(WHO[ch].name)}<small class="${typing(ch) ? 'dots' : ''}">${esc(typing(ch) ? 'typing' : sub)}</small></span>${S.unread[ch] ? `<span class="un">${S.unread[ch]}</span>` : ''}</button>`;
   const gstat = k => S.g[k].gone ? 'offline' : (S.phase === 'night' && canNightChat(k)) || (S.phase === 'day') ? 'online' : 'offline';
-  const people = PLAYABLE.filter(k => met(k) && (S.g[k].sessions > 0 || S.logs[k].length));
+  const people = PLAYABLE.filter(k => met(k) && (S.g[k].sessions > 0 || S.logs[k].length) && !(k === 'prim' && S.flags.prim_erased));
   el.innerHTML = `<h4>Chats</h4>${row('boss', 'supervisor')}${S.logs.news && S.logs.news.length ? row('news', S.unread.news ? S.unread.news + ' new' : 'announcements') : ''}
    ${S.session ? `<button class="buddy tmp${yapCh === 'session' ? ' sel' : ''}" data-ch="session">${avHTML(S.session.g)}<span>session_${S.session.g}.tmp<small>temporary</small></span></button>` : ''}
    ${people.map(k => row(k, gstat(k))).join('')}`;
@@ -919,7 +936,8 @@ function parseEffects(str, file, row) {
     else if (k === 'probation') act.push({ action: 'PROBATION' });
     else if (k === 'ping' && v) act.push({ action: 'PING', value: v });
     else if (k === 'glitch') act.push({ action: 'GLITCH', value: v || 'soft' });
-    else if (k === 'silence') act.push({ action: 'SILENCE' });   // music and the machine's hum stop
+    else if (k === 'silence') act.push({ action: 'SILENCE' });
+    else if (k === 'tone' && /^(warm|cold)$/.test(v)) act.push({ action: 'TONE', value: v });   // Boss's night questions: a warm or a cold answer   // music and the machine's hum stop
     else if (k === 'show' && /^\w+\s*=\s*\w+$/.test(v)) act.push({ action: 'SHOW', value: v.split(/\s*=\s*/) });
     else if (k === 'quiz' && v) act.push({ action: 'QUIZ', value: v });
     else if (k === 'keys' && +v > 0) act.push({ action: 'KEYS', value: +v });   // keys:5 — keys for the girl you're talking to
@@ -1143,10 +1161,55 @@ function startBossNight() {
   if (op) steps.push(...playSteps(op.steps));
   [...new Set([...S.todayWorked, ...S.todayFixed])].forEach(g => steps.push(...bossQ(g, false)));
   bossEntries('extra').forEach(e => steps.push(...playSteps(e.steps)));
+  steps.push(...bossNewsSteps());
   const cl = bossBest('closing'); if (cl) steps.push(...playSteps(cl.steps));
   steps.push(...reckoningEve());
   runDialogue(seq('boss', 'boss', steps.length ? steps : [{ lines: [] }], 'BOSS_NIGHT_DONE'));
 }
+// Boss's journal: every night question has a warm and a cold answer; nights left unanswered count as missed
+const jtAllWarm = () => { const j = S.jt || {}; return (j.warm || 0) > 0 && !j.cold && !j.missed; };
+const jtAllCold = () => { const j = S.jt || {}; return (j.cold || 0) > 0 && !j.warm && !j.missed; };
+/* Boss's one puzzle (v140): once two girls are past layer 2, Boss asks if you care about the outside world.
+   You say you keep up with the news; she asks what's interesting out there today: today's Newsie cover story is right.
+   Right: Boss mails a wallpaper pack (Settings ▸ Wallpaper). Wrong: she asks again another night. */
+function bossNewsSteps(force) {
+  if (!force && (S.flags.boss_news_ok || PLAYABLE.filter(g => (S.g[g].layer || 0) >= 2).length < 2)) return [];
+  const F = newsFront(), d = newsDay(), others = F.map((_, i) => i).filter(i => i !== d - 1).sort(() => Math.random() - .5).slice(0, 2);
+  const opts = [d - 1, ...others].sort(() => Math.random() - .5);
+  return [
+    { lines: [TL('Unrelated question.', 'Hỏi ngoài lề nhé.'), TL("Do you care about the outside world at all? Or are you planning to work in hospitals forever?", 'Cậu có quan tâm gì tới thế giới bên ngoài không? Hay định làm việc ở mấy cái bệnh viện mãi?'), TL('Is the dental plan really that attractive? lol', 'Gói bảo hiểm nha khoa hấp dẫn đến thế thật à? lol')],
+      choices: [{ t: TL('Oh, I keep up with the news, you know.', 'Ôi, tôi vẫn cập nhật tin tức bình thường mà.'), r: [TL('Do you, now.', 'Thật không đấy.'), TL("Then tell me. What's interesting out there today?", 'Vậy thử nói xem. Hôm nay ngoài kia có gì hay?')] }] },
+    { lines: [], choices: opts.map(i => ({ t: F[i][2], act: [{ action: 'BOSS_NEWS', value: i === d - 1 ? 1 : 0 }],
+      r: i === d - 1 ? [TL('...Huh. You actually read it.', '...Hừm. Cậu đọc thật à.'), TL("Okay. You're not completely lost to the dental plan.", 'Được rồi. Cậu chưa hoàn toàn bị gói nha khoa nuốt chửng.'), TL("I'm sending you something. Your desktop looks like a waiting room.", 'Tôi gửi cậu một thứ. Desktop của cậu trông như phòng chờ bệnh viện.')]
+        : [TL('...That was days ago. lol', '...Tin đó từ mấy hôm trước rồi. lol'), TL("Read the news, newbie. I'll ask again some other night.", 'Đọc báo đi, tân binh. Hôm khác tôi hỏi lại.')] })) },
+  ];
+}
+function bossNewsAnswer(ok) {
+  if (!ok || S.flags.boss_news_ok) return;
+  S.flags.boss_news_ok = true;
+  setTimeout(() => sendMail({ from: 'boss', subject: TL('for your desk', 'cho cái desktop của cậu'), body: TL("You passed the outside-world quiz. Barely.\n\nHere. Wallpapers. Your desktop looks like a waiting room.\nStart ▸ Settings ▸ Wallpaper.\n\nThe last one was taken here. Don't ask.\n\n— Boss", "Cậu qua bài kiểm tra thế giới bên ngoài rồi. Suýt soát.\n\nĐây. Hình nền. Desktop của cậu trông như phòng chờ.\nStart ▸ Cài đặt ▸ Hình nền.\n\nTấm cuối chụp ở đây. Đừng hỏi.\n\n— Boss"), atts: [{ kind: 'pack', name: 'Wallpapers.pak' }] }), 1500);
+}
+/* Prim's puzzle (v140, needs Snap.exe from Vel): a photo of something she made, taken in the dark */
+function primSnapSend() {
+  S.snaps = S.snaps || []; if (!S.snaps.includes('prim')) S.snaps.push('prim');
+  const m = { who: 'prim', text: '📷 lastnight.jpg', t: clockStr() }; S.logs.prim.push(m); appendMsg('prim', m);
+  toast('Snap.exe', TL('<b>lastnight.jpg</b> saved to Snap.exe. It\'s very dark.', 'Đã lưu <b>lastnight.jpg</b> vào Snap.exe. Ảnh rất tối.'), () => launchApp('Snap.exe', () => openSnap('prim')));
+  save();
+}
+function primSnapSeen() { if (S.flags.prim_photo_seen) return; S.flags.prim_photo_seen = true; save(); renderAllChoices(); }
+/* Prim's last night: the third option (after the personal log) */
+function primTruth() { const e = DD.night.prim_truth; if (e) runDialogue(seq('prim', 'prim', playSteps(e.steps, { g: 'prim' }), 'NONE')); }
+function primOffline() { const m = { who: 'sys', text: TL('prim is offline', 'prim đã offline'), t: clockStr() }; S.logs.prim.push(m); appendMsg('prim', m); S.flags.prim_offline = true; save(); renderBuddies(); }
+// all-cold journal: Prim says what she thinks of you, then she is gone from Yappy and Profiles
+async function primErase() {
+  glitch('hard'); SFX.glitch && SFX.glitch(.8);
+  await wait(REDUCED ? 200 : 900);
+  S.flags.prim_erased = true; if (yapCh === 'prim') yapCh = 'boss';
+  try { closeWin('yap'); } catch (e) { }
+  if (WINS.profiles) closeWin('profiles');
+  save(); refresh();
+}
+
 // girls at night ------------------------------------------------
 function nightList(g) { return DD.nightIdx.filter(c => c.girl === g); }
 function nightConvo(g) {
@@ -1154,12 +1217,12 @@ function nightConvo(g) {
   if (!st.ntDone) st.ntDone = list.slice(0, st.nt || 0).map(c => c.id);
   // the last night always has her "tomorrow is the reckoning" chat
   const rk = list.find(x => x.id === g + '_reckoning');
-  if (S.day >= LAST_DAY && rk && DD.night[rk.id]) return st.ntDone.includes(rk.id) ? null : { id: rk.id, by: rk.by, steps: DD.night[rk.id].steps };
+  if (S.day >= LAST_DAY && rk && DD.night[rk.id]) return st.ntDone.includes(rk.id) ? null : { id: rk.id, by: rk.by, steps: g === 'prim' && jtAllCold() && DD.night.prim_reckoning_cold ? DD.night[rk.id].steps.slice(0, -1).concat(DD.night.prim_reckoning_cold.steps) : DD.night[rk.id].steps };
   const tq = timedQFor(g); if (tq) return { id: tq[0], by: 'girl', tq: true };
   // her "heart" chat (hidden in layer 2) and Prim's songs chat come first as soon as they're open
-  const pri = list.find(x => /_(heart|songs)$/.test(x.id) && !st.ntDone.includes(x.id) && st.layer >= x.layer && cond(x.if));
+  const pri = list.find(x => /_(heart|songs|snap)$/.test(x.id) && !st.ntDone.includes(x.id) && st.layer >= x.layer && cond(x.if));
   if (pri) return { id: pri.id, by: pri.by, steps: DD.night[pri.id].steps };
-  const c = list.find(x => !st.ntDone.includes(x.id) && !/_(reckoning|heart|songs)$/.test(x.id));
+  const c = list.find(x => !st.ntDone.includes(x.id) && !/_(reckoning|heart|songs|snap)$/.test(x.id));
   if (!c || st.layer < c.layer || !cond(c.if)) return null;
   return { id: c.id, by: c.by, steps: DD.night[c.id].steps };
 }
@@ -1219,13 +1282,13 @@ const REWARD = {
     3: { subject: 'stay', body: 'you didn\'t leave halfway.\nnobody ever didn\'t leave halfway.\nok. it was loaded. here\'s the real one. the house always wins, and now you\'re the house.\n\n— p', atts: [{ kind: 'mem', name: 'loaded_d20.mem' }] },
   },
   vel: {
-    1: { subject: 'news 4 u', body: 'boss told me to read this 4 fashion news. like a good fashion queen 💅\nbut it has a military section. guns, gear, camo, all of it. so i kept reading lol\nu should read it too. its like a window. to outside\n\n— vel 🫡', atts: [{ kind: 'app', name: 'Newsie.exe' }] },
+    1: { subject: 'pics 4 u', subject_vi: 'ảnh nè', body: 'boss gave me this photo app. \'take more selfies, fashion queen\' 💅\nso i did. like 3. then i found the night vision filter. green n grainy, like real NVGs\nnow i just look at my room in the dark lol\nits urs now. try it at night\n\n— vel 🫡', body_vi: 'boss cho tui cái app chỉnh ảnh này. \'chụp selfie nhiều vô, nữ hoàng thời trang\' 💅\nnên tui chụp. tầm 3 tấm. xong tui tìm ra cái filter nhìn đêm. xanh lè lốm đốm, y như kính nhìn đêm thiệt\ngiờ tui toàn soi phòng trong bóng tối lol\ngiờ app là của u. thử vô ban đêm nha\n\n— vel 🫡', atts: [{ kind: 'app', name: 'Snap.exe' }] },
     2: { subject: 'dog tag', body: 'my dog tag. its fake obvs lol\nwear it in my head. u walk lighter w/ it. trust\n\n— vel', atts: [{ kind: 'mem', name: 'dog_tag.mem' }] },
     3: { subject: 'mission complete', body: 'all clear.\nthx for not giving up on the gray days.\nthe tag was fake. this compass isnt. u know the way now, walk free\n\n— v', atts: [{ kind: 'mem', name: 'field_compass.mem' }] },
   },
 };
 
-const APPICON = { 'Newsie.exe': 'news', 'Pixie.exe': 'pixie', 'UnitConv.exe': 'conv', 'MusicBox.exe': 'note', 'Fortune.exe': 'tarot' };
+const APPICON = { 'Snap.exe': 'cam', 'Newsie.exe': 'news', 'Pixie.exe': 'pixie', 'UnitConv.exe': 'conv', 'MusicBox.exe': 'note', 'Fortune.exe': 'tarot' };
 function sendMail(m) {
   m.id = 'm' + S.mail.length; m.read = false; m.day = S.day; m.t = clockStr();
   if (m.att) { m.atts = [m.att]; delete m.att; }
@@ -1250,8 +1313,8 @@ function renderMail() {
   let view = '<div class="status-line">Select a message.</div>';
   if (m) {
     const atts = (m.atts || []).map((a, i) => {
-      const isMem = a.kind === 'mem', ic = isMem ? MEMENTOS[a.name].ic : (APPICON[a.name] || 'exe');
-      return `<div class="att">${icon(ic)}<div><b>${esc(a.name)}</b><small>${isMem ? 'memento · ' + esc(MEMENTOS[a.name].desc) : 'software · installs to your desktop'}</small></div>${a.got ? '<span class="chip ok">✓ downloaded</span>' : `<button class="btn primary" data-dl="${i}">Download</button>`}</div>`;
+      const isMem = a.kind === 'mem', isPack = a.kind === 'pack', ic = isMem ? MEMENTOS[a.name].ic : isPack ? 'wall' : (APPICON[a.name] || 'exe');
+      return `<div class="att">${icon(ic)}<div><b>${esc(a.name)}</b><small>${isMem ? 'memento · ' + esc(MEMENTOS[a.name].desc) : isPack ? TL('wallpaper pack · unlocks Settings ▸ Wallpaper', 'gói hình nền · mở khoá Cài đặt ▸ Hình nền') : 'software · installs to your desktop'}</small></div>${a.got ? '<span class="chip ok">✓ downloaded</span>' : `<button class="btn primary" data-dl="${i}">Download</button>`}</div>`;
     }).join('');
     const card = m.card ? `<div class="postcard"><div class="stamp">${esc(m.card.stamp)}</div>${esc(m.card.text)}</div>` : '';
     view = `<h3>${esc(m.subject)}</h3><div class="from">${avHTML(m.from)}<span>from <b>${esc(nameOf(m.from))}</b> · ${m.t}</span></div><div class="body">${esc(m.body)}</div>${card}${atts}`;
@@ -1265,11 +1328,12 @@ function download(m, i = 0) {
   if (a.kind === 'app') {
     renderMail();
     installApp(a.name).then(() => {
-      if (!S.apps.includes(a.name)) { S.apps.push(a.name); S.appDay = S.appDay || {}; S.appDay[a.name] = S.day; }   // install day (Newsie counts its issues from it) toast('Installed', `<b>${esc(a.name)}</b> is on your desktop.`); save(); refresh();
+      if (!S.apps.includes(a.name)) { S.apps.push(a.name); S.appDay = S.appDay || {}; S.appDay[a.name] = S.day; }   /* install day (Newsie counts its issues from it) */ toast('Installed', `<b>${esc(a.name)}</b> is on your desktop.`); save(); refresh();
       if (a.name === 'MusicBox.exe') launchApp('MusicBox.exe', () => { MB.vibe = true; mbSave(); openMusicBox(); MB.vibe = true; mbSave(); mbPlay((TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id); });   // it boots first, then plays
     });
     SFX.item(); save(); return;
   }
+  else if (a.kind === 'pack') { S.flags.wallpapers = true; SFX.item(); toast(TL('Wallpapers', 'Hình nền'), TL('<b>Wallpapers</b> unlocked. Start ▸ Settings ▸ Wallpaper.', 'Đã mở khoá <b>hình nền</b>. Start ▸ Cài đặt ▸ Hình nền.'), openSettings); }
   else { if (!hasMem(a.name)) S.mementos.push(a.name); const up = MEMENTOS[a.name].up; toast('MementoBox', up ? `<b>${esc(up)}</b> → <b>${esc(a.name)}</b> (upgraded). ${esc(MEMENTOS[a.name].desc)}` : `<b>${esc(a.name)}</b> added. ${esc(MEMENTOS[a.name].desc)}`, openMBox); }
   SFX.item(); save(); refresh(); renderMail();
 }
@@ -1503,6 +1567,7 @@ async function shutDown() {
   if (S.phase !== 'night' || S.active || S.flags.ended) return;
   const owed = PLAYABLE.filter(nightMust);
   if (owed.length) { shutRefuse(); return; }
+  if (S.night.bossPending && [...S.todayWorked, ...S.todayFixed].length) { S.jt = S.jt || { warm: 0, cold: 0, missed: 0 }; S.jt.missed++; }   // a night of Boss's questions left unanswered
   S.night.bossPending = false;   // if Boss wasn't answered tonight, that night simply has no section in the journal
   DD.journal.filter(j => j.kind === 'entry' && dayMatch(j.day, S.day) && cond(j.if)).forEach(j => {
     if (!S.journal.some(x => x.rid === j.id)) S.journal.push({ day: S.day, text: tpl(j.text, tplVars()), rid: j.id, ray: true });
@@ -1988,21 +2053,77 @@ ${body || '(empty)'}${hr}${journalPart(answers < 4 ? 'ending_few' : 'ending_many
 function openNote(id, title, body, cls = '', ic = 'doc') {
   openWin('note:' + id, { title: title + ' - Notepad', icon: ic, w: 460, h: 480, render: b => { b.innerHTML = `<div class="notepad sunk ${cls}">${body}</div>`; } });
 }
+/* Recycle Bin (off on the desktop until ticked in Settings): one deleted file, the doctor's own log from before
+   the avatar was overwritten. 4-digit password, different every playthrough (S.binPass), written above the door
+   in the last wallpaper (Boss's "outside world" question unlocks the wallpapers). Reading it opens Prim's third option
+   on the last night (flag:log_read). */
+const PERSONAL_LOG = {
+  en: `personal_log.txt
+
+I'm writing this down because I don't trust myself to remember it.
+
+I've been reading the facility's files at night. Patient notes, room numbers, my own contract.
+None of the dates line up. Every file says "day 1".
+
+The sessions work. Too well. Every time I clear something out of one of them, I feel lighter too. I shouldn't.
+
+My hands move before I decide. I click Confirm on screens I never read.
+It's like someone is sitting behind my eyes, choosing for me. Watching through me.
+
+I tested it today. I tried to stop in the middle of a level. I couldn't. My body finished it anyway.
+
+Prim noticed. She looked at me, not at the screen, and asked: "is it you today?"
+She knows something. She won't say it in front of the others.
+
+Maybe this world isn't what I imagined it to be.
+
+If I forget, and I think I will: ask Prim.
+
+— me`,
+  vi: `personal_log.txt
+
+Tôi ghi lại chuyện này vì tôi không tin mình sẽ còn nhớ.
+
+Mấy đêm nay tôi đọc hồ sơ của cơ sở. Ghi chép bệnh nhân, số phòng, cả hợp đồng của chính tôi.
+Không ngày tháng nào khớp. Hồ sơ nào cũng ghi "ngày 1".
+
+Các buổi trị liệu có hiệu quả. Hiệu quả quá mức. Mỗi lần tôi xoá đi một thứ trong đầu họ, tôi cũng thấy nhẹ đi. Lẽ ra không phải vậy.
+
+Tay tôi cử động trước khi tôi kịp quyết định. Tôi bấm Xác nhận trên những màn hình tôi chưa từng đọc.
+Như có ai đó ngồi sau mắt tôi, chọn thay cho tôi. Nhìn qua tôi.
+
+Hôm nay tôi thử. Tôi cố dừng lại giữa một màn chơi. Tôi không dừng được. Cơ thể tôi vẫn làm cho xong.
+
+Prim để ý thấy. Cô ấy nhìn tôi, không nhìn màn hình, và hỏi: "hôm nay là cậu thật chứ?"
+Cô ấy biết điều gì đó. Cô ấy không chịu nói trước mặt những người khác.
+
+Có lẽ thế giới này không như tôi vẫn tưởng.
+
+Nếu tôi quên, mà tôi nghĩ là sẽ quên: hãy hỏi Prim.
+
+— tôi`,
+};
+function binPass() { if (!S.binPass) S.binPass = String(1000 + Math.floor(Math.random() * 9000)); return S.binPass; }
 function openBin() {
-  openWin('bin', { title: 'Recycle Bin', icon: 'trash', w: 460, h: 300, x: 200, y: 80, render: (b, rec) => {
+  openWin('bin', { title: 'Recycle Bin', icon: 'trash', w: 460, h: 260, x: 200, y: 80, render: (b, rec) => {
     const r = () => {
-      b.innerHTML = `<div class="ex"><div class="ex-list sunk" style="display:block">${S.flags.logRestored ? '<div class="denied">The Recycle Bin is empty.</div>'
-        : `<div class="binrow bevel">${icon('lockdoc')}<div><b>personal_log.txt</b><small>deleted Day 0, 23:58 · 4 KB · owner ████████</small></div><button class="btn primary" id="bin-restore">Restore</button></div>`}</div><div class="ex-status">${S.flags.logRestored ? 0 : 1} object(s)</div></div>`;
-      const x = $('#bin-restore', b); if (x) x.onclick = () => { S.flags.logRestored = true; SFX.item(); toast('Recycle Bin', '<b>personal_log.txt</b> restored to the desktop.'); save(); refresh(); r(); };
+      b.innerHTML = `<div class="ex"><div class="ex-list sunk" style="display:block"><div class="binrow bevel">${icon('lockdoc')}<div><b>personal_log.txt</b><small>${TL('deleted Day 0, 23:58 · 4 KB · owner: you', 'đã xoá Ngày 0, 23:58 · 4 KB · chủ sở hữu: bạn')}</small></div><button class="btn primary" id="bin-open">${TL('Open', 'Mở')}</button></div></div><div class="ex-stat">${TL('1 item', '1 mục')}</div></div>`;
+      $('#bin-open', b).onclick = () => { SFX.click(); openLog(); };
     };
     addUpd(rec, r); r();
   } });
 }
 function openLog() {
-  openWin('log', { title: 'personal_log.txt', icon: 'lockdoc', w: 380, h: 280, x: 240, y: 120, render: b => {
-    b.innerHTML = `<div class="denied"><h3>This file is password protected</h3>owner: ████████<br>last opened: Day 0, 23:57<br>hint: [corrupted]
-      <form id="log-form" autocomplete="off"><label for="log-pw">PASSWORD</label><input id="log-pw" class="sunk" type="password" maxlength="24"><button class="btn primary" type="submit">Unlock</button></form><div class="err" id="log-err"></div></div>`;
-    $('#log-form', b).onsubmit = e => { e.preventDefault(); S.flags.logTries = (S.flags.logTries || 0) + 1; SFX.buzz(); $('#log-err', b).textContent = S.flags.logTries > 2 ? 'Incorrect password. (Your fingers almost typed something. Then forgot.)' : 'Incorrect password.'; $('#log-pw', b).value = ''; save(); };
+  openWin('log', { title: 'personal_log.txt', icon: 'lockdoc', w: 440, h: 360, x: 240, y: 70, render: b => {
+    const show = () => { b.innerHTML = `<pre class="plog">${esc(isVI() ? PERSONAL_LOG.vi : PERSONAL_LOG.en)}</pre>`; };
+    if (S.flags.log_read) { show(); return; }
+    b.innerHTML = `<div class="denied"><h3>${TL('This file is password protected', 'Tệp này được bảo vệ bằng mật khẩu')}</h3>${TL('owner: you', 'chủ sở hữu: bạn')}<br>${TL('last opened: Day 0, 23:57', 'mở lần cuối: Ngày 0, 23:57')}<br>${TL('hint: the door at the end of the white hall', 'gợi ý: cánh cửa cuối hành lang trắng')}
+      <form id="log-form" autocomplete="off"><label for="log-pw">${TL('PASSWORD (4 digits)', 'MẬT KHẨU (4 chữ số)')}</label><input id="log-pw" class="sunk" inputmode="numeric" maxlength="4"><button class="btn primary" type="submit">${TL('Unlock', 'Mở khoá')}</button></form><div class="err" id="log-err"></div></div>`;
+    $('#log-form', b).onsubmit = e => {
+      e.preventDefault(); const v = $('#log-pw', b).value.trim();
+      if (v === binPass()) { S.flags.log_read = true; SFX.item(); save(); show(); return; }
+      S.flags.logTries = (S.flags.logTries || 0) + 1; SFX.buzz(); $('#log-err', b).textContent = S.flags.logTries > 2 ? TL('Incorrect password. (Your fingers almost typed something. Then forgot.)', 'Sai mật khẩu. (Ngón tay bạn suýt gõ ra gì đó. Rồi lại quên.)') : TL('Incorrect password.', 'Sai mật khẩu.');
+    };
   } });
 }
 
@@ -2190,6 +2311,7 @@ async function main() {
   if (saved && saved.player) {
     // autosave: continue from the last checkpoint, no menus
     S = Object.assign(fresh(), saved); S.tq = null; S.tqNext = null;   // a timed question does not survive a reload
+    if (!S.apps.includes('Newsie.exe')) { S.apps.unshift('Newsie.exe'); S.appDay = S.appDay || {}; if (S.appDay['Newsie.exe'] == null) S.appDay['Newsie.exe'] = S.day; }   // v140: Newsie ships with DIVE OS
     S.active = null; S.queue = []; S.dyn = {}; S.session = null;
     await bootOS();
     if (S.flags.testRun) testRunBanner();

@@ -1644,6 +1644,31 @@ body.reckon #app{animation:none}
 .tq-opts{display:grid;gap:5px}.tq-opt{text-align:left}.tq-opt b{display:inline-block;width:18px;color:var(--pink-deep,#c2407a)}
 .ftx-die{font-size:84px;line-height:1;color:#f3dcb0;text-shadow:0 0 12px rgba(255,200,120,.5)}.ftx-die.roll{animation:dieroll .11s linear infinite}@keyframes dieroll{50%{transform:rotate(20deg) scale(.9)}}
 .ftx-btns .ftb{font-size:11px;padding:8px 4px}
+/* ---------- v140: Snap.exe ---------- */
+.snap{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;height:100%;padding:6px;box-sizing:border-box}
+.snap-roll{display:flex;flex-direction:column;gap:6px;padding:6px;overflow:auto}
+.snap-th{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;border:2px solid transparent;border-radius:8px;background:none;cursor:pointer;font-size:10px;color:var(--ink)}
+.snap-th canvas{width:96px;height:72px;border:2px solid var(--line);border-radius:4px;image-rendering:pixelated;background:#000}
+.snap-th.on{border-color:var(--pink-deep);background:var(--lav-hi)}
+.snap-main{display:flex;flex-direction:column;gap:8px;min-width:0}
+.snap-view{flex:1;display:grid;place-items:center;background:#1a1424;border:2px solid var(--line);border-radius:8px;min-height:0}
+.snap-view canvas{width:min(100%,360px);aspect-ratio:4/3;image-rendering:pixelated}
+.snap-fx{display:flex;flex-wrap:wrap;gap:6px}.snap-tip{color:var(--ink-soft);font-size:11px}
+/* ---------- v140: Settings (wallpapers, desktop apps) ---------- */
+.set-win{max-height:100%;overflow:auto;box-sizing:border-box}
+.st-walls{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.st-wall{padding:0;border:2px solid var(--line-soft);border-radius:6px;overflow:hidden;cursor:pointer;aspect-ratio:16/9;background:var(--bg-a)}
+.st-wall img{width:100%;height:100%;object-fit:cover;display:block}.st-wall.on{border-color:var(--pink-deep);outline:2px solid var(--pink-deep)}
+.st-w0{display:grid;place-items:center;height:100%;font-family:var(--display);font-weight:700;font-size:12px;color:var(--ink)}
+.st-apps{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:6px}
+.st-apps label{display:flex;align-items:center;gap:6px;font-size:12px}.st-apps svg{width:18px;height:18px}
+#desktop.walled::after{opacity:.55}
+/* ---------- v140: personal log, Prim's letter ---------- */
+.plog{margin:0;padding:12px 14px;white-space:pre-wrap;font-family:var(--mono);font-size:17px;line-height:1.3;color:var(--ink);overflow:auto;height:100%;box-sizing:border-box}
+.fd-file.pink .fd-lb{background:#ffd6ea;color:#c2185b}
+.fd-file.appear{animation:fdAppear .8s ease-out}
+@keyframes fdAppear{from{opacity:0;transform:scale(.6)}}
+.fd-note.pink{background:#fff0f7;border-color:#ff5fa8}.fd-note.pink .titlebar{background:linear-gradient(180deg,#ffd6ea,#ff9ccc)}
 </style>
 <div id="app">
   <main id="desktop" aria-label="DIVE OS desktop">

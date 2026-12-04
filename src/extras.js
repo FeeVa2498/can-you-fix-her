@@ -10,8 +10,9 @@ const APP_BOOT = {
   'Pixie.exe': ['pixie', 'Pixie · waking her up', 'shaking off the sparkles…'],
   'Fortune.exe': ['tarot', 'Fortune · shuffling the deck', 'cutting the deck…'],
   'MusicBox.exe': ['note', 'MusicBox · warming up the EQ', 'spinning the disc…'],
+  'Snap.exe': ['cam', 'Snap · loading filters', 'polishing the lens…'],
 };
-const APP_WIN = { 'UnitConv.exe': 'conv', 'Newsie.exe': 'news', 'Fortune.exe': 'fortune', 'MusicBox.exe': 'music' };
+const APP_WIN = { 'Snap.exe': 'snap', 'UnitConv.exe': 'conv', 'Newsie.exe': 'news', 'Fortune.exe': 'fortune', 'MusicBox.exe': 'music' };
 function launchApp(name, open) {
   const wid = APP_WIN[name];
   if (wid && WINS[wid]) { open(); return; }                  // already running
@@ -318,7 +319,7 @@ function profKnown(g, at) {
   return false;
 }
 const profCount = g => (PROFILE[g] || []).filter(f => profKnown(g, f[2])).length;
-const profPeople = () => PLAYABLE.filter(g => met(g) && ((S.g[g].sessions || 0) > 0 || S.flags.chamber));
+const profPeople = () => PLAYABLE.filter(g => met(g) && ((S.g[g].sessions || 0) > 0 || S.flags.chamber) && !(g === 'prim' && S.flags.prim_erased));
 // tell the player when a profile gets a new line
 function profCheck() {
   S.prof = S.prof || {};

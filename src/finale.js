@@ -380,34 +380,66 @@ goodbye, doctor.
 take care of her.
 
 — ray`;
+// Prim's letter (v140): only if you reached her through the log, answered her with the "keep living" line, and
+// never missed a night of Boss's questions and always answered them warmly. It appears once Ray's file is binned.
+const PRIM_LETTER = `Even though you knew this was all a meaningless virtual world,
+you still went your own way, and you were the kindest person we've ever met.
+
+Thank you for making us feel loved and cared for in our last moments.
+
+Goodbye. And whatever you're up to next, I'm sure you'll make it work.
+
+- Prim -`;
+const PRIM_LETTER_VI = `Dù biết tất cả chỉ là một thế giới ảo vô nghĩa,
+cậu vẫn đi con đường của riêng mình, và là người tử tế nhất mà chúng tôi từng gặp.
+
+Cảm ơn cậu đã cho chúng tôi được thương yêu và chăm sóc trong những giây phút cuối cùng.
+
+Tạm biệt. Và dù tiếp theo cậu làm gì, tôi tin cậu sẽ làm được.
+
+- Prim -`;
+const primLetterDue = () => !!(S.flags.prim_truth_yes && typeof jtAllWarm === 'function' && jtAllWarm()) || !!(S.flags && S.flags.testPrimLetter);
 function finalDesk(opts = {}) {
   return new Promise(res => {
     Object.keys(WINS).forEach(id => { try { closeWin(id); } catch (e) { } }); if (PIX.on) pixieOff();
     const dk = $('#desktop'), bg = dk ? getComputedStyle(dk) : null;
     const el = document.createElement('div'); el.id = 'fdesk';
     if (bg) { el.style.backgroundColor = bg.backgroundColor; el.style.backgroundImage = bg.backgroundImage; el.style.backgroundSize = bg.backgroundSize; }
+    const letter = opts.letter != null ? opts.letter : primLetterDue();
     el.innerHTML = `<button class="fd-file" id="fd-file" aria-label="thank you.txt"><span class="fd-ic">${icon('doc')}</span><span class="fd-lb">thank you.txt</span></button>
+      ${letter ? `<button class="fd-file pink" id="fd-pink" aria-label="to you, dear doctor" hidden><span class="fd-ic">${icon('pinkdoc')}</span><span class="fd-lb">to you, dear doctor</span></button>` : ''}
       <div class="fd-bin" id="fd-bin" aria-label="Recycle Bin"><span class="fd-ic">${icon('trash')}</span><span class="fd-lb">Recycle Bin</span></div>
-      <div class="fd-note" id="fd-note" hidden><div class="titlebar">${icon('doc')}<span class="tt">thank you.txt — Notepad</span><button class="btn tbtn" id="fd-x">×</button></div><pre>${esc(THANK_YOU)}</pre></div>
+      <div class="fd-note" id="fd-note" hidden><div class="titlebar">${icon('doc')}<span class="tt" id="fd-tt">thank you.txt — Notepad</span><button class="btn tbtn" id="fd-x">×</button></div><pre id="fd-pre"></pre></div>
       <div class="fd-white on"></div>${opts.preview ? '<div class="fd-esc">Esc: stop the preview</div>' : ''}`;
     document.body.appendChild(el); SFX.glitch(.4);
-    const white = $('.fd-white', el), file = $('#fd-file', el), bin = $('#fd-bin', el), note = $('#fd-note', el);
+    const white = $('.fd-white', el), bin = $('#fd-bin', el), note = $('#fd-note', el);
     setTimeout(() => white.classList.remove('on'), 120);   // the flash fades, leaving the empty desktop
-    const W = el.clientWidth, H = el.clientHeight; let fx = W / 2 - 45, fy = H / 2 - 60; const place = () => { file.style.left = fx + 'px'; file.style.top = fy + 'px'; }; place();
-    let down = null, done = false;
-    file.addEventListener('pointerdown', e => { e.preventDefault(); file.setPointerCapture(e.pointerId); down = { x: e.clientX, y: e.clientY, ox: fx, oy: fy, drag: false }; });
-    file.addEventListener('pointermove', e => { if (!down || done) return; const dx = e.clientX - down.x, dy = e.clientY - down.y;
-      if (!down.drag && Math.hypot(dx, dy) > 5) { down.drag = true; file.classList.add('drag'); }
-      if (down.drag) { fx = down.ox + dx; fy = down.oy + dy; place(); const r = bin.getBoundingClientRect(); bin.classList.toggle('hot', e.clientX > r.left - 10 && e.clientX < r.right + 10 && e.clientY > r.top - 10 && e.clientY < r.bottom + 10); } });
-    file.addEventListener('pointerup', e => { if (!down || done) return; const d = down; down = null; file.classList.remove('drag');
-      if (!d.drag) { SFX.click(); note.hidden = false; return; }
-      if (bin.classList.contains('hot')) finish(); });
+    const W = el.clientWidth, H = el.clientHeight;
+    let left = 0, ended = false;
+    const openNote = (title, text, pink) => { SFX.click(); $('#fd-tt', el).textContent = title + ' — Notepad'; $('#fd-pre', el).textContent = text; note.classList.toggle('pink', !!pink); note.hidden = false; };
+    // a desktop file: click to read, drag into the bin to delete
+    const fileOn = (file, x0, y0, read, binned) => {
+      let fx = x0, fy = y0, down = null, done = false; left++;
+      const place = () => { file.style.left = fx + 'px'; file.style.top = fy + 'px'; }; place();
+      file.addEventListener('pointerdown', e => { e.preventDefault(); file.setPointerCapture(e.pointerId); down = { x: e.clientX, y: e.clientY, ox: fx, oy: fy, drag: false }; });
+      file.addEventListener('pointermove', e => { if (!down || done) return; const dx = e.clientX - down.x, dy = e.clientY - down.y;
+        if (!down.drag && Math.hypot(dx, dy) > 5) { down.drag = true; file.classList.add('drag'); }
+        if (down.drag) { fx = down.ox + dx; fy = down.oy + dy; place(); const r = bin.getBoundingClientRect(); bin.classList.toggle('hot', e.clientX > r.left - 10 && e.clientX < r.right + 10 && e.clientY > r.top - 10 && e.clientY < r.bottom + 10); } });
+      file.addEventListener('pointerup', () => { if (!down || done) return; const d = down; down = null; file.classList.remove('drag');
+        if (!d.drag) { read(); return; }
+        if (bin.classList.contains('hot')) { done = true; note.hidden = true; bin.classList.remove('hot'); bin.classList.add('full'); file.classList.add('gone'); SFX.pop(); glitch('soft'); left--; binned(); } });
+    };
+    const pink = $('#fd-pink', el);
+    fileOn($('#fd-file', el), W / 2 - 45, H / 2 - 60, () => openNote('thank you.txt', THANK_YOU), () => {
+      if (pink) setTimeout(() => { pink.hidden = false; pink.classList.add('appear'); SFX.chime && SFX.chime(); fileOn(pink, W / 2 - 45, H / 2 - 60, () => openNote('to you, dear doctor', isVI() ? PRIM_LETTER_VI : PRIM_LETTER, true), () => { if (!left) finish(); }); }, 1100);
+      else finish();
+    });
     $('#fd-x', el).onclick = () => { SFX.click(); note.hidden = true; };
     const stop = () => { document.removeEventListener('keydown', key); el.remove(); res(); };
     const key = e => { if (e.key === 'Escape' && opts.preview) stop(); };
     document.addEventListener('keydown', key);
     async function finish() {
-      done = true; note.hidden = true; bin.classList.remove('hot'); bin.classList.add('full'); file.classList.add('gone'); SFX.pop(); glitch('soft');
+      if (ended) return; ended = true;
       await wait(1400); white.classList.add('slow', 'on'); await wait(3200);
       document.removeEventListener('keydown', key); el.remove(); res();
     }

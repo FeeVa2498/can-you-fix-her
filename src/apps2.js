@@ -498,3 +498,142 @@ function morseQuizAnswer(yes) {
   const d = DD.night[yes ? 'vel_morse_yes' : 'vel_morse_no'];
   if (d) runDialogue(seq('vel', 'vel', playSteps(d.steps, { g: 'vel' }), 'NONE'));
 }
+
+/* ---------------- Snap.exe (Vel's layer-1 gift, v140) ----------------
+   An ordinary selfie/photo editor. Boss gave it to Vel for "more selfies, fashion queen"; Vel only uses its
+   Night vision filter. Prim's puzzle: she sends a photo taken in the dark (lastnight.jpg). Night vision shows a
+   handwritten music staff, which opens the right answer in her chat (flag:prim_photo_seen). */
+const SNAP = { sel: 'selfie', filter: 'none' };
+const SNAP_FILTERS = [['none', 'Original'], ['glow', 'Y2K glow'], ['sparkle', 'Sparkle'], ['mono', 'Mono'], ['nv', 'Night vision']];
+function snapPhotos() {
+  const L = [{ id: 'selfie', name: 'selfie_01.jpg' }, { id: 'room', name: 'vel_room_dark.jpg' }];
+  if ((S.snaps || []).includes('prim') || S.flags.chamber) L.push({ id: 'prim', name: 'lastnight.jpg' });
+  return L;
+}
+function snapSource(id, cb) {   // draws a photo at 240×180 into a canvas
+  const c = document.createElement('canvas'); c.width = 240; c.height = 180; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  if (id === 'selfie') {
+    const g = x.createLinearGradient(0, 0, 0, 180); g.addColorStop(0, '#ffd6ea'); g.addColorStop(1, '#c9b6ff'); x.fillStyle = g; x.fillRect(0, 0, 240, 180);
+    for (let i = 0; i < 18; i++) { x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect((i * 53) % 240, (i * 37) % 180, 3, 3); }
+    const im = new Image(); im.onload = () => { x.drawImage(im, 60, 30, 120, 120); cb(c); }; im.onerror = () => cb(c);
+    im.src = (S.player && S.player.avatar) || ''; if (!im.src) cb(c); return;
+  }
+  const dark = (draw, k) => { draw(x); const d = x.getImageData(0, 0, 240, 180), p = d.data; for (let i = 0; i < p.length; i += 4) { const n = Math.random() * 6; p[i] = p[i] * k + n; p[i + 1] = p[i + 1] * k + n; p[i + 2] = p[i + 2] * k + n; } x.putImageData(d, 0, 0); };
+  if (id === 'room') dark(x => {   // Vel's room at night: bed, window, and a camo poster
+    x.fillStyle = '#c8b8a8'; x.fillRect(0, 0, 240, 180); x.fillStyle = '#9a8a78'; x.fillRect(0, 130, 240, 50);
+    x.fillStyle = '#7fa0c8'; x.fillRect(150, 26, 60, 50); x.fillStyle = '#c8b8a8'; x.fillRect(178, 26, 4, 50); x.fillRect(150, 49, 60, 4);
+    x.fillStyle = '#5b6b3a'; x.fillRect(30, 24, 70, 92); [[36, 30, 22, 16, '#7a8a4a'], [62, 50, 30, 20, '#3e4a28'], [40, 80, 26, 18, '#8a7a50'], [70, 92, 22, 14, '#3e4a28']].forEach(([a, b, w, h, cl]) => { x.fillStyle = cl; x.fillRect(a, b, w, h); });
+    x.fillStyle = '#ff8ad8'; x.fillRect(118, 112, 110, 32); x.fillStyle = '#ffd6ea'; x.fillRect(118, 104, 30, 12); x.fillStyle = '#4a3a2a'; x.fillRect(20, 140, 18, 10); x.fillRect(42, 140, 18, 10);   // bed, pillow, boots
+  }, .07);
+  if (id === 'prim') dark(x => {   // a sheet of paper with a hand-written music staff
+    x.fillStyle = '#4a3f38'; x.fillRect(0, 0, 240, 180); x.save(); x.translate(120, 92); x.rotate(-.06); x.translate(-120, -92);
+    x.fillStyle = '#f4efe2'; x.fillRect(28, 18, 184, 148); x.fillStyle = '#2a2430';
+    for (let row = 0; row < 3; row++) { const y0 = 40 + row * 42; for (let l = 0; l < 5; l++) x.fillRect(40, y0 + l * 5, 160, 1);
+      x.font = 'bold 26px serif'; x.fillText('𝄞', 40, y0 + 22);
+      for (let n = 0; n < 7; n++) { const nx = 70 + n * 18, ny = y0 + ((n * 3 + row * 2) % 7) * 2.5; x.beginPath(); x.ellipse(nx, ny + 2, 3.2, 2.4, -.4, 0, 7); x.fill(); x.fillRect(nx + 2.5, ny - 12, 1, 14); } }
+    x.font = 'italic 10px serif'; x.fillText('for the doctor ♡  — p.', 112, 160); x.restore();
+  }, .06);
+  cb(c);
+}
+function snapFilter(c, f) {
+  const x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height), p = d.data, W = c.width;
+  for (let i = 0; i < p.length; i += 4) {
+    const r = p[i], g = p[i + 1], b = p[i + 2], L = r * .3 + g * .59 + b * .11, px = (i / 4) % W, py = (i / 4 / W) | 0;
+    if (f === 'mono') { p[i] = p[i + 1] = p[i + 2] = L; }
+    else if (f === 'glow') { p[i] = Math.min(255, r * 1.1 + 30); p[i + 1] = Math.min(255, g * .92 + 10); p[i + 2] = Math.min(255, b * 1.15 + 40); }
+    else if (f === 'nv') {   // night vision: lift the shadows a lot, paint it green, add grain and scanlines
+      const v = Math.min(255, L * 9 + 12 + Math.random() * 26) * (py % 3 ? 1 : .82), dx = px / W - .5, dy = py / c.height - .5, vig = Math.max(.25, 1 - (dx * dx + dy * dy) * 1.8);
+      p[i] = v * .22 * vig; p[i + 1] = v * vig; p[i + 2] = v * .3 * vig;
+    }
+  }
+  x.putImageData(d, 0, 0);
+  if (f === 'sparkle') { x.fillStyle = '#fff'; for (let k = 0; k < 26; k++) { const a = (k * 97) % W, b = (k * 61) % c.height; x.fillRect(a, b - 2, 1, 5); x.fillRect(a - 2, b, 5, 1); } }
+  if (f === 'nv') { x.fillStyle = '#b8ffb0'; x.font = '9px monospace'; x.fillText('NV  ●REC', 8, 14); }
+}
+function openSnap(sel) {
+  S.used = S.used || {}; S.used['Snap.exe'] = true; if (sel) { SNAP.sel = sel; SNAP.filter = 'none'; }
+  openWin('snap', { title: 'Snap.exe', icon: 'cam', w: 560, h: 380, x: 180, y: 40, render: (b, rec) => {
+    const draw = () => {
+      const P = snapPhotos(); if (!P.some(p => p.id === SNAP.sel)) SNAP.sel = P[0].id;
+      b.innerHTML = `<div class="snap"><aside class="snap-roll sunk">${P.map(p => `<button class="snap-th${p.id === SNAP.sel ? ' on' : ''}" data-p="${p.id}"><canvas width="60" height="45"></canvas><span class="no-tr">${esc(p.name)}</span></button>`).join('')}</aside>
+        <div class="snap-main"><div class="snap-view"><canvas id="snap-cv" width="240" height="180"></canvas></div>
+        <div class="snap-fx">${SNAP_FILTERS.map(([k, l]) => `<button class="btn${k === SNAP.filter ? ' primary' : ''}" data-f="${k}">${esc(l)}</button>`).join('')}</div>
+        <small class="snap-tip">${TL('selfie mode · filters · share (coming soon)', 'chế độ selfie · bộ lọc · chia sẻ (sắp có)')}</small></div></div>`;
+      $$('.snap-th', b).forEach(t => snapSource(t.dataset.p, c => t.querySelector('canvas').getContext('2d').drawImage(c, 0, 0, 60, 45)));
+      snapSource(SNAP.sel, c => { snapFilter(c, SNAP.filter); const cv = $('#snap-cv', b); if (cv) cv.getContext('2d').drawImage(c, 0, 0); });
+      if (SNAP.sel === 'prim' && SNAP.filter === 'nv' && (S.snaps || []).includes('prim')) primSnapSeen();
+      $$('[data-p]', b).forEach(t => t.onclick = () => { SFX.click(); SNAP.sel = t.dataset.p; draw(); });
+      $$('[data-f]', b).forEach(t => t.onclick = () => { SFX.click(); SNAP.filter = t.dataset.f; draw(); });
+    };
+    draw();
+  } });
+}
+
+/* ---------------- wallpapers (Boss's pack, v140) ----------------
+   0 is DIVE OS's own. 1-4 are generic patterns (vaporwave, Y2K). 5 is a white hospital corridor ending in a door,
+   with a 4-digit number above it: the password of personal_log.txt in the Recycle Bin (S.binPass, per playthrough). */
+const WALLS = [
+  ['DIVE OS', null],
+  ['Sunset grid', x => { const W = 1280, H = 720, g = x.createLinearGradient(0, 0, 0, H * .6); g.addColorStop(0, '#2b1055'); g.addColorStop(1, '#ff6ec7'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#ffd86e'; x.beginPath(); x.arc(W / 2, H * .55, 150, Math.PI, 0); x.fill(); x.fillStyle = '#2b1055'; for (let i = 0; i < 7; i++) x.fillRect(W / 2 - 160, H * .55 - 20 - i * 18, 320, 4 + i);
+    x.fillStyle = '#1a0838'; x.fillRect(0, H * .55, W, H * .45); x.strokeStyle = '#ff6ec7'; x.lineWidth = 2;
+    for (let i = 0; i < 14; i++) { const y = H * .55 + Math.pow(i / 13, 2) * H * .45; x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); }
+    for (let i = -16; i <= 16; i++) { x.beginPath(); x.moveTo(W / 2 + i * 16, H * .55); x.lineTo(W / 2 + i * 140, H); x.stroke(); } }],
+  ['Chrome bubbles', x => { const W = 1280, H = 720, g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#8ff4ff'); g.addColorStop(1, '#b693ef'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    for (let i = 0; i < 26; i++) { const cx = (i * 211) % W, cy = (i * 137) % H, r = 20 + (i * 37) % 70, rg = x.createRadialGradient(cx - r * .3, cy - r * .3, 2, cx, cy, r); rg.addColorStop(0, '#fff'); rg.addColorStop(.4, 'rgba(255,255,255,.5)'); rg.addColorStop(1, 'rgba(160,140,255,.15)'); x.fillStyle = rg; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); }
+    x.fillStyle = '#fff'; for (let i = 0; i < 40; i++) { const a = (i * 173) % W, b = (i * 89) % H; x.fillRect(a, b - 6, 2, 14); x.fillRect(a - 6, b, 14, 2); } }],
+  ['Heart checker', x => { const W = 1280, H = 720; for (let i = 0; i < W / 40; i++) for (let j = 0; j < H / 40; j++) { x.fillStyle = (i + j) % 2 ? '#ffd6ea' : '#e6dcff'; x.fillRect(i * 40, j * 40, 40, 40); }
+    x.fillStyle = '#ff8ac8'; for (let i = 0; i < W / 80; i++) for (let j = 0; j < H / 80; j++) { const a = i * 80 + 40, b = j * 80 + 40; x.beginPath(); x.arc(a - 5, b - 3, 6, 0, 7); x.arc(a + 5, b - 3, 6, 0, 7); x.moveTo(a - 11, b); x.lineTo(a, b + 12); x.lineTo(a + 11, b); x.fill(); } }],
+  ['Pastel sky', x => { const W = 1280, H = 720, g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#a8c8ff'); g.addColorStop(.6, '#ffd0ec'); g.addColorStop(1, '#fff0c8'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = 'rgba(255,255,255,.85)'; [[200, 200], [620, 140], [1000, 260], [400, 420], [880, 480]].forEach(([a, b]) => { [0, 40, 80, 30, 60].forEach((o, k) => { x.beginPath(); x.arc(a + o, b + (k % 2 ? -18 : 0), 46 - k * 3, 0, 7); x.fill(); }); }); }],
+  ['The hall', x => { const W = 1280, H = 720; x.fillStyle = '#f4f4f2'; x.fillRect(0, 0, W, H);
+    const vx = W / 2, vy = H * .46, dw = 150, dh = 260;   // one-point perspective: walls, floor tiles, ceiling lights
+    x.fillStyle = '#e6e7e4'; x.beginPath(); x.moveTo(0, 0); x.lineTo(vx - dw, vy - dh / 2 - 30); x.lineTo(vx - dw, vy + dh / 2 + 30); x.lineTo(0, H); x.fill();
+    x.beginPath(); x.moveTo(W, 0); x.lineTo(vx + dw, vy - dh / 2 - 30); x.lineTo(vx + dw, vy + dh / 2 + 30); x.lineTo(W, H); x.fill();
+    x.fillStyle = '#dcdcd6'; x.beginPath(); x.moveTo(0, H); x.lineTo(vx - dw, vy + dh / 2 + 30); x.lineTo(vx + dw, vy + dh / 2 + 30); x.lineTo(W, H); x.fill();
+    x.strokeStyle = '#c9cac4'; x.lineWidth = 2; for (let i = -6; i <= 6; i++) { x.beginPath(); x.moveTo(vx + i * 25, vy + dh / 2 + 30); x.lineTo(vx + i * 220, H); x.stroke(); }
+    x.fillStyle = '#ffffff'; for (let i = 0; i < 4; i++) { const t = i / 4, w = 260 * (1 - t) + 40, y = 30 + t * (vy - dh / 2 - 60); x.fillRect(vx - w / 2, y, w, 10 * (1 - t) + 3); }
+    x.fillStyle = '#d8d9d4'; x.fillRect(vx - dw, vy - dh / 2 - 30, dw * 2, dh + 60);
+    x.fillStyle = '#eef0ee'; x.fillRect(vx - 62, vy - dh / 2 + 20, 124, dh - 10); x.strokeStyle = '#b8bab4'; x.lineWidth = 3; x.strokeRect(vx - 62, vy - dh / 2 + 20, 124, dh - 10);
+    x.fillStyle = '#c4d8e0'; x.fillRect(vx - 22, vy - dh / 2 + 44, 44, 60); x.fillStyle = '#9aa09a'; x.fillRect(vx + 38, vy + 20, 14, 5);   // window, handle
+    x.fillStyle = '#ffffff'; x.fillRect(vx - 46, vy - dh / 2 - 14, 92, 26); x.strokeStyle = '#9aa09a'; x.lineWidth = 2; x.strokeRect(vx - 46, vy - dh / 2 - 14, 92, 26);
+    x.fillStyle = '#3a3d40'; x.font = 'bold 20px monospace'; x.textAlign = 'center'; x.fillText(binPass(), vx, vy - dh / 2 + 6); x.textAlign = 'left'; }],
+];
+const WALL_CACHE = {};
+function wallURL(i) {
+  const k = i === 5 ? i + ':' + binPass() : i; if (WALL_CACHE[k]) return WALL_CACHE[k];
+  const c = document.createElement('canvas'); c.width = 1280; c.height = 720; WALLS[i][1](c.getContext('2d')); return WALL_CACHE[k] = c.toDataURL('image/png');
+}
+function applyWall() {
+  const dk = $('#desktop'); if (!dk) return;
+  const i = S.flags && S.flags.wallpapers ? (S.wall || 0) : 0;
+  if (i > 0 && WALLS[i]) { dk.style.backgroundImage = `url(${wallURL(i)})`; dk.style.backgroundSize = 'cover'; dk.style.backgroundPosition = 'center'; dk.classList.add('walled'); }
+  else { dk.style.backgroundImage = ''; dk.style.backgroundSize = ''; dk.style.backgroundPosition = ''; dk.classList.remove('walled'); }
+}
+
+/* ---------------- Designer kit ▸ Secrets (v140): try every new path from the Test chamber ---------------- */
+function kitSecrets(el) {
+  const j = S.jt || (S.jt = { warm: 0, cold: 0, missed: 0 });
+  const st = () => `journal: ${j.warm} warm · ${j.cold} cold · ${j.missed} missed nights → ${jtAllWarm() ? 'ALL WARM' : jtAllCold() ? 'ALL COLD' : 'mixed'} · log read: ${S.flags.log_read ? 'yes' : 'no'} · Prim's answer: ${S.flags.prim_truth_yes ? 'keep living' : S.flags.prim_truth_no ? 'what are you talking about' : '—'} · wallpapers: ${S.flags.wallpapers ? 'unlocked' : 'locked'} · log password: ${binPass()}`;
+  el.innerHTML = `<p class="kit-p">New in v140. Each button runs one piece on its own; the chat ones play in Yappy.</p>
+    <div class="kit-row"><b>Journal tone</b><button class="btn" data-x="warm">Set: all warm, no missed night</button><button class="btn" data-x="cold">Set: all cold, no missed night</button><button class="btn" data-x="mixed">Set: mixed</button></div>
+    <div class="kit-row"><b>Boss</b><button class="btn" data-x="bossq">▶ Boss: "the outside world" question</button><button class="btn" data-x="walls">Unlock wallpapers + open Settings</button></div>
+    <div class="kit-row"><b>Prim</b><button class="btn" data-x="snap">▶ Prim's dark photo (Snap.exe)</button><button class="btn" data-x="last">▶ Prim's last night (uses the tone above)</button><button class="btn" data-x="lastlog">▶ Prim's last night, log already read</button><button class="btn" data-x="unerase">Bring Prim back</button></div>
+    <div class="kit-row"><b>Bin</b><button class="btn" data-x="bin">Recycle Bin on + open it</button><button class="btn" data-x="relog">Lock the log again</button></div>
+    <div class="kit-row"><b>Ending</b><button class="btn" data-x="desk">▶ Last desktop (no letter)</button><button class="btn primary" data-x="letter">▶ Last desktop with Prim's letter</button></div>
+    <p class="kit-p" id="sx-st">${esc(st())}</p>`;
+  const yap = ch => { openYap(ch); setViewCh('yap', ch); };
+  const run = (ch, steps) => { if (S.active) { toast('Test chamber', 'Finish the conversation that is running first.'); return; } yap(ch); runDialogue(seq(ch, ch, steps, 'NONE')); };
+  const night = id => playSteps(DD.night[id].steps, { g: 'prim' });
+  const X = {
+    warm: () => Object.assign(j, { warm: 12, cold: 0, missed: 0 }), cold: () => Object.assign(j, { warm: 0, cold: 12, missed: 0 }), mixed: () => Object.assign(j, { warm: 6, cold: 6, missed: 1 }),
+    bossq: () => run('boss', bossNewsSteps(true)), walls: () => { S.flags.wallpapers = true; openSettings(); },
+    snap: () => { delete S.flags.prim_photo_seen; run('prim', night('prim_snap')); },
+    last: () => { delete S.flags.log_read; delete S.flags.prim_truth_yes; delete S.flags.prim_truth_no; run('prim', jtAllCold() ? night('prim_reckoning').slice(0, -1).concat(night('prim_reckoning_cold')) : night('prim_reckoning')); },
+    lastlog: () => { S.flags.log_read = true; delete S.flags.prim_truth_yes; delete S.flags.prim_truth_no; run('prim', night('prim_reckoning')); },
+    unerase: () => { delete S.flags.prim_erased; refresh(); },
+    bin: () => { S.desk = S.desk || { hide: [], bin: false }; S.desk.bin = true; renderIcons(); openBin(); }, relog: () => { delete S.flags.log_read; closeWin('log'); },
+    desk: () => finalDesk({ preview: true, letter: false }), letter: () => finalDesk({ preview: true, letter: true }),
+  };
+  $$('[data-x]', el).forEach(x => x.onclick = () => { SFX.click(); X[x.dataset.x](); const p = $('#sx-st', el); if (p) p.textContent = st(); });
+}
