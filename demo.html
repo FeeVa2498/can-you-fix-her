@@ -375,13 +375,13 @@ body.nocrt #crt{display:none}
 .su-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:6px 6px 2px;border-top:2px dotted var(--line-soft);margin-top:6px}
 .su-sync{font-family:var(--mono);font-size:15px;color:var(--line-soft);min-width:0}
 .su-sync.flick{color:var(--danger)}
-/* name Easter eggs: someone answers under the form; the window shakes */
-.su-egg{display:flex;align-items:center;gap:10px;margin:8px 6px 0;animation:suEggIn .18s ease-out}
+/* name Easter eggs: a line of text at the bottom of the screen (outside the window), avatars beside it; the window shakes */
+.su-egg{position:fixed;left:50%;bottom:6vh;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:12px;max-width:min(92vw,900px);animation:suEggIn .18s ease-out}
 .su-egg[hidden]{display:none}
-.su-egg-avs{display:flex;gap:4px;flex:none}.su-egg-avs .av{width:40px;height:40px}
-.su-egg-bub{position:relative;background:#fff;border:2px solid var(--line);border-radius:12px;padding:6px 12px;font-size:14px;color:var(--ink);box-shadow:2px 2px 0 var(--line-soft)}
-.su-egg-avs + .su-egg-bub::before{content:"";position:absolute;left:-8px;top:50%;margin-top:-6px;border:6px solid transparent;border-right-color:var(--line);border-left:0}
-@keyframes suEggIn{from{opacity:0;transform:translateY(4px)}}
+.su-egg-avs{display:flex;gap:6px;flex:none}.su-egg-avs .av{width:48px;height:48px}
+.su-egg-tx{font-family:var(--display);font-weight:700;font-size:20px;line-height:1.3;color:#fff;text-shadow:2px 0 var(--line),-2px 0 var(--line),0 2px var(--line),0 -2px var(--line),2px 2px var(--line),-2px -2px var(--line),2px -2px var(--line),-2px 2px var(--line)}
+@keyframes suEggIn{from{opacity:0;transform:translate(-50%,6px)}}
+.su-egg-tx{white-space:nowrap}@media (max-width:820px){.su-egg-tx{white-space:normal}}
 #setup .win.su-nope{animation:shake .12s linear 4}
 .su-sync.su-beta{font-size:12px;color:var(--ink-soft);opacity:.65;letter-spacing:.02em}   /* small print in the creator's corner: it's a beta */
 .su-btns{display:flex;gap:8px}
@@ -3964,8 +3964,8 @@ function setupScreen() {
        <div class="su-row"><span>Outfit color</span>${sw('oc', PALETTE)}</div>
        <div class="su-row"><span>Accessory</span>${pick('acc', ACCS.length, 'accessory')}</div>
       </div></div>
-      <div class="su-egg no-tr" id="su-egg" hidden aria-live="assertive"></div>
-      <div class="su-foot"><span class="su-sync su-beta no-tr">${TL('Avatar Builder 0.9.4-beta · experimental build, may be unstable', 'Avatar Builder 0.9.4-beta · bản thử nghiệm, có thể không ổn định')}</span><div class="su-btns"><button class="btn primary" id="su-ok">Confirm</button></div></div></div></section>`;
+      <div class="su-foot"><span class="su-sync su-beta no-tr">${TL('Avatar Builder 0.9.4-beta · experimental build, may be unstable', 'Avatar Builder 0.9.4-beta · bản thử nghiệm, có thể không ổn định')}</span><div class="su-btns"><button class="btn primary" id="su-ok">Confirm</button></div></div></div></section>
+      <div class="su-egg no-tr" id="su-egg" hidden aria-live="assertive"></div>`;   // name Easter eggs: a line at the bottom of the screen, outside the window
     document.body.appendChild(el);
     const cv = $('#su-cv', el), paint = blink => drawAvatar(cv, P, blink);
     const upd = () => {
@@ -3993,7 +3993,7 @@ function setupScreen() {
         auInit(); SFX.error();
         const w = $('.win', el); w.classList.remove('su-nope'); void w.offsetWidth; w.classList.add('su-nope');
         const box = $('#su-egg', el);
-        box.innerHTML = `${egg.av.length ? `<div class="su-egg-avs">${egg.av.map(k => `<img class="av" src="${eggAvatar(k)}" alt="">`).join('')}</div>` : ''}<div class="su-egg-bub">${esc(egg.text)}</div>`;
+        box.innerHTML = `${egg.av.length ? `<div class="su-egg-avs">${egg.av.map(k => `<img class="av" src="${eggAvatar(k)}" alt="">`).join('')}</div>` : ''}<div class="su-egg-tx">${esc(egg.text)}</div>`;
         box.hidden = false; $('#su-name', el).focus(); return;
       }
       auInit(); SFX.click();

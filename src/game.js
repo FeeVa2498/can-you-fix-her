@@ -2074,8 +2074,8 @@ function setupScreen() {
        <div class="su-row"><span>Outfit color</span>${sw('oc', PALETTE)}</div>
        <div class="su-row"><span>Accessory</span>${pick('acc', ACCS.length, 'accessory')}</div>
       </div></div>
-      <div class="su-egg no-tr" id="su-egg" hidden aria-live="assertive"></div>
-      <div class="su-foot"><span class="su-sync su-beta no-tr">${TL('Avatar Builder 0.9.4-beta · experimental build, may be unstable', 'Avatar Builder 0.9.4-beta · bản thử nghiệm, có thể không ổn định')}</span><div class="su-btns"><button class="btn primary" id="su-ok">Confirm</button></div></div></div></section>`;
+      <div class="su-foot"><span class="su-sync su-beta no-tr">${TL('Avatar Builder 0.9.4-beta · experimental build, may be unstable', 'Avatar Builder 0.9.4-beta · bản thử nghiệm, có thể không ổn định')}</span><div class="su-btns"><button class="btn primary" id="su-ok">Confirm</button></div></div></div></section>
+      <div class="su-egg no-tr" id="su-egg" hidden aria-live="assertive"></div>`;   // name Easter eggs: a line at the bottom of the screen, outside the window
     document.body.appendChild(el);
     const cv = $('#su-cv', el), paint = blink => drawAvatar(cv, P, blink);
     const upd = () => {
@@ -2103,7 +2103,7 @@ function setupScreen() {
         auInit(); SFX.error();
         const w = $('.win', el); w.classList.remove('su-nope'); void w.offsetWidth; w.classList.add('su-nope');
         const box = $('#su-egg', el);
-        box.innerHTML = `${egg.av.length ? `<div class="su-egg-avs">${egg.av.map(k => `<img class="av" src="${eggAvatar(k)}" alt="">`).join('')}</div>` : ''}<div class="su-egg-bub">${esc(egg.text)}</div>`;
+        box.innerHTML = `${egg.av.length ? `<div class="su-egg-avs">${egg.av.map(k => `<img class="av" src="${eggAvatar(k)}" alt="">`).join('')}</div>` : ''}<div class="su-egg-tx">${esc(egg.text)}</div>`;
         box.hidden = false; $('#su-name', el).focus(); return;
       }
       auInit(); SFX.click();
