@@ -86,7 +86,7 @@ function newsFront() { const N = newsSheet(); if (!N) return NEWS_DAYS; const f 
 function newsBriefs() { const N = newsSheet(); if (!N) return NEWS_BRIEF; const f = N.filter(r => r.tab === 'brief').sort((a, b) => (+a.day || 0) - (+b.day || 0)).map(r => r.title); return f.length ? f : NEWS_BRIEF; }
 function newsFiller() { const N = newsSheet(); const f = N ? N.filter(r => r.tab === 'filler').map(r => r.title) : []; return f.length ? f : NEWS_FILLER; }
 function newsTab(tab) {   // a section's stories; "day" = it shows up from that day on
-  const N = newsSheet(), d = S.day || 1;
+  const N = newsSheet(), d = newsDay();
   const rows = N ? N.filter(r => r.tab === tab && (!r.day || +r.day <= d)).map((r, i) => [r.title, r.body || '', +r.day || 1, i]) : (NEWS_SECTIONS[tab] || []).map((r, i) => [...r, 1, i]);
   // every 4 days a section gets a new story: the newest is the cover story, older ones move down
   return tab === 'classifieds' ? rows : rows.sort((a, b) => b[2] - a[2] || a[3] - b[3]);
@@ -102,7 +102,10 @@ const NEWSIE = { tab: 'front' };
 const NEWS_ART = __NEWS_ART__;
 // the front-page photo is a cat every day, except one: a real dog (a photo from the team), caught mid-caption
 const NEWS_DOG_DAY = 3;
-const newsDay = () => clamp(S.day || 1, 1, newsFront().length);
+// Newsie's own calendar: issue #1 is the day it was installed (it's Vel's layer-1 gift, so it can arrive any day).
+// The Test chamber's preview bar sets NEWSIE.preview to look at any issue.
+function newsStart() { S.appDay = S.appDay || {}; if (S.appDay['Newsie.exe'] == null) S.appDay['Newsie.exe'] = S.day || 1; return S.appDay['Newsie.exe']; }   // older saves: from the first time it's opened
+const newsDay = () => clamp(NEWSIE.preview || ((S.day || 1) - newsStart() + 1), 1, newsFront().length);
 function openNews() {
   S.used = S.used || {}; S.used['Newsie.exe'] = true; S.newsRead = S.day; save();   // "read today" (Prim asks)
   const dk = $('#desktop');
@@ -111,8 +114,8 @@ function openNews() {
 // Test chamber: a day picker on top, so every issue (cover stories, rotations, classifieds) can be checked
 function newsRender(b) {
   if (!S.flags.chamber) return newsRender1(b);
-  const real = S.day; NEWSIE.day = clamp(NEWSIE.day || 1, 1, newsFront().length); S.day = NEWSIE.day;
-  try { newsRender1(b); } finally { S.day = real; }
+  NEWSIE.day = clamp(NEWSIE.day || 1, 1, newsFront().length); NEWSIE.preview = NEWSIE.day;
+  try { newsRender1(b); } finally { NEWSIE.preview = 0; }
   const n = newsFront().length, bar = document.createElement('div'); bar.className = 'nz-test';
   bar.innerHTML = `<b>TEST · preview day</b><button data-d="-1" aria-label="Previous day">◂</button><select aria-label="Day">${Array.from({ length: n }, (_, i) => `<option value="${i + 1}"${i + 1 === NEWSIE.day ? ' selected' : ''}>day ${i + 1}</option>`).join('')}</select><button data-d="1" aria-label="Next day">▸</button><small>only in the Test chamber</small>`;
   b.prepend(bar); b.classList.add('nz-testing');
@@ -140,7 +143,7 @@ function newsRender1(b) {
   } else {
     const rows = newsTab(tab[0]);
     page = `<div class="nz-sec"><header class="nz-sh"><b>${tab[2]} ${esc(tab[1])}</b><small>${esc(tab[4])}</small></header>
-      <div class="nz-grid">${rows.map(([t, x, day], i) => `<article class="nz-card${i ? '' : ' lead'}" style="--r:${i ? ((i % 2 ? 1 : -1) * (.4 + (i % 3) * .3)) : 0}deg">${i ? '' : `<span class="nz-rib">${day > 1 && (S.day || 1) - day < 4 ? 'NEW · ' : ''}COVER STORY</span>`}<h3>${esc(t)}</h3><p>${esc(x)}</p>${by}</article>`).join('')}</div></div>`;
+      <div class="nz-grid">${rows.map(([t, x, day], i) => `<article class="nz-card${i ? '' : ' lead'}" style="--r:${i ? ((i % 2 ? 1 : -1) * (.4 + (i % 3) * .3)) : 0}deg">${i ? '' : `<span class="nz-rib">${day > 1 && newsDay() - day < 4 ? 'NEW · ' : ''}COVER STORY</span>`}<h3>${esc(t)}</h3><p>${esc(x)}</p>${by}</article>`).join('')}</div></div>`;
   }
   b.innerHTML = `<div class="nz" style="--c:${tab[3]}"><div class="nz-page">${page}${tab[0] === 'front' ? tickerHTML : ''}</div>
     <nav class="nz-tabs">${NEWS_TABS.map(([k, l, ic, c]) => `<button class="nz-tab${k === tab[0] ? ' on' : ''}" data-t="${k}" style="--c:${c}"><span>${ic}</span>${esc(l)}</button>`).join('')}</nav></div>`;

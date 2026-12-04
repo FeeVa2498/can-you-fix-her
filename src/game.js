@@ -1265,7 +1265,7 @@ function download(m, i = 0) {
   if (a.kind === 'app') {
     renderMail();
     installApp(a.name).then(() => {
-      if (!S.apps.includes(a.name)) S.apps.push(a.name); toast('Installed', `<b>${esc(a.name)}</b> is on your desktop.`); save(); refresh();
+      if (!S.apps.includes(a.name)) { S.apps.push(a.name); S.appDay = S.appDay || {}; S.appDay[a.name] = S.day; }   // install day (Newsie counts its issues from it) toast('Installed', `<b>${esc(a.name)}</b> is on your desktop.`); save(); refresh();
       if (a.name === 'MusicBox.exe') launchApp('MusicBox.exe', () => { MB.vibe = true; mbSave(); openMusicBox(); MB.vibe = true; mbSave(); mbPlay((TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id); });   // it boots first, then plays
     });
     SFX.item(); save(); return;
