@@ -5225,28 +5225,17 @@ function drawRayBound(cv) {
 
 /* =========================================================
    SOUND OF THE MACHINE · until MusicBox.exe is installed there is no music at all, only an old PC:
-   only the CRT's high whine now and then (v120: fan, hum and disk clicks removed).
+   (v121: silent; the machine makes no ambient sound any more).
    MusicBox.exe (Prim's layer-1 gift): a compact Y2K media-player skin. Two modes:
    Playlist (you pick) and Vibe (it picks a track for what's happening on screen).
    Tracks are composed live with WebAudio, plus the projector theme (audio/projector_bgm.mp3).
    ========================================================= */
 const PC = { on: false };
-// v120: the fan, mains hum and hard-disk clicks are gone. All that is left of the machine is the CRT's
-// high whine, and only now and then: a short burst every 25–60 s, at its old (v83) level.
-const PC_LEVEL = 1, PC_WHINE = { gap: [25, 60], len: [1.2, 2.4], vol: .0012 * .125 };
+// v121: no machine ambience at all (fan, hum and disk clicks went in v120, the CRT whine now too).
+// PC.out stays as a silent node so the code that talks to it keeps working.
 function pcAmbience() {
   if (PC.on || !AU.ctx) return; PC.on = true;
-  const ctx = AU.ctx, out = ctx.createGain(); out.gain.value = PC_LEVEL; out.connect(AU.master); PC.out = out;
-  const rnd = ([a, b]) => a + Math.random() * (b - a);
-  const whine = () => {
-    if (!AU.ctx) return;
-    const t = ctx.currentTime + .05, len = rnd(PC_WHINE.len), o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.value = 15734 / 2 + (Math.random() * 40 - 20);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(PC_WHINE.vol, t + .04); g.gain.setValueAtTime(PC_WHINE.vol, t + len - .06); g.gain.linearRampToValueAtTime(0, t + len);
-    o.connect(g); g.connect(out); o.start(t); o.stop(t + len + .05);
-    PC.seekT = setTimeout(whine, rnd(PC_WHINE.gap) * 1000);
-  };
-  PC.seekT = setTimeout(whine, rnd(PC_WHINE.gap) * 1000);
+  PC.out = AU.ctx.createGain(); PC.out.gain.value = 0;
 }
 // disk activity used to click here (opening windows, installing); the PC sounds are gone, so it's silent
 function pcBusy() { }
