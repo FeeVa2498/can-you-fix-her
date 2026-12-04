@@ -66,7 +66,7 @@ function wipeSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } }
 const UPD = new Set();
 // unread chat messages and unread mail make their app buzz (sound) and shake (icon) until you look
 const yapUnread = () => S && S.unread ? ['boss', ...PLAYABLE].reduce((a, k) => a + (S.unread[k] || 0), 0) : 0;
-setInterval(() => { if (S.flags && (S.flags.ping || S.flags.mailPing || yapUnread() > 0) && !document.getElementById('setup') && !document.getElementById('blackout') && !document.getElementById('lock')) SFX.vibrate(); }, 2600);
+setInterval(() => { if (S.flags && (S.flags.ping || yapUnread() > 0) && !document.getElementById('setup') && !document.getElementById('blackout') && !document.getElementById('lock')) SFX.vibrate(); }, 2600);
 function refresh() { UPD.forEach(f => { try { f(); } catch (e) { console.error(e); } }); try { if (typeof profCheck === 'function' && S.player && !S.flags.chamber) profCheck(); } catch (e) { } renderIcons(); renderTray(); applyAtmos(); }
 const layersTotal = () => ORDER.reduce((a, k) => a + S.g[k].layer, 0);
 const clockStr = () => { const m = S.mins % (24 * 60); return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60); };
@@ -716,7 +716,8 @@ function buildTaskbar() {
   $('#startbtn').innerHTML = `${icon('soul')}<span>Start</span>`;
   const sm = $('#startmenu');
   const items = [
-    ['Yappy Yappy', 'chat', () => openYap()], ['DiveMail', 'mail', openMail], ['Fix-it', 'wrench', openBrain], ['MementoBox', 'box', openMBox], ['Recycle Bin', 'trash', openBin], null,
+    ['Yappy Yappy', 'chat', () => openYap()], ['DiveMail', 'mail', openMail], ['Fix-it', 'wrench', openBrain], ['MementoBox', 'box', openMBox], null,   // Recycle Bin: out of the Start menu for now (openBin stays)
+   
     ['Settings', 'drive', openSettings], ['New game…', 'exe', confirmReset], ['Shut down', 'lock', startShutDown],
   ];
   sm.innerHTML = `<div class="side">DIVE OS <i>v2.4</i></div><ul>${items.map((it, i) => it ? `<li><button role="menuitem" data-i="${i}">${icon(it[1])}<span>${esc(it[0])}</span></button></li>` : '<li><hr></li>').join('')}</ul>`;
@@ -1228,7 +1229,7 @@ function sendMail(m) {
   m.id = 'm' + S.mail.length; m.read = false; m.day = S.day; m.t = clockStr();
   if (m.att) { m.atts = [m.att]; delete m.att; }
   (m.atts || []).forEach(a => a.got = false);
-  S.mail.unshift(m); SFX.mail(); S.flags.mailPing = true; setTimeout(() => SFX.vibrate(), 350);   // unread mail shakes the icon and buzzes until DiveMail is opened
+  S.mail.unshift(m); S.flags.mailPing = true;   // unread mail shakes the icon (no sound) until DiveMail is opened
   toast('DiveMail', `New mail from <b>${esc(WHO[m.from] ? WHO[m.from].name : m.from)}</b>: ${esc(m.subject)}`, () => openMail(m.id));
   save(); refresh();
 }
@@ -1485,19 +1486,22 @@ async function goNight() {
 setInterval(() => { if (S.flags && S.flags.nightAfter && !S.active && !S.queue.length && !S.session) { S.flags.nightAfter = false; goNight(); } }, 800);
 /* Start ▸ Shut down. At night it ends the night. In the day it ends the work day only once she's run out of
    stamina; before that the company says no. */
+// every refusal to shut down shows the same single line (v125)
+const SHUT_NO = () => TL("Your work is being monitored. There's still work to finish", 'Công việc của bạn đang được giám sát. Vẫn còn việc chưa xong');
+function shutRefuse() { SFX.buzz(); toast('DIVE OS', esc(SHUT_NO())); }
 function startShutDown() {
   if (S.flags.ended) return;
-  if (S.phase === 'night') { shutDown(); return; }
+  if (S.phase === 'night') { if (S.active || PLAYABLE.some(nightMust)) { shutRefuse(); return; } shutDown(); return; }
   // in the day: Shut down ends the work day (so does End session in Fix-it)
-  if (!reckoning() && !S.flags.briefed) { SFX.buzz(); toast('DIVE OS', 'Read the morning briefing first.'); return; }
-  if (S.active && S.active.ch !== 'session') { SFX.buzz(); toast('DIVE OS', 'Finish the conversation first.'); return; }
+  if (!reckoning() && !S.flags.briefed) { shutRefuse(); return; }
+  if (S.active && S.active.ch !== 'session') { shutRefuse(); return; }
   if (S.session && S.session.g !== 'ray') { dropSessionTalk(); if (typeof owClose === 'function') owClose(); runDialogue(seq('session', S.session.g, sesOutro(S.session.g), 'SES_CLOSE')); return; }
   S.dayOver = true; goNight();
 }
 async function shutDown() {
   if (S.phase !== 'night' || S.active || S.flags.ended) return;
   const owed = PLAYABLE.filter(nightMust);
-  if (owed.length) { SFX.buzz(); toast('Yappy Yappy', `<b>${esc(GIRLS[owed[0]].name)}</b> is waiting for your reply.`); openYap(owed[0]); return; }
+  if (owed.length) { shutRefuse(); return; }
   S.night.bossPending = false;   // if Boss wasn't answered tonight, that night simply has no section in the journal
   DD.journal.filter(j => j.kind === 'entry' && dayMatch(j.day, S.day) && cond(j.if)).forEach(j => {
     if (!S.journal.some(x => x.rid === j.id)) S.journal.push({ day: S.day, text: tpl(j.text, tplVars()), rid: j.id, ray: true });
