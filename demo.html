@@ -3945,7 +3945,8 @@ const NAME_EGGS = {
   ori: { av: [], text: 'Hey?! Spoiler alert!!!' },
   ray: { av: [], text: 'Hey?! Spoiler alert!!!' },
 };
-function nameEgg(name) { return NAME_EGGS[String(name || '').trim().toLowerCase().replace(/\s+/g, ' ')] || null; }   // any case, extra spaces ignored
+const NAME_ALIAS = { 'dive team': 'dive', 'dive games': 'dive', 'dive studio': 'dive', 'dive games studio': 'dive', 'dive game': 'dive', 'dive game studio': 'dive' };   // the studio, however it's typed
+function nameEgg(name) { const k = String(name || '').trim().toLowerCase().replace(/\s+/g, ' '); return NAME_EGGS[NAME_ALIAS[k] || k] || null; }   // any case, extra spaces ignored
 function eggAvatar(k) { return k[0] === '@' ? avatarURL(TEAM_AV[k.slice(1)]) : portraitURL(k); }
 function setupScreen() {
   return new Promise(resolve => {
@@ -3957,7 +3958,7 @@ function setupScreen() {
      <div class="win-body" style="overflow:visible"><div class="su">
       <div class="su-prev bevel"><canvas id="su-cv" width="32" height="32" aria-label="Avatar preview"></canvas><div class="nm" id="su-nm"></div><button class="btn" id="su-rand">Randomize</button></div>
       <div class="su-opts">
-       <div class="su-row"><span>Name</span><div class="set"><input id="su-name" maxlength="12" value="" placeholder="type your name" autocomplete="off" required aria-required="true"></div></div>
+       <div class="su-row"><span>Name</span><div class="set"><input id="su-name" maxlength="18" value="" placeholder="type your name" autocomplete="off" required aria-required="true"></div></div>
        <div class="su-row"><span>Hair</span>${pick('hair', HAIRS.length, 'hair')}</div>
        <div class="su-row"><span>Hair color</span>${sw('hc', PALETTE)}</div>
        <div class="su-row"><span>Eyes</span>${sw('eye', PALETTE)}</div>
