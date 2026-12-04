@@ -6,7 +6,7 @@
    Tracks are composed live with WebAudio, plus the projector theme (audio/projector_bgm.mp3).
    ========================================================= */
 const PC = { on: false };
-const PC_LEVEL = .3;   // the machine's hum, fan and disk clicks: 30 % of v83 everywhere (they were grating)
+const PC_LEVEL = .1;   // the machine's hum, fan and disk clicks: 10 % of v83 everywhere (they were grating; 30 % in v116 was still too loud)
 function pcAmbience() {
   if (PC.on || !AU.ctx) return; PC.on = true;
   const ctx = AU.ctx, out = ctx.createGain(); out.gain.value = .125 * PC_LEVEL; out.connect(AU.master); PC.out = out;   // fan, hum, CRT whine, disk clicks
@@ -95,14 +95,16 @@ const MB = { cur: null, playing: false, vibe: true, vol: .7, bus: null, an: null
 const mbInstalled = () => S.apps && S.apps.includes('MusicBox.exe');
 function mbInit() {
   if (MB.bus || !AU.ctx) return;
-  MB.bus = AU.ctx.createGain(); MB.bus.gain.value = 0; MB.an = AU.ctx.createAnalyser(); MB.an.fftSize = 64;
-  MB.bus.connect(MB.an); MB.bus.connect(AU.master);
+  MB.an = AU.ctx.createAnalyser(); MB.an.fftSize = 64; mbNewBus();
   if (S.music) Object.assign(MB, { vibe: S.music.vibe !== false, vol: S.music.vol ?? .7 });
 }
+// each live-composed track plays through its own bus, so a switch cuts the old one dead (notes already
+// scheduled on it go silent) and the new one starts at full volume: no fades between tracks
+function mbNewBus() { const g = AU.ctx.createGain(); g.gain.value = 0; g.connect(MB.an); g.connect(AU.master); MB.bus = g; return g; }
 function mbStopTrack() {
   clearInterval(MB.timer); MB.timer = 0;
-  if (MB.el) { const el = MB.el; MB.el = null; let v = el.volume; const iv = setInterval(() => { v -= .05; if (v <= 0) { clearInterval(iv); el.pause(); } else el.volume = v; }, 40); }
-  if (MB.bus) MB.bus.gain.setTargetAtTime(0, AU.ctx.currentTime, .25);
+  if (MB.el) { const el = MB.el; MB.el = null; el.pause(); }
+  if (MB.bus && AU.ctx) { const old = MB.bus; old.gain.cancelScheduledValues(AU.ctx.currentTime); old.gain.setValueAtTime(0, AU.ctx.currentTime); setTimeout(() => { try { old.disconnect(); } catch (e) { } }, 2500); mbNewBus(); }
 }
 function mbPlay(id) {
   if (typeof FIN_MUSIC !== 'undefined' && FIN_MUSIC.active) return;   // Ray's music keeps playing
@@ -114,11 +116,10 @@ function mbPlay(id) {
   if (T.prim) { S.flags['heard_' + T.id] = true; S.flags.heard_prim_song = true; }
   const ctx = AU.ctx;
   if (T.file) {
-    const el = new Audio(T.file); el.loop = true; el.volume = 0; MB.el = el; el.play().catch(() => { });
-    let v = 0; const iv = setInterval(() => { if (MB.el !== el) { clearInterval(iv); return; } v = Math.min(MB.vol * .55 * (AU.on ? 1 : 0), v + .03); el.volume = v; if (v >= MB.vol * .55) clearInterval(iv); }, 60);
+    const el = new Audio(T.file); el.loop = true; el.volume = MB.vol * .55 * (AU.on ? 1 : 0); MB.el = el; el.play().catch(() => { });
   } else {
-    setTimeout(() => { if (MB.cur === T.id && MB.playing) MB.bus.gain.setTargetAtTime(MB.vol * .9, ctx.currentTime, .4); }, 300);
-    const B = 60 / T.bpm * 4; MB.next = ctx.currentTime + .1;
+    MB.bus.gain.setValueAtTime(MB.vol * .9, ctx.currentTime);
+    const B = 60 / T.bpm * 4; MB.next = ctx.currentTime + .02;
     const sched = () => { while (MB.next < ctx.currentTime + 1.2) { try { T.bar(MB.next, MB.bar, B); } catch (e) { } MB.bar++; MB.next += B; } };
     sched(); MB.timer = setInterval(sched, 300);
   }

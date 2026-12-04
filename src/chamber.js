@@ -206,31 +206,31 @@ function magDashRun(p) {
 }
 
 /* ---------------- projector music ----------------
-   audio/projector_bgm.mp3 plays only while the projector window is open: it fades in when the
-   window opens and fades out when it closes (re-opening within the fade picks it back up). The
+   audio/projector_bgm.mp3 plays only while the projector window is open: it starts when the
+   window opens and stops when it closes, with no fades (v119: fades between tracks were grating). The
    desktop's own ambient music is ducked meanwhile. Muted with the tray's sound button. */
 const BGM = { el: null, vol: 0, want: 0, iv: null, LEVEL: .5 };
 function bgmTick() {
   const el = BGM.el; if (!el) return;
-  const target = BGM.want * (AU.on ? BGM.LEVEL : 0), step = BGM.want ? BGM.LEVEL / 50 : BGM.LEVEL / 18;   // ~2.5 s in, ~0.9 s out
+  const target = BGM.want * (AU.on ? BGM.LEVEL : 0), step = 1;   // straight cut
   BGM.vol = BGM.vol < target ? Math.min(target, BGM.vol + step) : Math.max(target, BGM.vol - step);
   el.volume = Math.max(0, Math.min(1, BGM.vol));
   if (!BGM.want && BGM.vol <= 0) { el.pause(); clearInterval(BGM.iv); BGM.iv = null; }
   if (BGM.want && BGM.vol >= target) { clearInterval(BGM.iv); BGM.iv = null; }
 }
-function bgmRun() { if (!BGM.iv) BGM.iv = setInterval(bgmTick, 50); }
+function bgmRun() { bgmTick(); if (!BGM.iv && BGM.el && !(BGM.want ? BGM.vol >= BGM.want * (AU.on ? BGM.LEVEL : 0) : BGM.el.paused)) BGM.iv = setInterval(bgmTick, 50); }
 function bgmOn() {
   if (typeof FIN_MUSIC !== 'undefined' && FIN_MUSIC.active) return;   // Ray's music keeps playing
   try {
     if (!BGM.el) { BGM.el = new Audio('audio/projector_bgm.mp3'); BGM.el.loop = true; BGM.el.preload = 'auto'; BGM.el.volume = 0; }
     BGM.want = 1; if (BGM.el.paused) { const pr = BGM.el.play(); if (pr && pr.catch) pr.catch(() => { }); }
     bgmRun();
-    if (AU.ctx && AU.music) AU.music.gain.setTargetAtTime(0, AU.ctx.currentTime, .6);
+    if (AU.ctx && AU.music) { AU.music.gain.cancelScheduledValues(AU.ctx.currentTime); AU.music.gain.setValueAtTime(0, AU.ctx.currentTime); }
   } catch (e) { }
 }
 function bgmOff() {
   if (!BGM.el) return; BGM.want = 0; bgmRun();
-  if (AU.ctx && AU.music) AU.music.gain.setTargetAtTime(.15, AU.ctx.currentTime, 1.2);
+  if (AU.ctx && AU.music) { AU.music.gain.cancelScheduledValues(AU.ctx.currentTime); AU.music.gain.setValueAtTime(.15, AU.ctx.currentTime); }
 }
 function bgmMute() { if (BGM.el && BGM.want) bgmRun(); }
 
