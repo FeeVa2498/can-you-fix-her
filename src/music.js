@@ -197,6 +197,27 @@ function openMusicBox() {
     mbRender(); mbVis();
   } });
 }
+/* MusicBox booting: a small bunny (same art) whose screen shows the launch text and a loading bar,
+   then the real player opens where the bunny stood. Returns false when the art is missing. */
+function mbSplash(bid, ms, l1, l2, done) {
+  if (!MBX_ART.body) return false;
+  const A = k => MBX_ART[k], sc = .34, w = Math.round(MBX_W * sc), h = Math.round(MBX_H * sc), dk = $('#desktop');
+  const bw = Math.round(MBX_W * MBX_SCALE), x = Math.max(6, (dk ? dk.clientWidth : 1200) - bw - 40) + Math.round((bw - w) / 2);
+  openWin(bid, { title: 'MusicBox.exe', icon: 'note', w, h, x, y: 40 + Math.round((MBX_H * MBX_SCALE - h) / 2), skin: true, cls: 'bunny boot-bunny', dragSel: '.mbz-body', render: b => {
+    b.innerHTML = `<div class="mbz" style="--mbs:${sc}"><img class="mbz-chain k1" src="${A('keychain_01')}" alt="" draggable="false"><img class="mbz-chain k2" src="${A('keychain_02')}" alt="" draggable="false">
+      <img class="mbz-body" src="${A('body')}" alt="" draggable="false">
+      <div class="mbz-screen mbz-boot" style="background-image:url(${A('screen')})"><b class="no-tr">MusicBox</b><p>${esc(l1.replace(/^MusicBox · /, ''))}</p><p class="st">${esc(l2)}</p><div class="bar"><i></i></div>
+        <div class="mbz-hearts" aria-hidden="true">${[1, 2, 3, 4].map(i => `<img src="${A('heart_0' + i)}" alt="" style="--i:${i}">`).join('')}</div></div>
+      <div class="mbz-boot-btns"><img src="${A('button_pre')}" alt=""><img src="${A('button_play')}" alt="" class="pl"><img src="${A('button_next')}" alt=""></div>
+    </div>`;
+    const bar = b.querySelector('.bar i'), hs = b.querySelectorAll('.mbz-hearts img'), t0 = performance.now();
+    const tick = () => { if (!WINS[bid]) return; const k = Math.min(1, (performance.now() - t0) / ms); bar.style.width = (k * 100) + '%';
+      hs.forEach((im, i) => im.style.opacity = k * 4 > i ? 1 : .2);
+      if (k < 1) requestAnimationFrame(tick); else { closeWin(bid); done(); } };
+    requestAnimationFrame(tick);
+  } });
+  return true;
+}
 function mbRender() {
   const t = $('#mb-title'); if (!t) return;
   const T = TRACKS.find(x => x.id === MB.cur);

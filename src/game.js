@@ -1264,7 +1264,7 @@ function download(m, i = 0) {
     renderMail();
     installApp(a.name).then(() => {
       if (!S.apps.includes(a.name)) S.apps.push(a.name); toast('Installed', `<b>${esc(a.name)}</b> is on your desktop.`); save(); refresh();
-      if (a.name === 'MusicBox.exe') { MB.vibe = true; mbSave(); openMusicBox(); MB.vibe = true; mbSave(); mbPlay((TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id); }
+      if (a.name === 'MusicBox.exe') launchApp('MusicBox.exe', () => { MB.vibe = true; mbSave(); openMusicBox(); MB.vibe = true; mbSave(); mbPlay((TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id); });   // it boots first, then plays
     });
     SFX.item(); save(); return;
   }
@@ -1362,7 +1362,7 @@ function lockScreen(sub, btn = 'Log in') {
   });
 }
 // the music player is always open when the computer is (once it's installed)
-function autoMusicBox() { if (S.apps && S.apps.includes('MusicBox.exe') && !WINS.music && !(typeof FIN_MUSIC !== 'undefined' && FIN_MUSIC.active)) openMusicBox(); }
+function autoMusicBox() { if (S.apps && S.apps.includes('MusicBox.exe') && !WINS.music && !(typeof FIN_MUSIC !== 'undefined' && FIN_MUSIC.active)) launchApp('MusicBox.exe', openMusicBox); }
 function closeWorkWins() { Object.keys(WINS).forEach(id => { if (!['yap', 'mail', 'mbox', 'reset', 'music'].includes(id) && !id.startsWith('note:')) closeWin(id); }); }
 async function beginMorning() {
   S.phase = 'day'; S.mins = DAY_START; S.dayOver = false; S.todayLayers = 0; S.todayFixed = []; S.todayWorked = [];

@@ -1313,6 +1313,16 @@ html{background:#120818}
 .mbz-list select{appearance:none;-webkit-appearance:none;position:absolute;inset:0;width:100%;height:100%;padding:0 40px 0 12px;border:0;background:transparent;font:21px var(--mono);color:#3a2f78;cursor:pointer}
 .mbz-list img{position:absolute;right:10px;top:17px;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.mbz-screen .mbx-mq span,.mbz.playing .mbz-hearts img{animation:none}}
+/* MusicBox boot splash: a small bunny that loads, then the real player opens */
+.boot-bunny .mbz-boot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:#f4ecff;font-size:24px}
+.boot-bunny .mbz-boot b{font:700 46px/1 var(--display);color:#8ff4ff;text-shadow:0 0 10px #4fd8ff}
+.boot-bunny .mbz-boot p{margin:0}.boot-bunny .mbz-boot .st{color:#ffb3e6;font-size:22px}
+.boot-bunny .mbz-boot .bar{width:250px;height:14px;border:2px solid #8ff4ff;border-radius:8px;overflow:hidden;margin-top:6px}
+.boot-bunny .mbz-boot .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff5fa8,#b693ef,#4fd8ff)}
+.boot-bunny .mbz-boot .mbz-hearts{position:static}
+.boot-bunny .mbz-boot-btns{left:151px;top:524px;display:flex;align-items:center;gap:13px;pointer-events:none;opacity:.55}
+.boot-bunny .mbz-boot-btns img{filter:saturate(.4)}
+
 
 
 /* ---------- reckoning ---------- */
@@ -3134,7 +3144,7 @@ function download(m, i = 0) {
     renderMail();
     installApp(a.name).then(() => {
       if (!S.apps.includes(a.name)) S.apps.push(a.name); toast('Installed', `<b>${esc(a.name)}</b> is on your desktop.`); save(); refresh();
-      if (a.name === 'MusicBox.exe') { MB.vibe = true; mbSave(); openMusicBox(); MB.vibe = true; mbSave(); mbPlay((TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id); }
+      if (a.name === 'MusicBox.exe') launchApp('MusicBox.exe', () => { MB.vibe = true; mbSave(); openMusicBox(); MB.vibe = true; mbSave(); mbPlay((TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id); });   // it boots first, then plays
     });
     SFX.item(); save(); return;
   }
@@ -3232,7 +3242,7 @@ function lockScreen(sub, btn = 'Log in') {
   });
 }
 // the music player is always open when the computer is (once it's installed)
-function autoMusicBox() { if (S.apps && S.apps.includes('MusicBox.exe') && !WINS.music && !(typeof FIN_MUSIC !== 'undefined' && FIN_MUSIC.active)) openMusicBox(); }
+function autoMusicBox() { if (S.apps && S.apps.includes('MusicBox.exe') && !WINS.music && !(typeof FIN_MUSIC !== 'undefined' && FIN_MUSIC.active)) launchApp('MusicBox.exe', openMusicBox); }
 function closeWorkWins() { Object.keys(WINS).forEach(id => { if (!['yap', 'mail', 'mbox', 'reset', 'music'].includes(id) && !id.startsWith('note:')) closeWin(id); }); }
 async function beginMorning() {
   S.phase = 'day'; S.mins = DAY_START; S.dayOver = false; S.todayLayers = 0; S.todayFixed = []; S.todayWorked = [];
@@ -5420,6 +5430,27 @@ function openMusicBox() {
     mbRender(); mbVis();
   } });
 }
+/* MusicBox booting: a small bunny (same art) whose screen shows the launch text and a loading bar,
+   then the real player opens where the bunny stood. Returns false when the art is missing. */
+function mbSplash(bid, ms, l1, l2, done) {
+  if (!MBX_ART.body) return false;
+  const A = k => MBX_ART[k], sc = .34, w = Math.round(MBX_W * sc), h = Math.round(MBX_H * sc), dk = $('#desktop');
+  const bw = Math.round(MBX_W * MBX_SCALE), x = Math.max(6, (dk ? dk.clientWidth : 1200) - bw - 40) + Math.round((bw - w) / 2);
+  openWin(bid, { title: 'MusicBox.exe', icon: 'note', w, h, x, y: 40 + Math.round((MBX_H * MBX_SCALE - h) / 2), skin: true, cls: 'bunny boot-bunny', dragSel: '.mbz-body', render: b => {
+    b.innerHTML = `<div class="mbz" style="--mbs:${sc}"><img class="mbz-chain k1" src="${A('keychain_01')}" alt="" draggable="false"><img class="mbz-chain k2" src="${A('keychain_02')}" alt="" draggable="false">
+      <img class="mbz-body" src="${A('body')}" alt="" draggable="false">
+      <div class="mbz-screen mbz-boot" style="background-image:url(${A('screen')})"><b class="no-tr">MusicBox</b><p>${esc(l1.replace(/^MusicBox · /, ''))}</p><p class="st">${esc(l2)}</p><div class="bar"><i></i></div>
+        <div class="mbz-hearts" aria-hidden="true">${[1, 2, 3, 4].map(i => `<img src="${A('heart_0' + i)}" alt="" style="--i:${i}">`).join('')}</div></div>
+      <div class="mbz-boot-btns"><img src="${A('button_pre')}" alt=""><img src="${A('button_play')}" alt="" class="pl"><img src="${A('button_next')}" alt=""></div>
+    </div>`;
+    const bar = b.querySelector('.bar i'), hs = b.querySelectorAll('.mbz-hearts img'), t0 = performance.now();
+    const tick = () => { if (!WINS[bid]) return; const k = Math.min(1, (performance.now() - t0) / ms); bar.style.width = (k * 100) + '%';
+      hs.forEach((im, i) => im.style.opacity = k * 4 > i ? 1 : .2);
+      if (k < 1) requestAnimationFrame(tick); else { closeWin(bid); done(); } };
+    requestAnimationFrame(tick);
+  } });
+  return true;
+}
 function mbRender() {
   const t = $('#mb-title'); if (!t) return;
   const T = TRACKS.find(x => x.id === MB.cur);
@@ -7444,6 +7475,7 @@ function launchApp(name, open) {
   const [ic, l1, l2] = APP_BOOT[name] || ['exe', name, 'starting…'];
   const ms = REDUCED ? 300 : 2000 + Math.random() * 1000;
   pcBusy && pcBusy(ms / 100 | 0);
+  if (name === 'MusicBox.exe' && typeof mbSplash === 'function' && mbSplash(bid, ms, l1, l2, open)) return;   // the bunny boots in its own skin
   openWin(bid, { title: name, icon: ic, w: 340, h: 170, render: b => {
     b.innerHTML = `<div class="boot b-${ic}"><div class="boot-ic">${icon(ic)}</div><div><b>${esc(l1)}</b><p class="boot-st">${esc(l2)}</p><div class="ldbar"><i></i></div></div></div>`;
     const bar = $('.ldbar i', b), t0 = performance.now();

@@ -1308,6 +1308,16 @@ html{background:#120818}
 .mbz-list select{appearance:none;-webkit-appearance:none;position:absolute;inset:0;width:100%;height:100%;padding:0 40px 0 12px;border:0;background:transparent;font:21px var(--mono);color:#3a2f78;cursor:pointer}
 .mbz-list img{position:absolute;right:10px;top:17px;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.mbz-screen .mbx-mq span,.mbz.playing .mbz-hearts img{animation:none}}
+/* MusicBox boot splash: a small bunny that loads, then the real player opens */
+.boot-bunny .mbz-boot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:#f4ecff;font-size:24px}
+.boot-bunny .mbz-boot b{font:700 46px/1 var(--display);color:#8ff4ff;text-shadow:0 0 10px #4fd8ff}
+.boot-bunny .mbz-boot p{margin:0}.boot-bunny .mbz-boot .st{color:#ffb3e6;font-size:22px}
+.boot-bunny .mbz-boot .bar{width:250px;height:14px;border:2px solid #8ff4ff;border-radius:8px;overflow:hidden;margin-top:6px}
+.boot-bunny .mbz-boot .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff5fa8,#b693ef,#4fd8ff)}
+.boot-bunny .mbz-boot .mbz-hearts{position:static}
+.boot-bunny .mbz-boot-btns{left:151px;top:524px;display:flex;align-items:center;gap:13px;pointer-events:none;opacity:.55}
+.boot-bunny .mbz-boot-btns img{filter:saturate(.4)}
+
 
 
 /* ---------- reckoning ---------- */
