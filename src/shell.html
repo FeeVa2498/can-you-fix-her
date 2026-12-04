@@ -1368,7 +1368,7 @@ body.reckon #app{animation:none}
 .nz-mast{font:400 64px/0.9 var(--fun);letter-spacing:-.01em;color:#fff;text-shadow:4px 4px 0 #2a1430;-webkit-text-stroke:2px #2a1430}.nz-mast i{color:#ffe14d;font-style:normal}
 .nz-issue{font:bold 11px var(--mono);letter-spacing:.14em;margin:4px 0 10px;color:#2a1430;background:#ffe14d;display:inline-block;padding:2px 8px;transform:rotate(-1deg)}
 .nz-pola{position:absolute;right:18px;top:16px;width:200px;margin:0;background:#fff;padding:8px 8px 4px;transform:rotate(4deg);box-shadow:4px 6px 0 rgba(42,20,48,.35)}
-.nz-pola canvas{width:100%;aspect-ratio:3/2;image-rendering:pixelated;display:block}.nz-pola figcaption{font:600 18px var(--hand);color:#2a1430;text-align:center}
+.nz-pola canvas{width:100%;aspect-ratio:3/2;image-rendering:pixelated;display:block}.nz-pola img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block}.nz-pola.dog{transform:rotate(-3deg)}.nz-pola.dog figcaption{font-size:15px;line-height:1.15;padding:2px 0}.nz-pola.dog figcaption b{color:#ff3d8f}.nz-pola figcaption{font:600 18px var(--hand);color:#2a1430;text-align:center}
 .nz-tape{position:absolute;left:50%;top:-10px;width:70px;height:20px;transform:translateX(-50%) rotate(-6deg);background:rgba(255,240,170,.85)}
 .nz-hl{max-width:calc(100% - 230px);position:relative}.nz-burst{display:inline-block;font:400 15px var(--fun);color:#2a1430;background:#ffe14d;padding:4px 10px;border-radius:40% 60% 50% 50%;transform:rotate(-4deg);box-shadow:2px 2px 0 #2a1430}
 .nz-hl h2{font:400 34px/1.05 var(--fun);margin:8px 0 6px;color:#2a1430}.nz-hl mark{background:linear-gradient(transparent 55%,#fff 55%,#fff 92%,transparent 92%);color:#2a1430;padding:0 2px}
@@ -1379,6 +1379,7 @@ body.reckon #app{animation:none}
 .nz-lines b{font:400 12px var(--fun);color:var(--c);filter:brightness(.8);margin-right:4px}
 .nz-stk{position:absolute;font:600 22px var(--hand);color:#2a1430;pointer-events:none}.nz-stk.s1{right:34px;top:170px;background:#7dffb0;padding:2px 12px;border-radius:50%;transform:rotate(-12deg);box-shadow:2px 2px 0 #2a1430;font:400 16px var(--fun)}
 .nz-stk.s2{right:30px;top:236px;color:#fff;transform:rotate(-4deg);font-size:18px}
+.nz-cover:has(.nz-pola.dog) .nz-stk.s1{top:258px;right:150px}.nz-cover:has(.nz-pola.dog) .nz-stk.s2{top:268px}   /* the dog's caption is two lines: stickers move down */
 .nz-ticker{position:sticky;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;background:#2a1430;color:#fff;height:28px;overflow:hidden}
 .nz-ticker>b{flex:0 0 auto;font:400 12px var(--fun);background:#ffe14d;color:#2a1430;padding:0 10px;height:100%;display:grid;place-items:center;z-index:1}
 .nz-tk{display:flex;white-space:nowrap;animation:nztk 38s linear infinite;font:10px var(--mono);letter-spacing:.04em;opacity:.85}.nz-tk span{padding-right:20px}

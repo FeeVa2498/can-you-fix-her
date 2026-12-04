@@ -99,6 +99,9 @@ const NEWS_TABS = [
   ['classifieds', 'Classifieds', '✂', '#b8a17a', 'small print, big feelings'],
 ];
 const NEWSIE = { tab: 'front' };
+const NEWS_ART = __NEWS_ART__;
+// the front-page photo is a cat every day, except one: a real dog (a photo from the team), caught mid-caption
+const NEWS_DOG_DAY = 3;
 const newsDay = () => clamp(S.day || 1, 1, newsFront().length);
 function openNews() {
   S.used = S.used || {}; S.used['Newsie.exe'] = true; S.newsRead = S.day; save();   // "read today" (Prim asks)
@@ -126,7 +129,8 @@ function newsRender1(b) {
   if (tab[0] === 'front') {
     const picks = ['travel', 'games', 'music', 'odds', 'health', 'tech'].map(k => [k, newsTab(k)[0]])   // each section's current cover story.filter(x => x[1]).slice(d % 2, d % 2 + 4);
     page = `<div class="nz-cover"><div class="nz-mast">Newsie<i>!</i></div><div class="nz-issue">ISSUE #${String(d).padStart(2, '0')} · DAY ${d} · FREE · 100% TRUE*</div>
-      <figure class="nz-pola"><canvas width="96" height="64" id="nw-cat"></canvas><figcaption>cat of the day ♡</figcaption><span class="nz-tape"></span></figure>
+      ${d === NEWS_DOG_DAY && NEWS_ART.dog_of_the_day ? `<figure class="nz-pola dog"><img src="${NEWS_ART.dog_of_the_day}" alt="a dog, lying on a tiled floor"><figcaption class="no-tr">Cat of the da... <b>WAIT that's a dog?!</b></figcaption><span class="nz-tape"></span></figure>`
+        : `<figure class="nz-pola"><canvas width="96" height="64" id="nw-cat"></canvas><figcaption>cat of the day ♡</figcaption><span class="nz-tape"></span></figure>`}
       <div class="nz-hl"><span class="nz-burst">BREAKING!!</span><h2><mark>${esc(hl)}</mark></h2><p>${esc(sub)}</p>${by}</div>
       <ul class="nz-lines">${picks.map(([k, s]) => { const T = NEWS_TABS.find(t => t[0] === k); return `<li><button data-t="${k}" style="--c:${T[3]}"><b>${T[2]} ${esc(T[1].toUpperCase())}</b> ${esc(s[0])} →</button></li>`; }).join('')}</ul>
       <span class="nz-stk s1">NEW!</span><span class="nz-stk s2">*probably</span></div>`;

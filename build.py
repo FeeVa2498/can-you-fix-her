@@ -47,6 +47,10 @@ for key, f in [('__PRIM_BODY__', 'jirai_body.png'), ('__PRIM_FACE__', 'jirai_fac
 mbx_dir = P('src', 'art', 'musicbox')
 mbx = {f[:-4]: 'data:image/png;base64,' + base64.b64encode(open(os.path.join(mbx_dir, f), 'rb').read()).decode() for f in sorted(os.listdir(mbx_dir)) if f.endswith('.png')} if os.path.isdir(mbx_dir) else {}
 js = js.replace('__MBX_ART__', json.dumps(mbx))
+# Newsie photos (src/art/news/*.jpg|png), e.g. the "cat" of the day that is a dog
+nw_dir = P('src', 'art', 'news')
+nws = {f.rsplit('.', 1)[0]: ('data:image/jpeg;base64,' if f.endswith('.jpg') else 'data:image/png;base64,') + base64.b64encode(open(os.path.join(nw_dir, f), 'rb').read()).decode() for f in sorted(os.listdir(nw_dir)) if f.endswith(('.jpg', '.png'))} if os.path.isdir(nw_dir) else {}
+js = js.replace('__NEWS_ART__', json.dumps(nws))
 
 shell = open(P('src', 'shell.html'), encoding='utf-8').read()
 page = shell.replace('/*GAME*/', js)
