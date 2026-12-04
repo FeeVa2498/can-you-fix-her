@@ -29,5 +29,6 @@ def crt(src, dst, s):   # s = scale (1 for 1080p, 2 for 4K)
     g = np.zeros((H, W), np.float32); g += np.clip(1 - np.hypot(nx + .55, ny + .7) / .9, 0, 1) ** 2 * 16
     o = np.asarray(bez).astype(np.float32) + g[..., None]
     Image.fromarray(np.clip(o, 0, 255).astype(np.uint8)).save(dst)
-crt('CanYouFixHer_keyart_v3_1920x1080.png', 'CanYouFixHer_keyart_v3_crt_1920x1080.png', 1)
-crt('CanYouFixHer_keyart_v3_3840x2160.png', 'CanYouFixHer_keyart_v3_crt_3840x2160.png', 2)
+N = sys.argv[1] if len(sys.argv) > 1 else 'CanYouFixHer_keyart_v3'
+crt(N + '_1920x1080.png', N + '_crt_1920x1080.png', 1)
+crt(N + '_3840x2160.png', N + '_crt_3840x2160.png', 2)

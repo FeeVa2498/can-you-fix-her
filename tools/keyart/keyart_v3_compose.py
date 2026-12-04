@@ -28,8 +28,10 @@ while y < h:
     bh = random.choice([3, 4, 6, 8, 10]); dx = random.choice([-7, -4, 0, 0, 0, 0, 4, 7])
     if random.random() > .06: torn.paste(wish.crop((0, y, w, y + bh)), (dx, y))
     y += bh
-bg.alpha_composite(torn); bg.alpha_composite(Image.open('deco3_given.png').convert('RGBA'))
+import os
+bg.alpha_composite(torn)
+if not os.environ.get('NO_GIVEN'): bg.alpha_composite(Image.open('deco3_given.png').convert('RGBA'))
 bg.alpha_composite(mark); bg.alpha_composite(icons)
 bg.paste(desk.crop((0, 1030, 1920, 1080)), (0, 1030))   # taskbar on top
-bg = bg.convert('RGB'); bg.save('CanYouFixHer_keyart_v3_1920x1080.png')
-bg.resize((3840, 2160), Image.NEAREST).save('CanYouFixHer_keyart_v3_3840x2160.png')
+bg = bg.convert('RGB'); bg.save(os.environ.get('OUT','CanYouFixHer_keyart_v3')+'_1920x1080.png')
+bg.resize((3840, 2160), Image.NEAREST).save(os.environ.get('OUT','CanYouFixHer_keyart_v3')+'_3840x2160.png')
