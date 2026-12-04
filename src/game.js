@@ -115,6 +115,7 @@ const SFX = {
   mail() { if (!AU.ctx) return; const t = AU.ctx.currentTime;[1318, 1046, 1568].forEach((f, i) => tone(f, t + i * .1, .4, .08, 'triangle')); },
   item() { if (!AU.ctx) return; const t = AU.ctx.currentTime;[784, 988, 1175, 1568].forEach((f, i) => tone(f, t + i * .07, .35, .09, 'square')); },
   buzz() { if (!AU.ctx) return; tone(130, 0, .22, .14, 'sawtooth'); },
+  error() { if (!AU.ctx) return; const t = AU.ctx.currentTime; tone(660, t, .11, .11, 'square'); tone(440, t + .12, .22, .11, 'square'); },   // the OS 'nope' (Easter eggs in the creator)
   glitch(len = .4) { if (!AU.ctx) return; noiseHit(0, len, 300, .3); tone(60 + Math.random() * 400, 0, len, .1, 'square'); },
   step(i = 0) { if (!AU.ctx) return; tone(523 * Math.pow(2, (i % 12) / 12), 0, .06, .045, 'triangle'); },
   link() { if (!AU.ctx) return; const t = AU.ctx.currentTime; tone(1046, t, .15, .09, 'triangle'); tone(1568, t + .06, .2, .08, 'triangle'); },
@@ -2034,6 +2035,26 @@ journal       ${S.journal.filter(j => !j.miss).length} entries
 /* =========================================================
    CHOOSE APPEARANCE (the overwrite)
    ========================================================= */
+/* Easter eggs in the avatar creator: some names can't be taken. Confirm refuses them (the window shakes,
+   an error sounds) and someone answers under the form, their Yappy avatar beside the line. Any letter case. */
+const TEAM_AV = {   // the team, in the creator's own pieces (Type N in the UI = index N-1)
+  feeva: { hair: 3, hc: 0, eye: 2, skin: 1, outfit: 2, oc: 0, acc: 0 },          // fixed by FeeVa
+  dev: { hair: 1, hc: 1, eye: 14, skin: 2, outfit: 8, oc: 15, acc: 1 },          // placeholder: messy hair, glasses, zip jacket
+  artistF: { hair: 6, hc: 7, eye: 8, skin: 0, outfit: 1, oc: 8, acc: 6 },        // placeholder: pink twin tails, cat ears
+  artistM: { hair: 0, hc: 3, eye: 17, skin: 3, outfit: 0, oc: 12, acc: 4 },      // placeholder: short hair, headphones, hoodie
+};
+const NAME_EGGS = {
+  prim: { av: ['prim'], text: "It's just a game to you after all, huh?" },
+  trix: { av: ['trix'], text: 'Not a very logical move on your part.' },
+  paige: { av: ['paige'], text: "Even I won't risk it" },
+  vel: { av: ['vel'], text: 'HEY get yuor own neam sodlier' },
+  feeva: { av: ['@feeva'], text: 'Thanks for giving my world a chance' },
+  dive: { av: ['@feeva', '@dev', '@artistF', '@artistM'], text: 'My team is full of talented human beings. I owe them so much' },
+  ori: { av: [], text: 'Hey?! Spoiler alert!!!' },
+  ray: { av: [], text: 'Hey?! Spoiler alert!!!' },
+};
+function nameEgg(name) { return NAME_EGGS[String(name || '').trim().toLowerCase()] || null; }
+function eggAvatar(k) { return k[0] === '@' ? avatarURL(TEAM_AV[k.slice(1)]) : portraitURL(k); }
 function setupScreen() {
   return new Promise(resolve => {
     const P = { name: '', hair: 0, hc: 0, eye: 11, skin: 1, outfit: 0, oc: 7, acc: 0 };
@@ -2053,6 +2074,7 @@ function setupScreen() {
        <div class="su-row"><span>Outfit color</span>${sw('oc', PALETTE)}</div>
        <div class="su-row"><span>Accessory</span>${pick('acc', ACCS.length, 'accessory')}</div>
       </div></div>
+      <div class="su-egg no-tr" id="su-egg" hidden aria-live="assertive"></div>
       <div class="su-foot"><span class="su-sync su-beta no-tr">${TL('Avatar Builder 0.9.4-beta · experimental build, may be unstable', 'Avatar Builder 0.9.4-beta · bản thử nghiệm, có thể không ổn định')}</span><div class="su-btns"><button class="btn primary" id="su-ok">Confirm</button></div></div></div></section>`;
     document.body.appendChild(el);
     const cv = $('#su-cv', el), paint = blink => drawAvatar(cv, P, blink);
@@ -2064,7 +2086,7 @@ function setupScreen() {
     };
     $$('[data-pick]', el).forEach(s => s.addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; auInit(); SFX.pop(); const k = s.dataset.pick, n = +s.dataset.n; P[k] = (P[k] + +b.dataset.d + n) % n; if (k === 'outfit') P.oc = OUTFITS[P.outfit][1]; upd(); }));
     $$('.set[data-k]', el).forEach(s => s.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; auInit(); SFX.pop(); P[s.dataset.k] = +b.dataset.v; upd(); }));
-    $('#su-name', el).addEventListener('input', e => { P.name = e.target.value.replace(/[<>]/g, '').trim(); upd(); });
+    $('#su-name', el).addEventListener('input', e => { P.name = e.target.value.replace(/[<>]/g, '').trim(); $('#su-egg', el).hidden = true; upd(); });
     $('#su-rand', el).onclick = () => { auInit(); SFX.pop(); const r = n => Math.random() * n | 0; P.hair = r(HAIRS.length); P.hc = r(PALETTE.length); P.eye = r(PALETTE.length); P.skin = r(SKIN.length); P.outfit = r(OUTFITS.length); P.oc = r(PALETTE.length); P.acc = r(ACCS.length); upd(); };
     const blinkIv = setInterval(() => { paint(true); setTimeout(() => paint(false), 140); }, 3200);
     // foreshadowing: once, silently, ~10 s in, the screen glitches (no text changes)
@@ -2076,6 +2098,14 @@ function setupScreen() {
     }, 10000)];
     $('#su-ok', el).onclick = () => {
       if (!P.name) { SFX.buzz(); $('#su-name', el).focus(); $('#su-name', el).classList.add('need'); return; }
+      const egg = nameEgg(P.name);
+      if (egg) {   // that name is taken
+        auInit(); SFX.error();
+        const w = $('.win', el); w.classList.remove('su-nope'); void w.offsetWidth; w.classList.add('su-nope');
+        const box = $('#su-egg', el);
+        box.innerHTML = `${egg.av.length ? `<div class="su-egg-avs">${egg.av.map(k => `<img class="av" src="${eggAvatar(k)}" alt="">`).join('')}</div>` : ''}<div class="su-egg-bub">${esc(egg.text)}</div>`;
+        box.hidden = false; $('#su-name', el).focus(); return;
+      }
       auInit(); SFX.click();
       const m = document.createElement('div'); m.className = 'su-modal';
       m.innerHTML = `<div class="card bevel" role="alertdialog" aria-label="Confirm appearance"><p>Is this how you want to look?<br>This can't be changed later.</p><div class="row"><button class="btn" id="su-no">No</button><button class="btn primary" id="su-yes">Yes</button></div></div>`;
