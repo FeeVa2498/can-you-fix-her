@@ -1666,6 +1666,12 @@ img.ic-art{display:block;object-fit:contain;image-rendering:auto;flex:none}
 /* stamina nearly gone: the icons tremble (the inner parts move, so the quake's own transform on .dicon still works) */
 #icons.srg-tremor .dicon > *{animation:srgtrem var(--tremt,.14s) linear infinite;animation-delay:var(--td,0s)}
 @keyframes srgtrem{0%{transform:translate(0,0) rotate(0)}20%{transform:translate(calc(var(--trem) * -1),calc(var(--trem) * .5)) rotate(calc(var(--tremr) * -1))}40%{transform:translate(var(--trem),calc(var(--trem) * -.4)) rotate(var(--tremr))}60%{transform:translate(calc(var(--trem) * -.6),calc(var(--trem) * -.7)) rotate(calc(var(--tremr) * .5))}80%{transform:translate(calc(var(--trem) * .7),calc(var(--trem) * .6)) rotate(calc(var(--tremr) * -.6))}100%{transform:translate(0,0) rotate(0)}}
+/* the answer countdown, under the board and in Yappy */
+.srg-qbar{position:relative;flex-basis:100%;height:16px;border:2px solid var(--line);border-radius:8px;background:rgba(255,255,255,.85);overflow:hidden;margin:2px 0 4px}
+.srg-qbar i{position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(90deg,var(--pink),#ffb3d1)}
+.srg-qbar.low i{background:linear-gradient(90deg,#ff2e5e,#ff7a9a);animation:srgblink .4s steps(2) infinite}
+.srg-qbar span{position:relative;display:block;text-align:center;font:700 11px/12px var(--mono);color:var(--ink)}
+.srg-sub .srg-qbar{width:min(100%,420px);flex-basis:auto;margin:4px auto 0}
 /* the ECG in the Fix-it top bar */
 .srg-ecg{display:inline-flex;align-items:center;gap:6px;margin-right:8px;font-family:var(--mono)}
 .srg-ecg canvas{width:160px;height:28px;border:2px solid var(--line);border-radius:5px;image-rendering:auto}
@@ -1690,6 +1696,7 @@ img.ic-art{display:block;object-fit:contain;image-rendering:auto;flex:none}
 .srg-sub .ss-ch .k{display:inline-block;margin-right:6px;padding:0 5px;border-radius:4px;background:var(--line);color:#fff;font-size:11px}
 @keyframes srgpop{from{transform:scale(.7);opacity:0}}
 .srg-on .boss-sub{bottom:auto;top:12px}
+.ow-view .srg-sub{bottom:58px}
 /* the feed: thrown around, hurt, glowing, shivering, fading */
 .win.srg-fly{transition:left .45s cubic-bezier(.3,1.4,.5,1),top .45s cubic-bezier(.3,1.4,.5,1),transform .45s}
 .win.srg-hurt{animation:srghurt .6s}
@@ -1732,7 +1739,7 @@ img.ic-art{display:block;object-fit:contain;image-rendering:auto;flex:none}
 @keyframes srgrebuild{from{transform:scale(.6);opacity:0;filter:brightness(3)}}
 .srg-hintbtn{background:linear-gradient(#fff2a8,#ffd23f)!important;font-weight:700}
 /* the lab panel */
-#srg-lab{position:fixed;right:10px;bottom:52px;z-index:9500;width:330px;background:var(--panel,#fff6fb);border:3px solid var(--line);border-radius:10px;box-shadow:4px 5px 0 var(--shadow,rgba(0,0,0,.25));font-size:13px;color:var(--ink)}
+#srg-lab{position:fixed;left:10px;bottom:52px;z-index:9500;width:330px;background:var(--panel,#fff6fb);border:3px solid var(--line);border-radius:10px;box-shadow:4px 5px 0 var(--shadow,rgba(0,0,0,.25));font-size:13px;color:var(--ink)}
 #srg-lab .sl-head{display:flex;justify-content:space-between;width:100%;border:0;background:var(--pink,#ff8cc6);color:#fff;font:700 14px var(--display),sans-serif;padding:6px 10px;border-radius:6px 6px 0 0;cursor:pointer}
 #srg-lab.min{width:auto}#srg-lab.min .sl-body{display:none}#srg-lab.min .sl-head{border-radius:6px}
 #srg-lab .sl-body{padding:8px 10px;display:flex;flex-direction:column;gap:7px}

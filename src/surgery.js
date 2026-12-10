@@ -63,11 +63,30 @@ function srgReact(kind, askKind, force) {
 
 /* ---------------- the line under the board: her face, her words, your answers ---------------- */
 const SUB = { el: null, tm: 0, typing: 0 };
+const SRG_ASK_SECS = 12;   // how long you have to answer her before she moves on
+// the countdown bar in Yappy's answer box (renderChoicesIn rebuilds it, so it's put back after every render)
+function srgYapBar() {
+  const a = S.active, n = a && a.ch === 'session' && getDlg(a.id) && getDlg(a.id).nodes[a.node];
+  liveViews('session').forEach(v => { const el = $('.chat-choices', v.root); if (!el) return; const has = $('.srg-qbar', el);
+    if (n && n.type === 'ANSWER' && srgOn()) { if (!has) el.insertAdjacentHTML('afterbegin', '<div class="srg-qbar"><i></i><span></span></div>'); } else if (has) has.remove(); });
+}
+function srgAskTick() {
+  const q = SRG.ask; if (!q) return;
+  const a = S.active, n = a && getDlg(a.id) && getDlg(a.id).nodes[a.node];
+  if (!a || a.ch !== 'session' || a.id + ':' + a.node !== q.key || !n || n.type !== 'ANSWER') { SRG.ask = null; srgYapBar(); return; }
+  const left = Math.max(0, q.dur - (performance.now() - q.t0)), f = left / q.dur;
+  $$('.srg-qbar').forEach(b => { b.querySelector('i').style.width = (f * 100) + '%'; b.querySelector('span').textContent = Math.ceil(left / 1000) + 's'; b.classList.toggle('low', f < .3); });
+  if (left <= 0) {   // too late: the answers go away in both places and she carries on
+    SRG.ask = null; srgYapBar();
+    const m = { who: 'sys', text: TL('*** no reply ***', '*** không trả lời ***'), t: clockStr() }; S.logs.session.push(m); appendMsg('session', m);
+    sesOverwrite();
+  }
+}
 function srgHost() { return $('#pj-vp') || $('#ow-view'); }
 function srgSubEl() {
   const host = srgHost(); if (!host) return null;
-  if (!SUB.el || !SUB.el.isConnected || SUB.el.parentNode !== host) {
-    if (SUB.el) SUB.el.remove();
+  if (SUB.el && SUB.el.parentNode !== host) { host.appendChild(SUB.el); return SUB.el; }   // map ↔ anomaly: the line and its answers come along
+  if (!SUB.el) {
     SUB.el = document.createElement('div'); SUB.el.className = 'srg-sub'; SUB.el.setAttribute('aria-live', 'polite');
     SUB.el.innerHTML = '<div class="ss-row"><span class="ss-av"></span><div class="ss-tx"><b class="ss-who"></b><span class="ss-t"></span></div></div><div class="ss-ch"></div>';
     host.appendChild(SUB.el);
@@ -90,17 +109,19 @@ function srgSub(who, text, emo) {
 }
 function srgSubHideLater(len = 20) {
   clearTimeout(SUB.tm);
-  SUB.tm = setTimeout(() => { if (SUB.el && !$('.ss-ch', SUB.el).children.length) { SUB.el.classList.add('out'); SUB.el.classList.remove('on'); } }, 2600 + len * 45);
+  SUB.tm = setTimeout(() => { if (SUB.el && !$('.ss-ch', SUB.el).children.length) { SUB.el.classList.add('out'); SUB.el.classList.remove('on'); } }, 4200 + len * 60);
 }
 // the same answers as in Yappy: picking one here or there answers both (they both call choose)
 function srgChoices() {
   if (!SURGERY) return;
-  const el = SUB.el && SUB.el.isConnected ? SUB.el : null;
+  const el = SUB.el && srgOn() ? srgSubEl() : null;
   const a = S.active, n = a && a.ch === 'session' && getDlg(a.id) && getDlg(a.id).nodes[a.node];
   if (!el) { if (n && n.type === 'ANSWER' && srgOn() && srgSubEl()) return srgChoices(); return; }
   const box = $('.ss-ch', el);
   if (!(n && n.type === 'ANSWER') || !srgOn()) { if (box.children.length) { box.innerHTML = ''; srgSubHideLater(); } return; }
-  box.innerHTML = n.choices.map((c, i) => reqList(c.requirements).some(r => !r.ok) ? '' : `<button class="btn" data-i="${i}"><span class="k">${i + 1}</span>${esc(c.text)}</button>`).join('');
+  const key = a.id + ':' + a.node;
+  if (!SRG.ask || SRG.ask.key !== key) SRG.ask = { key, t0: performance.now(), dur: SRG_ASK_SECS * 1000 };
+  box.innerHTML = n.choices.map((c, i) => reqList(c.requirements).some(r => !r.ok) ? '' : `<button class="btn" data-i="${i}"><span class="k">${i + 1}</span>${esc(c.text)}</button>`).join('') + '<div class="srg-qbar"><i></i><span></span></div>';
   $$('button', box).forEach(b => b.onclick = e => { e.stopPropagation(); choose(+b.dataset.i); });
   clearTimeout(SUB.tm); el.classList.remove('out'); el.classList.add('on');
 }
@@ -147,6 +168,7 @@ function srgLoop(t) {
   srgVitals(lvl >= 3 && staminaPct() <= 20 ? Math.min(3, 1 + Math.floor((20 - staminaPct()) / 7)) : 0);
   const fw = WINS.feed && WINS.feed.el; if (fw) { fw.classList.toggle('srg-shiver', srgMotion() && staminaPct() <= 25); fw.classList.toggle('srg-fade', staminaPct() <= 12); }
   srgTremor();
+  srgAskTick();
   srgLowLines();
 }
 // stamina nearly gone: the desktop icons tremble like an earthquake, harder the lower she gets (≤30 %)
@@ -194,6 +216,16 @@ function srgQuake(sev) {
 }
 
 /* ---------------- the live feed: thrown around when it hurts, back home when it's lighter ---------------- */
+// Fix-it and Yappy side by side, touching, both fully on screen (Fix-it shrinks to make room)
+function srgLayout() {
+  const fx = WINS.fixit, yp = WINS.yap; if (!fx || !yp) return;
+  const dk = $('#desktop'), W = dk.clientWidth, H = dk.clientHeight, cw = Math.min(340, Math.max(280, W * .2)), h = Math.min(H - 16, 720);
+  const x = Math.max(8, Math.min(318, W - cw - 14 - 520)), ww = Math.max(420, W - x - cw - 14);
+  Object.assign(fx.el.style, { left: x + 'px', top: '8px', width: ww + 'px', height: h + 'px' });
+  Object.assign(yp.el.style, { left: (x + ww + 4) + 'px', top: '8px', width: cw + 'px', height: h + 'px' });
+  yp.el.hidden = false; if (!DOCK.fixit) dockWins('fixit', 'yap');
+  yp.el.style.zIndex = ++zTop; fx.el.style.zIndex = ++zTop;
+}
 function srgFeedHome() {
   const w = WINS.feed; if (!w) return;
   const fix = WINS.fixit && WINS.fixit.el, dk = $('#desktop');
@@ -333,7 +365,11 @@ if (SURGERY) {
     return _choose(i);
   };
   const _rac = renderAllChoices;
-  renderAllChoices = function () { _rac(); srgChoices(); };
+  renderAllChoices = function () { _rac(); srgChoices(); srgYapBar(); };
+  const _ors = owRenderShell;   // back on the map: her line (and its answers) moves to the map view
+  owRenderShell = function (b) { _ors(b); if (srgOn() && SUB.el && (SUB.el.classList.contains('on') || $('.ss-ch', SUB.el).children.length)) srgSubEl(); };
+  const _rp = renderProjector;
+  renderProjector = function (b, p, i, n) { _rp(b, p, i, n); if (srgOn() && SUB.el && (SUB.el.classList.contains('on') || $('.ss-ch', SUB.el).children.length)) srgSubEl(); };
   const _doAction = doAction;
   doAction = function (a) {
     if (a && a.action === 'SRG_CALM') { SRG.spike = Math.max(0, SRG.spike - 25); const w = WINS.feed && WINS.feed.el; if (w) { w.classList.remove('srg-glow'); void w.offsetWidth; w.classList.add('srg-glow'); } return; }
@@ -364,7 +400,7 @@ if (SURGERY) {
     return c;
   };
   const _openWorld = openWorld;
-  openWorld = function (g) { _openWorld(g); if (srgOn()) { srgFeedHome(); document.body.classList.add('srg-on'); } };
+  openWorld = function (g) { _openWorld(g); if (srgOn()) { srgLayout(); srgFeedHome(); document.body.classList.add('srg-on'); } };
   const _closeSession = closeSession;
   closeSession = async function (quick) { await _closeSession(quick); document.body.classList.remove('srg-on'); srgVitals(0); if (SUB.el) SUB.el.remove(); srgLab(); };
   endSessionDay = async function () { await closeSession(); };   // the prototype never goes to the night
