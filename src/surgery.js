@@ -146,7 +146,20 @@ function srgLoop(t) {
   }
   srgVitals(lvl >= 3 && staminaPct() <= 20 ? Math.min(3, 1 + Math.floor((20 - staminaPct()) / 7)) : 0);
   const fw = WINS.feed && WINS.feed.el; if (fw) { fw.classList.toggle('srg-shiver', srgMotion() && staminaPct() <= 25); fw.classList.toggle('srg-fade', staminaPct() <= 12); }
+  srgTremor();
   srgLowLines();
+}
+// stamina nearly gone: the desktop icons tremble like an earthquake, harder the lower she gets (≤30 %)
+function srgTremor() {
+  const ic = $('#icons'); if (!ic) return;
+  const p = staminaPct(), k = srgMotion() && !SRG.flat && p <= 30 ? (30 - p) / 30 : 0;
+  ic.classList.toggle('srg-tremor', k > 0);
+  if (k > 0) {
+    ic.style.setProperty('--trem', (1.5 + k * 6).toFixed(1) + 'px'); ic.style.setProperty('--tremr', (1 + k * 7).toFixed(1) + 'deg'); ic.style.setProperty('--tremt', (.16 - k * .08).toFixed(3) + 's');
+    $$('.dicon', ic).forEach(d => { if (!d.__td) { d.__td = 1; d.style.setProperty('--td', (-Math.random()).toFixed(2) + 's'); } });
+    // now and then a deeper rumble under it
+    if (AU.ctx && performance.now() - (SRG.rumT || 0) > 5200 - k * 2600) { SRG.rumT = performance.now(); noiseHit(0, .9, 140, .25 + k * .4, null, true); tone(40, 0, .8, .1 + k * .15, 'sine'); }
+  }
 }
 function srgBeat(stress) {
   const v = $('#srg-vig'); if (v) { v.classList.remove('beat'); void v.offsetWidth; v.classList.add('beat'); }

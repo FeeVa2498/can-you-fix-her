@@ -1663,6 +1663,9 @@ img.ic-art{display:block;object-fit:contain;image-rendering:auto;flex:none}
 @keyframes srgj1{20%{transform:translate(-6px,2px)}45%{transform:translate(5px,-2px)}70%{transform:translate(-3px,1px)}100%{transform:none}}
 .win.srg-wob{animation:srgwob .6s cubic-bezier(.3,.7,.4,1)}
 @keyframes srgwob{15%{transform:rotate(-1.4deg) translateY(4px)}35%{transform:rotate(1.1deg)}60%{transform:rotate(-.5deg)}100%{transform:none}}
+/* stamina nearly gone: the icons tremble (the inner parts move, so the quake's own transform on .dicon still works) */
+#icons.srg-tremor .dicon > *{animation:srgtrem var(--tremt,.14s) linear infinite;animation-delay:var(--td,0s)}
+@keyframes srgtrem{0%{transform:translate(0,0) rotate(0)}20%{transform:translate(calc(var(--trem) * -1),calc(var(--trem) * .5)) rotate(calc(var(--tremr) * -1))}40%{transform:translate(var(--trem),calc(var(--trem) * -.4)) rotate(var(--tremr))}60%{transform:translate(calc(var(--trem) * -.6),calc(var(--trem) * -.7)) rotate(calc(var(--tremr) * .5))}80%{transform:translate(calc(var(--trem) * .7),calc(var(--trem) * .6)) rotate(calc(var(--tremr) * -.6))}100%{transform:translate(0,0) rotate(0)}}
 /* the ECG in the Fix-it top bar */
 .srg-ecg{display:inline-flex;align-items:center;gap:6px;margin-right:8px;font-family:var(--mono)}
 .srg-ecg canvas{width:160px;height:28px;border:2px solid var(--line);border-radius:5px;image-rendering:auto}
