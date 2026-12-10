@@ -1648,6 +1648,96 @@ body.reckon #app{animation:none}
 @keyframes fdAppear{from{opacity:0;transform:scale(.6)}}
 .fd-note.pink{background:#fff0f7;border-color:#ff5fa8}.fd-note.pink .titlebar{background:linear-gradient(180deg,#ffd6ea,#ff9ccc)}
 img.ic-art{display:block;object-fit:contain;image-rendering:auto;flex:none}
+
+/* ================= surgery prototype (surgery.html, src/surgery.js) ================= */
+#srg-dim{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(30,10,45,.25),rgba(20,6,30,.62));opacity:0;transition:opacity .6s}
+.srg-on #srg-dim{opacity:1}
+.srg-on #icons{filter:saturate(.55) brightness(.8)}
+#srg-vig{position:fixed;inset:0;z-index:9000;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 52%,rgba(255,20,70,calc(.15 + var(--srg-st,0) * .55)) 100%)}
+.srg-on #srg-vig{opacity:calc(var(--srg-st,0) * .9)}
+#srg-vig.beat{animation:srgbeat .32s ease-out}
+#srg-vig.hit{animation:srghit .7s ease-out}
+@keyframes srgbeat{0%{filter:brightness(1.6)}100%{filter:none}}
+@keyframes srghit{0%{opacity:1;background:radial-gradient(ellipse at center,rgba(255,20,70,.18) 30%,rgba(255,20,70,.75) 100%)}100%{}}
+.srg-jolt1 #desktop{animation:srgj1 .35s linear}
+@keyframes srgj1{20%{transform:translate(-6px,2px)}45%{transform:translate(5px,-2px)}70%{transform:translate(-3px,1px)}100%{transform:none}}
+.win.srg-wob{animation:srgwob .6s cubic-bezier(.3,.7,.4,1)}
+@keyframes srgwob{15%{transform:rotate(-1.4deg) translateY(4px)}35%{transform:rotate(1.1deg)}60%{transform:rotate(-.5deg)}100%{transform:none}}
+/* the ECG in the Fix-it top bar */
+.srg-ecg{display:inline-flex;align-items:center;gap:6px;margin-right:8px;font-family:var(--mono)}
+.srg-ecg canvas{width:160px;height:28px;border:2px solid var(--line);border-radius:5px;image-rendering:auto}
+.srg-ecg b{font-size:20px;min-width:2.2em;text-align:right;text-shadow:0 0 6px currentColor}
+.srg-ecg small{font-size:11px;opacity:.7}
+.ow-stam{position:relative}
+.srg-minus{position:absolute;top:-4px;font:700 14px var(--mono);font-style:normal;color:#ff4d6d;pointer-events:none;animation:srgminus .8s ease-out forwards;text-shadow:0 1px 0 #fff}
+@keyframes srgminus{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-26px);opacity:0}}
+/* her line under the board, with her face and your answers */
+.srg-sub{position:absolute;left:50%;bottom:16px;transform:translate(-50%,10px);width:min(92%,640px);z-index:8;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.srg-sub.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.srg-sub .ss-row{display:flex;gap:10px;align-items:center;background:rgba(14,6,26,.82);border:2px solid var(--pink);border-radius:10px;padding:8px 12px;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.srg-sub.me .ss-row{border-color:var(--lav,#b693ef);background:rgba(30,14,50,.82)}
+.srg-sub .ss-av .av{width:52px;height:52px;border-radius:8px;image-rendering:pixelated;border:2px solid #fff;flex:none;display:block}
+.srg-sub .ss-tx{display:flex;flex-direction:column;gap:2px;color:#fff;min-width:0}
+.srg-sub .ss-who{font:700 13px var(--mono);color:var(--pink)}
+.srg-sub.me .ss-who{color:#cdb6ff}
+.srg-sub .ss-t{font:clamp(15px,1.5vw,19px)/1.35 var(--display),sans-serif;text-shadow:0 1px 2px #000;min-height:1.35em}
+.srg-sub .ss-ch{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px}
+.srg-sub .ss-ch:empty{display:none}
+.srg-sub .ss-ch .btn{font-size:14px;padding:5px 12px;animation:srgpop .25s cubic-bezier(.3,1.6,.6,1)}
+.srg-sub .ss-ch .k{display:inline-block;margin-right:6px;padding:0 5px;border-radius:4px;background:var(--line);color:#fff;font-size:11px}
+@keyframes srgpop{from{transform:scale(.7);opacity:0}}
+.srg-on .boss-sub{bottom:auto;top:12px}
+/* the feed: thrown around, hurt, glowing, shivering, fading */
+.win.srg-fly{transition:left .45s cubic-bezier(.3,1.4,.5,1),top .45s cubic-bezier(.3,1.4,.5,1),transform .45s}
+.win.srg-hurt{animation:srghurt .6s}
+@keyframes srghurt{0%,100%{box-shadow:none}20%{box-shadow:0 0 0 4px #ff2e5e,0 0 30px #ff2e5e}}
+.win.srg-glow{animation:srgglow 1.1s ease-out}
+@keyframes srgglow{0%{box-shadow:0 0 0 4px #7dffb8,0 0 40px #7dffb8}100%{box-shadow:none}}
+.win.srg-shiver .feed-screen{animation:shakeX .09s linear infinite}
+.win.srg-fade .feed-body{animation:srgfade 1.3s steps(2) infinite}
+@keyframes srgfade{50%{opacity:.55;filter:grayscale(1) blur(1px)}}
+.win.srg-e-pain .feed-body,.win.srg-e-angry .feed-body{filter:sepia(.6) saturate(3) hue-rotate(-35deg) brightness(.95)}
+.win.srg-e-wince .feed-body{filter:sepia(.35) saturate(2) hue-rotate(-30deg)}
+.win.srg-e-sad .feed-body{filter:saturate(.5) brightness(.92)}
+.win.srg-e-happy .feed-body,.win.srg-e-shy .feed-body{filter:brightness(1.1) saturate(1.2) drop-shadow(0 0 6px #fff)}
+.win.srg-e-surprised .feed-body{filter:contrast(1.25)}
+/* level 3 "vitals" popups */
+.srg-vital{position:absolute;z-index:30;width:210px;border:2px solid #ff2e5e;border-radius:6px;background:#1a0812;color:#ffd6e0;font-family:var(--mono);box-shadow:4px 5px 0 rgba(0,0,0,.4);pointer-events:none;animation:srgvital 3s ease-in-out infinite alternate}
+.srg-vital .sv-bar{background:#ff2e5e;color:#fff;font-size:12px;padding:2px 6px;animation:srgblink .5s steps(2) infinite}
+.srg-vital .sv-b{display:flex;gap:8px;align-items:center;padding:6px}
+.srg-vital .av{width:44px;height:44px;image-rendering:pixelated;filter:sepia(.6) saturate(3) hue-rotate(-35deg)}
+.srg-vital span{display:flex;flex-direction:column;font-size:12px}.srg-vital b{font-size:22px;color:#ff4d6d}.srg-vital i{font-style:normal;font-size:10px;opacity:.8}
+@keyframes srgvital{from{transform:translate(-14px,6px) rotate(-2deg)}to{transform:translate(14px,-8px) rotate(2deg)}}
+@keyframes srgblink{50%{opacity:.35}}
+/* winning */
+.srg-flash{position:absolute;inset:0;z-index:9;background:#fff;pointer-events:none;animation:srgflash .45s ease-out forwards}
+@keyframes srgflash{from{opacity:.9}to{opacity:0}}
+.pj-vp.srg-pop{animation:srgzoom .45s cubic-bezier(.3,1.5,.5,1)}
+@keyframes srgzoom{40%{transform:scale(1.035)}}
+.srg-key{position:fixed;z-index:9001;width:44px;height:44px;transform:translate(-50%,-50%) scale(1.6);transition:left .75s cubic-bezier(.5,0,.3,1),top .75s cubic-bezier(.5,-.6,.3,1),transform .75s,opacity .75s;pointer-events:none;filter:drop-shadow(0 0 8px #fff)}
+.srg-key svg{width:100%;height:100%}
+/* the hint: the board blows apart, five tiles come back */
+.srg-boom{position:absolute;inset:0;z-index:9;pointer-events:none;display:grid;place-items:center}
+.srg-boom i{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;background:var(--pink);border:2px solid #fff;border-radius:4px;animation:srgshard .9s cubic-bezier(.2,.7,.4,1) forwards}
+.srg-boom i:nth-child(3n){background:#b693ef}.srg-boom i:nth-child(4n){background:#ffd23f}
+.srg-boom b{font-size:120px;color:#fff;text-shadow:0 0 30px var(--pink);animation:srgstar .9s ease-out forwards}
+@keyframes srgshard{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(var(--s));opacity:0}}
+@keyframes srgstar{0%{transform:scale(.2);opacity:1}100%{transform:scale(2.6);opacity:0}}
+.pj-vp.srg-blowing > :not(.srg-boom){animation:srgblow .9s ease-in forwards}
+@keyframes srgblow{30%{filter:brightness(2.5)}100%{transform:scale(1.25);opacity:0;filter:brightness(3) blur(6px)}}
+.pj-vp.srg-rebuild{animation:srgrebuild .6s cubic-bezier(.3,1.4,.5,1)}
+@keyframes srgrebuild{from{transform:scale(.6);opacity:0;filter:brightness(3)}}
+.srg-hintbtn{background:linear-gradient(#fff2a8,#ffd23f)!important;font-weight:700}
+/* the lab panel */
+#srg-lab{position:fixed;right:10px;bottom:52px;z-index:9500;width:330px;background:var(--panel,#fff6fb);border:3px solid var(--line);border-radius:10px;box-shadow:4px 5px 0 var(--shadow,rgba(0,0,0,.25));font-size:13px;color:var(--ink)}
+#srg-lab .sl-head{display:flex;justify-content:space-between;width:100%;border:0;background:var(--pink,#ff8cc6);color:#fff;font:700 14px var(--display),sans-serif;padding:6px 10px;border-radius:6px 6px 0 0;cursor:pointer}
+#srg-lab.min{width:auto}#srg-lab.min .sl-body{display:none}#srg-lab.min .sl-head{border-radius:6px}
+#srg-lab .sl-body{padding:8px 10px;display:flex;flex-direction:column;gap:7px}
+#srg-lab .sl-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#srg-lab .sl-row b{min-width:92px}
+#srg-lab .btn{padding:3px 9px;font-size:13px}
+#srg-lab .sl-note{font-size:12px;opacity:.8;line-height:1.35}
+@media (prefers-reduced-motion:reduce){.srg-vital,.win.srg-shiver .feed-screen,.srg-boom i,.win.srg-wob{animation:none}}
 </style>
 <div id="app">
   <main id="desktop" aria-label="DIVE OS desktop">

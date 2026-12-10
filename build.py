@@ -10,7 +10,7 @@ P = lambda *a: os.path.join(ROOT, *a)
 CSV = ['session', 'morning', 'night_boss', 'night_index', 'night_lines', 'first_message', 'journal', 'act5_ending', 'news', 'ui']
 
 # game + the new panel engine + title/test chamber; main() runs last
-js = '\n'.join(open(P('src', f), encoding='utf-8').read() for f in ('i18n.js', 'game.js', 'panel_engine.js', 'world.js', 'ending.js', 'music.js', 'chamber.js', 'chamber_board.js', 'chamber_solution.js', 'chamber_3d.js', 'world_3d.js', 'extras.js', 'devkit.js', 'dlgedit.js', 'finale.js', 'apps2.js', 'editor.js', 'demo.js')) + '\nmain();\n'
+js = '\n'.join(open(P('src', f), encoding='utf-8').read() for f in ('i18n.js', 'game.js', 'panel_engine.js', 'world.js', 'ending.js', 'music.js', 'chamber.js', 'chamber_board.js', 'chamber_solution.js', 'chamber_3d.js', 'world_3d.js', 'extras.js', 'devkit.js', 'dlgedit.js', 'finale.js', 'apps2.js', 'editor.js', 'demo.js', 'surgery.js')) + '\nmain();\n'
 # Vietnamese UI font (Handjet, SIL OFL): the two pixel fonts have no Vietnamese letters
 vi_fonts = {}
 for sub in ('latin', 'latin-ext', 'vietnamese'):
@@ -67,18 +67,20 @@ out = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
        + page[:i] + '\n</head>\n<body>\n' + page[i:] + '</body>\n</html>\n')
 # index.html = the full game · demo.html = the public demo (days 1-3, layer 1 only, ends on a thank-you card)
 # chamber.html = the full game opening straight into the Test chamber (for testing levels and the Designer kit)
-for name, demo, chamber in (('index.html', 'false', 'false'), ('demo.html', 'true', 'false'), ('chamber.html', 'false', 'true')):
-    page_out = out.replace('const DEMO = __DEMO__;', f'const DEMO = {demo};', 1).replace('const CHAMBER_BUILD = __CHAMBER__;', f'const CHAMBER_BUILD = {chamber};', 1)
+# surgery.html = the surgery prototype (a louder session with Prim, src/surgery.js); not merged into the game yet
+for name, demo, chamber, surgery in (('index.html', 'false', 'false', 'false'), ('demo.html', 'true', 'false', 'false'), ('chamber.html', 'false', 'true', 'false'), ('surgery.html', 'false', 'false', 'true')):
+    page_out = out.replace('const DEMO = __DEMO__;', f'const DEMO = {demo};', 1).replace('const CHAMBER_BUILD = __CHAMBER__;', f'const CHAMBER_BUILD = {chamber};', 1).replace('const SURGERY = __SURGERY__;', f'const SURGERY = {surgery};', 1)
+    if surgery == 'true': page_out = page_out.replace('<title>Can You Fix Her</title>', '<title>Can You Fix Her · Surgery prototype</title>', 1)
     if demo == 'true': page_out = page_out.replace('<title>Can You Fix Her</title>', '<title>Can You Fix Her · Demo</title>', 1)
     if chamber == 'true': page_out = page_out.replace('<title>Can You Fix Her</title>', '<title>Can You Fix Her · Test chamber</title>', 1)
     open(P(name), 'w', encoding='utf-8').write(page_out)
 
 # syntax check when node is available
 try:
-    s = out[out.rindex('<script>') + 8:out.rindex('</script>')].replace('const DEMO = __DEMO__;', 'const DEMO = false;', 1).replace('const CHAMBER_BUILD = __CHAMBER__;', 'const CHAMBER_BUILD = false;', 1)
+    s = out[out.rindex('<script>') + 8:out.rindex('</script>')].replace('const DEMO = __DEMO__;', 'const DEMO = false;', 1).replace('const CHAMBER_BUILD = __CHAMBER__;', 'const CHAMBER_BUILD = false;', 1).replace('const SURGERY = __SURGERY__;', 'const SURGERY = false;', 1)
     tmp = P('.build_check.js'); open(tmp, 'w', encoding='utf-8').write(s)
     r = subprocess.run(['node', '--check', tmp], capture_output=True, text=True); os.remove(tmp)
     if r.returncode: print(r.stderr); sys.exit(1)
 except FileNotFoundError:
     pass
-print('built index.html + demo.html + chamber.html', len(out) // 1024, 'KB')
+print('built index.html + demo.html + chamber.html + surgery.html', len(out) // 1024, 'KB')

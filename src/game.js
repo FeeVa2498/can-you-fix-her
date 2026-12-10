@@ -3,7 +3,7 @@
 /* =========================================================
    CAN YOU FIX HER — DIVE OS v2.4 prototype (v4)
    ========================================================= */
-const SAVE_KEY = DEMO ? 'cyfh_demo_save' : 'cyfh_v9_save';   // v9: overworld + day stamina (older saves don't carry over)
+const SAVE_KEY = DEMO ? 'cyfh_demo_save' : SURGERY ? 'cyfh_surgery_save' : 'cyfh_v9_save';   // v9: overworld + day stamina (older saves don't carry over)
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -2302,6 +2302,7 @@ async function main() {
   if (/[?&]langcheck\b/.test(location.search)) window.UI_MISS = UI_MISS;
   if (!LANG) { await langPicker(); const src = DD.source; DD = compileData(DD_TEXTS); DD.source = src; }   // the lines were read before the choice
   buildTaskbar(); renderIcons(); renderTray();
+  if (SURGERY) { document.addEventListener('pointerdown', () => auInit(), { once: true }); await bootOS(); srgBoot(); return; }   // the surgery prototype: straight to its lab
   let saved = loadSave();
   let auto = false; try { auto = sessionStorage.getItem('cyfh_autostart') === '1'; sessionStorage.removeItem('cyfh_autostart'); } catch (e) { }   // Designer kit ▸ Big days
   // no title screen: it's a computer, not a game. A save just carries on; otherwise straight to setup.
