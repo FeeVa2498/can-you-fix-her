@@ -2377,7 +2377,7 @@ function renderView(key) {
 function appendMsg(ch, m) {
   return liveViews(ch).map(v => {
     const log = $('.chat-log', v.root); const ph = log.querySelector('.ph'); if (ph) ph.remove();
-    const w = document.createElement('div'); w.innerHTML = msgHTML(m); const el = w.firstChild; log.appendChild(el); log.scrollTop = log.scrollHeight; return el;
+    const w = document.createElement('div'); w.innerHTML = msgHTML(m); const el = w.firstChild; log.appendChild(el); bubPop(el); log.scrollTop = log.scrollHeight; return el;
   });
 }
 
@@ -2611,8 +2611,20 @@ function handleEnd(n) {
    WINDOW MANAGER
    ========================================================= */
 const WINS = {}; let zTop = 10, cascade = 0;
+/* how windows and chat bubbles appear (picked on the "Xem thử animation" board: A5 + B1/B3) */
+// A5 "jelly": a window squashes in and springs back (new windows and ones restored from the taskbar)
+function winPop(el) {
+  if (REDUCED || !el || !el.animate) return;
+  el.animate([{ transform: 'scale(.7)', opacity: 0 }, { transform: 'scale(1.1,.9)', opacity: 1, offset: .4 }, { transform: 'scale(.96,1.05)', offset: .7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 440, easing: 'ease-out' });
+}
+// B1 + B3: a chat bubble pops out of its tail corner while rising a little
+function bubPop(msgEl) {
+  const b = msgEl && msgEl.querySelector && msgEl.querySelector('.bub'); if (REDUCED || !b || !b.animate) return;
+  b.style.transformOrigin = msgEl.classList.contains('me') ? '100% 100%' : msgEl.classList.contains('sys') ? '50% 100%' : '0 100%';
+  b.animate([{ transform: 'translateY(12px) scale(.3)', opacity: 0 }, { transform: 'translateY(0) scale(1)', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,1.35,.4,1)' });
+}
 function openWin(id, o) {
-  if (WINS[id]) { WINS[id].el.hidden = false; focusWin(id); return WINS[id]; }
+  if (WINS[id]) { const was = WINS[id].el.hidden; WINS[id].el.hidden = false; focusWin(id); if (was) winPop(WINS[id].el); return WINS[id]; }
   const el = document.createElement('section'); el.className = 'win' + (o.skin ? ' skin' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', o.title);
   const dk = $('#desktop'), dw = dk.clientWidth, dh = dk.clientHeight;
   const w = Math.min(o.w || 520, dw - 16), h = Math.min(o.h || 420, dh - 16);
@@ -2621,7 +2633,7 @@ function openWin(id, o) {
   Object.assign(el.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
   el.innerHTML = `<div class="titlebar">${icon(o.icon)}<span class="tt">${esc(o.title)}</span>
     <button class="btn tbtn" data-a="min" aria-label="Minimize">_</button><button class="btn tbtn" data-a="close" aria-label="Close">×</button></div><div class="win-body"></div>`;
-  dk.appendChild(el);
+  dk.appendChild(el); winPop(el);
   const rec = { el, o, body: el.querySelector('.win-body'), upd: [] }; WINS[id] = rec;
   el.addEventListener('pointerdown', () => focusWin(id), true);
   const minimize = () => { el.hidden = true; if (DOCK[id] && WINS[DOCK[id]]) WINS[DOCK[id]].el.hidden = true; renderTasks(); };
@@ -2652,7 +2664,7 @@ const DOCK = {};
 function dockWins(a, b) { DOCK[a] = b; DOCK[b] = a; [a, b].forEach(k => WINS[k] && WINS[k].el.classList.add('docked')); }
 function undock(id) { const p = DOCK[id]; [id, p].forEach(k => { if (k) { delete DOCK[k]; if (WINS[k]) WINS[k].el.classList.remove('docked'); } }); }
 function closeWin(id) { const w = WINS[id]; if (!w) return; if (DOCK[id]) undock(id); w.upd.forEach(f => UPD.delete(f)); if (w.o.onClose) w.o.onClose(); w.el.remove(); delete WINS[id]; renderTasks(); }
-function focusWin(id) { const p = DOCK[id] && WINS[DOCK[id]] ? DOCK[id] : null; Object.entries(WINS).forEach(([k, w]) => w.el.classList.toggle('inactive', k !== id && k !== p)); if (p) { WINS[p].el.hidden = false; WINS[p].el.style.zIndex = ++zTop; } const w = WINS[id]; if (w) { w.el.hidden = false; w.el.style.zIndex = ++zTop; } renderTasks(); }
+function focusWin(id) { const p = DOCK[id] && WINS[DOCK[id]] ? DOCK[id] : null; Object.entries(WINS).forEach(([k, w]) => w.el.classList.toggle('inactive', k !== id && k !== p)); if (p) { const was = WINS[p].el.hidden; WINS[p].el.hidden = false; WINS[p].el.style.zIndex = ++zTop; if (was) winPop(WINS[p].el); } const w = WINS[id]; if (w) { const was = w.el.hidden; w.el.hidden = false; w.el.style.zIndex = ++zTop; if (was) winPop(w.el); } renderTasks(); }
 function addUpd(rec, f) { rec.upd.push(f); UPD.add(f); }
 function renderTasks() {
   const t = $('#tasks'); if (!t) return;
