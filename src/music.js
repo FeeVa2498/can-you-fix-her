@@ -141,7 +141,8 @@ function mbSave() { S.music = { vibe: MB.vibe, vol: MB.vol }; }
 function mbContext() {
   if (S.phase === 'night') return 'night';
   // a gameplay window on screen (her map, a memory, the test chamber): always the projector theme
-  if (S.session || (typeof WINS !== 'undefined' && (WINS.fixit || WINS.chamber))) return 'level';
+  // (in the demo the session starts with a webcam chat: the gameplay music waits until the dive has landed)
+  if ((S.session && !DEMO) || (typeof WINS !== 'undefined' && (WINS.fixit || WINS.chamber))) return 'level';
   if (S.active && S.active.ch === 'boss') return 'boss';
   return 'desktop';
 }
