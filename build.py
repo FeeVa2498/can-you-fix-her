@@ -59,10 +59,6 @@ js = js.replace('__ROOM_ART__', json.dumps(rms))
 ic_dir = P('src', 'art', 'icons')
 ics = {f[:-4]: 'data:image/png;base64,' + base64.b64encode(open(os.path.join(ic_dir, f), 'rb').read()).decode() for f in sorted(os.listdir(ic_dir)) if f.endswith('.png')} if os.path.isdir(ic_dir) else {}
 js = js.replace('__ICON_ART__', json.dumps(ics))
-# the artist's DIVE OS chrome (src/art/ui/*.png): wallpaper, window title bar and buttons, taskbar, start menu, toasts
-ui_dir = P('src', 'art', 'ui')
-uis = {f[:-4]: 'data:image/png;base64,' + base64.b64encode(open(os.path.join(ui_dir, f), 'rb').read()).decode() for f in sorted(os.listdir(ui_dir)) if f.endswith('.png') and not f.startswith('icon_')} if os.path.isdir(ui_dir) else {}
-js = js.replace('__UI_ART__', json.dumps(uis))
 
 shell = open(P('src', 'shell.html'), encoding='utf-8').read()
 page = shell.replace('/*GAME*/', js)

@@ -304,9 +304,6 @@ const ICONS = {
 };
 // artist icons (src/art/icons/*.png, embedded by build.py) win over the code-drawn ones; the old SVG stays in ICONS
 const ICON_ART = __ICON_ART__;
-// the artist's chrome: each image becomes a CSS variable (--ui-popup-title, --ui-button-x, …) that the stylesheet uses
-const UI_ART = __UI_ART__;
-(function () { const r = document.documentElement.style; for (const [k, v] of Object.entries(UI_ART)) r.setProperty('--ui-' + k.replace(/_/g, '-'), `url("${v}")`); if (UI_ART.bg_desktop) document.documentElement.classList.add('ui-art'); })();
 const icon = n => ICON_ART[n] ? `<img class="ic-art" src="${ICON_ART[n]}" alt="" aria-hidden="true" draggable="false">` : `<svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">${ICONS[n] || ICONS.doc}</svg>`;
 const LOCK_SVG = '<svg viewBox="0 0 12 14" aria-hidden="true"><rect x="1" y="6" width="10" height="8" fill="currentColor"/><rect x="3" y="1" width="6" height="7" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 
@@ -810,7 +807,7 @@ function renderTray() {
   const el = $('#trayStats'); if (el) el.innerHTML = '';
   // the clock is just the day and whether it's day or night (no hours on this desktop)
   const night = S.phase === 'night';
-  $('#clock').innerHTML = `Day ${S.day || 1}<span class="cl-ic" title="${night ? 'night' : 'day'}">${night ? '☾' : (ICON_ART.sun ? icon('sun') : '☀')}</span>`;
+  $('#clock').innerHTML = `Day ${S.day || 1}<span class="cl-ic" title="${night ? 'night' : 'day'}">${night ? '☾' : '☀'}</span>`;
   renderTrayApps();
 }
 /* apps that live in the tray (bottom right): MusicBox when you close its window, Pixie while she's out.
@@ -835,13 +832,12 @@ function trayMenu(k, btn) {
   setTimeout(() => document.addEventListener('pointerdown', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('pointerdown', off); } }), 0);
 }
 function buildTaskbar() {
-  $('#startbtn').innerHTML = `${icon(ICON_ART.gamepad ? 'gamepad' : 'soul')}<span>Start</span>`;
+  $('#startbtn').innerHTML = `${icon('soul')}<span>Start</span>`;
   const sm = $('#startmenu');
   buildStartMenu();
   $('#startbtn').onclick = () => { SFX.click(); toggleStart(sm.hidden); };
   document.addEventListener('pointerdown', e => { if (!sm.hidden && !e.target.closest('#startmenu,#startbtn')) toggleStart(false); });
-  const sndIc = () => AU.on ? (ICON_ART.tray_music ? icon('tray_music') : '♪') : '×'; $('#soundbtn').innerHTML = sndIc();
-  $('#soundbtn').onclick = () => { AU.on = !AU.on; $('#soundbtn').innerHTML = sndIc(); if (AU.master) AU.master.gain.value = AU.on ? .5 : 0; if (typeof bgmMute === 'function') bgmMute(); if (typeof FIN_MUSIC !== 'undefined' && FIN_MUSIC.el && FIN_MUSIC.active) FIN_MUSIC.el.volume = AU.on ? FIN_MUSIC.LEVEL : 0; };
+  $('#soundbtn').onclick = () => { AU.on = !AU.on; $('#soundbtn').textContent = AU.on ? '♪' : '×'; if (AU.master) AU.master.gain.value = AU.on ? .5 : 0; if (typeof bgmMute === 'function') bgmMute(); if (typeof FIN_MUSIC !== 'undefined' && FIN_MUSIC.el && FIN_MUSIC.active) FIN_MUSIC.el.volume = AU.on ? FIN_MUSIC.LEVEL : 0; };
 }
 // the desktop's apps: [id, name, icon, open]. Every one of them is in the Start menu once installed; Settings ▸ Desktop apps picks
 // which also sit on the desktop (all of them by default). The Recycle Bin is never in Start and is off on the desktop until ticked.
@@ -854,8 +850,8 @@ const DESK_APPS = [
 const deskInstalled = () => DESK_APPS.filter(d => !d[4] || (S.apps || []).includes(d[4]) || (S.flags && S.flags.chamber));
 function buildStartMenu() {
   const sm = $('#startmenu'); if (!sm) return;
-  const items = [...deskInstalled().map(d => [d[1], d[2], d[3]]), null, ['Settings', ICON_ART.settings ? 'settings' : 'drive', openSettings], ['New game…', ICON_ART.program ? 'program' : 'exe', confirmReset], ['Shut down', ICON_ART.power ? 'power' : 'lock', startShutDown]];
-  sm.innerHTML = `<div class="side">${UI_ART.dive_os_vertical ? '<img src="' + UI_ART.dive_os_vertical + '" alt="DIVE OS">' : 'DIVE OS <i>v2.4</i>'}</div><ul>${items.map((it, i) => it ? `<li><button role="menuitem" data-i="${i}">${icon(it[1])}<span>${esc(it[0])}</span></button></li>` : '<li><hr></li>').join('')}</ul>`;
+  const items = [...deskInstalled().map(d => [d[1], d[2], d[3]]), null, ['Settings', 'drive', openSettings], ['New game…', 'exe', confirmReset], ['Shut down', 'lock', startShutDown]];
+  sm.innerHTML = `<div class="side">DIVE OS <i>v2.4</i></div><ul>${items.map((it, i) => it ? `<li><button role="menuitem" data-i="${i}">${icon(it[1])}<span>${esc(it[0])}</span></button></li>` : '<li><hr></li>').join('')}</ul>`;
   $$('button', sm).forEach(b => b.onclick = () => { SFX.click(); toggleStart(false); items[b.dataset.i][2](); });
   if (isVI()) trTree(sm);
 }
