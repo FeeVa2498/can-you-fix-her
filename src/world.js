@@ -258,7 +258,6 @@ function bvNext() {
   BV.on = true;
   const el = BV.el = document.createElement('div'); el.className = 'boss-sub'; el.textContent = `“${t}”`; host.appendChild(el);
   requestAnimationFrame(() => el.classList.add('on'));
-  if (!S.flags.chamber && S.logs && S.logs.boss) S.logs.boss.push({ who: 'boss', text: trUI(t), t: clockStr() });   // logged in the current language
   BV.tm = setTimeout(() => { el.classList.remove('on'); BV.tm = setTimeout(() => { el.remove(); bvNext(); }, 450); }, 2200 + 50 * t.length);
 }
 

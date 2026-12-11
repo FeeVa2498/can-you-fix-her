@@ -1871,7 +1871,7 @@ img.ic-art{display:block;object-fit:contain;image-rendering:auto;flex:none}
 /* day 2's earthquake */
 .qk-big #desktop{animation:qkbig 3.2s linear}
 @keyframes qkbig{0%,100%{transform:none}5%{transform:translate(-6px,3px)}10%{transform:translate(8px,-4px) rotate(.3deg)}15%{transform:translate(-10px,5px) rotate(-.4deg)}20%{transform:translate(12px,-6px)}25%{transform:translate(-14px,4px) rotate(.6deg)}30%{transform:translate(15px,-7px) rotate(-.5deg)}35%{transform:translate(-16px,6px)}40%{transform:translate(16px,-5px) rotate(.7deg)}45%{transform:translate(-15px,7px)}50%{transform:translate(13px,-6px) rotate(-.6deg)}60%{transform:translate(-10px,4px)}70%{transform:translate(8px,-3px)}80%{transform:translate(-5px,2px)}90%{transform:translate(3px,-1px)}}
-.icons.qk-hide{visibility:hidden}
+.icons.qk-hide .dicon:not(.qk-placed){visibility:hidden}
 #qk-layer{position:fixed;inset:0;z-index:200;pointer-events:none}
 #qk-layer .qk-ic{position:fixed;margin:0;transform-origin:50% 60%;pointer-events:none}
 #qk-layer .qk-ic.carried{filter:drop-shadow(0 6px 4px rgba(0,0,0,.3))}
@@ -1882,13 +1882,44 @@ img.ic-art{display:block;object-fit:contain;image-rendering:auto;flex:none}
 @keyframes pxdizzy{to{transform:rotate(360deg)}}
 /* the demo's last card glitches every 5 s */
 #demoend.de-glitch .de-box{animation:deglitch .5s steps(6)}
+/* the one big glitch (10 s in): the whole screen tears and shifts colour, the faces break apart */
+#demoend.de-big{animation:debig 1.4s steps(14)}
+#demoend.de-big::after{content:'';position:absolute;inset:0;pointer-events:none;mix-blend-mode:difference;
+  background:repeating-linear-gradient(0deg,#0000 0 6px,#ff2d7a55 6px 9px,#0000 9px 22px,#2de1ff44 22px 24px);animation:debars 1.4s steps(10)}
+#demoend.de-big .de-f img{animation:deface 1.4s steps(12)}
+@keyframes debig{0%,100%{filter:none;transform:none}8%{filter:hue-rotate(140deg) saturate(3) contrast(1.6);transform:translate(-14px,3px) skewX(8deg)}
+  16%{filter:invert(1);transform:translate(10px,-6px)}24%{filter:none;clip-path:inset(18% 0 40% 0);transform:translate(-22px,0)}
+  32%{filter:hue-rotate(-90deg) contrast(2);clip-path:inset(55% 0 8% 0);transform:translate(18px,4px) skewX(-10deg)}
+  42%{filter:grayscale(1) contrast(3);clip-path:none;transform:scale(1.03)}50%{filter:invert(.8) hue-rotate(60deg);transform:translate(-6px,-2px)}
+  62%{filter:none;clip-path:inset(0 0 70% 0);transform:translate(30px,0)}74%{filter:saturate(4) hue-rotate(200deg);clip-path:inset(30% 0 30% 0);transform:translate(-12px,2px)}
+  86%{filter:contrast(2) brightness(.6);clip-path:none;transform:skewX(4deg)}}
+@keyframes debars{0%{transform:translateY(0)}50%{transform:translateY(-40%)}100%{transform:translateY(20%)}}
+@keyframes deface{0%,100%{filter:none;transform:none;clip-path:none}10%{filter:hue-rotate(180deg) saturate(4);transform:translateX(-8px) scaleY(1.2)}
+  20%{clip-path:inset(30% 0 40% 0);transform:translateX(10px)}30%{filter:invert(1) contrast(2);transform:skewX(20deg)}
+  40%{clip-path:inset(0 0 60% 0);transform:translate(6px,-4px) scaleX(1.3)}50%{filter:grayscale(1) brightness(.2) contrast(4);transform:none}
+  60%{clip-path:inset(45% 0 10% 0);transform:translateX(-12px) skewX(-25deg)}70%{filter:hue-rotate(-120deg) saturate(5);transform:scale(1.15,.85)}
+  85%{filter:brightness(2) contrast(3);clip-path:inset(20% 0 20% 0);transform:translateX(4px)}}
+/* the secret line: heavier, struck through more than once, always a little broken */
+.de-redact{font-weight:600;text-decoration:line-through 2px #e0294fcc;animation:deline .45s steps(2) infinite}
+@keyframes deline{0%,60%{text-shadow:none;transform:none}70%{text-shadow:2px 0 #2de1ff,-2px 0 #ff2d7a;transform:translateX(1px) skewX(-4deg)}85%{text-shadow:-3px 0 #2de1ff,3px 0 #ff2d7a;transform:translateX(-2px)}}
+.de-redact .de-x{position:relative;text-decoration:line-through 3px #e0294f;box-shadow:2px 0 #2de1ff,-2px 0 #ff2d7a}
+.de-redact .de-x::before,.de-redact .de-x::after{content:'';position:absolute;left:-6px;right:-10px;height:3px;background:#e0294f;pointer-events:none}
+.de-redact .de-x::before{top:34%;transform:rotate(-3deg)}.de-redact .de-x::after{top:66%;transform:rotate(2deg);background:#1b0f24}
+.de-redact .de-x2{opacity:.35;animation:dex2 .35s steps(3) infinite}
+@keyframes dex2{0%{transform:translate(58px,-2px);clip-path:inset(0 0 50% 0)}50%{transform:translate(64px,2px);clip-path:inset(50% 0 0 0)}100%{transform:translate(61px,0)}}
+.de-redact{cursor:help}
+/* hovering it: the screen twitches and the edges close in */
+#demoend::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#0000 35%,#05000acc 100%);opacity:0;transition:opacity .5s}
+#demoend.de-dark::before{opacity:1;background:radial-gradient(ellipse at center,#0000 15%,#000000f2 90%)}
+#demoend.de-dark .de-box{animation:detwitch .5s steps(2) infinite}
+@keyframes detwitch{0%,70%,100%{transform:none;filter:none}75%{transform:translate(-2px,1px);filter:hue-rotate(30deg)}85%{transform:translate(2px,-1px) skewX(1deg)}}
 @keyframes deglitch{0%{transform:none;filter:none}20%{transform:translate(-6px,2px) skewX(6deg);filter:hue-rotate(80deg) saturate(2)}40%{transform:translate(5px,-2px);clip-path:inset(10% 0 30% 0)}60%{transform:translate(-3px,1px) skewX(-4deg);filter:invert(.15)}80%{transform:translate(2px,0);clip-path:inset(40% 0 5% 0)}100%{transform:none;filter:none;clip-path:none}}
 .de-redact{position:relative}
 .de-x{display:inline-block;background:#2a1a3a;color:#ff8cc6;padding:0 4px;font-family:var(--mono);animation:dejit .18s steps(2) infinite}
 .de-x2{position:absolute;left:0;top:0;opacity:0;color:#e0294f;font-family:var(--mono)}
 #demoend.de-glitch .de-x2{opacity:.8;transform:translate(60px,-3px)}
 @keyframes dejit{50%{transform:translate(1px,-1px) skewX(-6deg)}}
-@media (prefers-reduced-motion:reduce){.qk-big #desktop,#demoend.de-glitch .de-box,.de-x,#pixie.dizzy canvas,.dcam-girl.idle img{animation:none}}
+@media (prefers-reduced-motion:reduce){.de-redact,#demoend.de-dark .de-box,.de-redact .de-x2,.qk-big #desktop,#demoend.de-glitch .de-box,.de-x,#pixie.dizzy canvas,.dcam-girl.idle img{animation:none}}
 </style>
 </head>
 <body>
@@ -2309,7 +2340,14 @@ function sfxShutdown() {
   tone(mtof(36), t0 + .75, 1.8, .05, 'sine', out);
 }
 // Shut down: the chime plays and the screen fades to black; resolves with the black overlay still up
+function dropTmpChat() {
+  if (!S.tmpChat && !(S.logs.session || []).length) return;
+  S.tmpChat = null; S.logs.session = [];
+  if (typeof yapCh !== 'undefined' && yapCh === 'session') { yapCh = 'boss'; if (VIEWS.yap) setViewCh('yap', 'boss'); }
+  renderBuddies(); renderIcons();
+}
 function powerDown() {
+  if (!S.session) dropTmpChat();
   sfxShutdown();
   const bo = document.createElement('div'); bo.id = 'blackout'; bo.className = 'fadein'; document.body.appendChild(bo);
   return wait(REDUCED ? 250 : 2100).then(() => bo);
@@ -2567,7 +2605,7 @@ function avHTML(who, cls = '', emo) {
 const nameOf = w => w === 'me' ? (S.player ? S.player.name : 'Newbie') : (WHO[w] ? WHO[w].name : w);
 function msgHTML(m) {
   if (m.who === 'sys') return `<div class="msg sys${m.del ? ' del' : ''}">${esc(m.text)}</div>`;
-  return `<div class="msg ${m.who === 'me' ? 'me' : m.who}${m.en ? ' morse-dec-msg' : ''}">${avHTML(m.who, '', m.emo)}<div class="bub"><div class="meta"><b>${esc(nameOf(m.who))}</b><span>${m.t}</span></div>${m.en ? `<div class="morse-en">${esc(m.en)}</div>` : ''}<div class="tx">${m.text === '…' ? WAVE_DOTS : esc(m.text)}</div></div></div>`;
+  return `<div class="msg ${m.who === 'me' ? 'me' : m.who}${m.en ? ' morse-dec-msg' : ''}">${avHTML(m.who, '', m.emo)}<div class="bub"><div class="meta"><b>${esc(nameOf(m.who))}</b></div>${m.en ? `<div class="morse-en">${esc(m.en)}</div>` : ''}<div class="tx">${m.text === '…' ? WAVE_DOTS : esc(m.text)}</div></div></div>`;
 }
 // someone is typing: three dots bouncing in a wave
 const WAVE_DOTS = '<span class="wdots" role="img" aria-label="typing"><i></i><i></i><i></i></span>';
@@ -2584,13 +2622,14 @@ function chStatus(ch) {
   const st = S.g[ch]; if (st && st.gone) return 'discharged · left the facility';
   return WHO[ch].sub;
 }
+const tmpG = () => S.session ? S.session.g : (S.tmpChat || null);   // the temp chat stays (read-only) until the computer shuts down
 function renderView(key) {
   const v = VIEWS[key]; if (!v || !v.root.isConnected) return;
   const ch = v.ch, head = $('.chat-head', v.root);
   if (ch === 'session') {
-    const g = S.session ? S.session.g : null;
-    head.innerHTML = g && DEMO ? `<span class="grp-av">${avHTML(g)}${avHTML('boss')}${avHTML('me')}</span><div class="who"><b>${TL('Group', 'Nhóm')} · ${esc(GIRLS[g].name)}, Boss, ${TL('you', 'bạn')}</b><span>session_${g}.tmp · ${TL('temporary · deletes when the session ends', 'tạm thời · tự xoá khi hết phiên')}</span></div>`
-      : g ? `${avHTML(g)}<div class="who"><b>${esc(GIRLS[g].name)}</b><span>session_${g}.tmp · temporary · deletes when the session ends</span></div>` : '<div class="who"><b>session.tmp</b><span>no active session</span></div>';
+    const g = tmpG();
+    head.innerHTML = g && DEMO ? `<span class="grp-av">${avHTML(g)}${avHTML('boss')}${avHTML('me')}</span><div class="who"><b>${TL('Group', 'Nhóm')} · ${esc(GIRLS[g].name)}, Boss, ${TL('you', 'bạn')}</b><span>session_${g}.tmp · ${TL('temporary · deleted at shutdown', 'tạm thời · xoá khi tắt máy')}</span></div>`
+      : g ? `${avHTML(g)}<div class="who"><b>${esc(GIRLS[g].name)}</b><span>session_${g}.tmp · temporary · deleted at shutdown</span></div>` : '<div class="who"><b>session.tmp</b><span>no active session</span></div>';
   } else head.innerHTML = `${avHTML(ch)}<div class="who"><b>${esc(WHO[ch].name)}</b><span>${esc(chStatus(ch))}</span></div>`;
   const log = $('.chat-log', v.root);
   log.innerHTML = S.logs[ch].length ? S.logs[ch].map(msgHTML).join('') : '<div class="msg sys ph">*** no messages yet ***</div>';
@@ -2923,7 +2962,7 @@ function renderIcons() {
     { id: 'mbox', label: 'MementoBox', ic: 'box', fn: openMBox },
     { id: 'profiles', label: 'Profiles', ic: 'id', fn: openProfiles, isNew: !!S.flags.profNew },
   ];
-  if (S.session) list.splice(3, 0, { id: 'ses', label: 'session_' + S.session.g + '.tmp', ic: 'tmp', fn: focusSessionChat, isNew: true });
+  if (tmpG()) list.splice(3, 0, { id: 'ses', label: 'session_' + tmpG() + '.tmp', ic: 'tmp', fn: focusSessionChat, isNew: !!S.session });
   if (SPECIAL[S.day] === 'showcase' && S.phase === 'day') list.push({ id: 'show', label: 'Showcase.exe', ic: 'gallery', fn: openShowcase, isNew: PLAYABLE.filter(k => onSite(k) && met(k)).some(k => !S.show[k]) });
   if (S.apps.includes('UnitConv.exe')) list.push({ id: 'conv', label: 'UnitConv.exe', ic: 'conv', fn: () => launchApp('UnitConv.exe', openConv) });
   if (S.apps.includes('Newsie.exe')) list.push({ id: 'news', label: 'Newsie.exe', ic: 'news', fn: () => launchApp('Newsie.exe', openNews) });
@@ -3028,7 +3067,7 @@ function renderBuddies() {
   const gstat = k => S.g[k].gone ? 'offline' : (S.phase === 'night' && canNightChat(k)) || (S.phase === 'day') ? 'online' : 'offline';
   const people = PLAYABLE.filter(k => met(k) && (S.g[k].sessions > 0 || S.logs[k].length) && !(k === 'prim' && S.flags.prim_erased));
   el.innerHTML = `<h4>Chats</h4>${row('boss', 'supervisor')}${S.logs.news && S.logs.news.length ? row('news', S.unread.news ? S.unread.news + ' new' : 'announcements') : ''}
-   ${S.session ? `<button class="buddy tmp${yapCh === 'session' ? ' sel' : ''}" data-ch="session">${avHTML(S.session.g)}<span>session_${S.session.g}.tmp<small>temporary</small></span></button>` : ''}
+   ${tmpG() ? `<button class="buddy tmp${yapCh === 'session' ? ' sel' : ''}" data-ch="session">${avHTML(tmpG())}<span>session_${tmpG()}.tmp<small>temporary</small></span></button>` : ''}
    ${people.map(k => row(k, gstat(k))).join('')}`;
   $$('.buddy[data-ch]', el).forEach(bt => bt.onclick = () => {
     SFX.click(); const ch = bt.dataset.ch; yapCh = ch; setViewCh('yap', ch); renderBuddies(); renderTasks(); renderIcons();
@@ -3565,7 +3604,7 @@ function renderMail() {
       return `<div class="att">${icon(ic)}<div><b>${esc(a.name)}</b><small>${isMem ? 'memento · ' + esc(MEMENTOS[a.name].desc) : isPack ? TL('wallpaper pack · unlocks Settings ▸ Wallpaper', 'gói hình nền · mở khoá Cài đặt ▸ Hình nền') : 'software · installs to your desktop'}</small></div>${a.got ? '<span class="chip ok">✓ downloaded</span>' : `<button class="btn primary" data-dl="${i}">Download</button>`}</div>`;
     }).join('');
     const card = m.card ? `<div class="postcard"><div class="stamp">${esc(m.card.stamp)}</div>${esc(m.card.text)}</div>` : '';
-    view = `<h3>${esc(m.subject)}</h3><div class="from">${avHTML(m.from)}<span>from <b>${esc(nameOf(m.from))}</b> · ${m.t}</span></div><div class="body">${esc(m.body)}</div>${card}${atts}`;
+    view = `<h3>${esc(m.subject)}</h3><div class="from">${avHTML(m.from)}<span>from <b>${esc(nameOf(m.from))}</b></span></div><div class="body">${esc(m.body)}</div>${card}${atts}`;
   }
   b.innerHTML = `<div class="mail"><div class="mail-list sunk">${list}</div><div class="mail-view sunk">${view}</div></div>`;
   $$('.mitem', b).forEach(x => x.onclick = () => { SFX.click(); mailSel = x.dataset.id; renderMail(); });
@@ -3660,7 +3699,7 @@ function checkpoint(at) {
   S.at = at;
   if (S.flags.chamber) return;   // the test chamber's sandbox never touches the real save
   const cp = JSON.parse(JSON.stringify({ ...S, active: null, queue: [], dyn: {}, session: null }));
-  cp.logs.session = [];
+  cp.logs.session = []; cp.tmpChat = null;
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(cp)); } catch (e) { }
   const f = $('#saveflag'); if (f) { f.classList.add('on'); clearTimeout(saveTimer); saveTimer = setTimeout(() => f.classList.remove('on'), 1400); }
 }
@@ -3674,11 +3713,20 @@ function lockScreen(sub, btn = 'Log in') {
       <button class="btn primary" id="lk-go">${esc(btn)} ▸</button></div></div>`;
     document.body.appendChild(el); SFX.chime();
     const b = $('#lk-go', el); b.focus();
-    b.onclick = () => { auInit(); if (AU.ctx && AU.ctx.state === 'suspended') AU.ctx.resume(); sfxStartup(); el.classList.add('out'); setTimeout(() => { el.remove(); autoMusicBox(); res(); }, REDUCED ? 0 : 350); };
+    b.onclick = () => { auInit(); if (AU.ctx && AU.ctx.state === 'suspended') AU.ctx.resume(); sfxStartup(); el.classList.add('out'); setTimeout(() => { el.remove(); loginTidy(); autoMusicBox(); res(); }, REDUCED ? 0 : 350); };
   });
 }
 // the music player is always open when the computer is (once it's installed)
-function autoMusicBox() { if (S.apps && S.apps.includes('MusicBox.exe') && !WINS.music && !(typeof FIN_MUSIC !== 'undefined' && FIN_MUSIC.active)) launchApp('MusicBox.exe', openMusicBox); }
+// logging in starts clean: windows from before are closed; apps running in the background (MusicBox) sit in the taskbar
+function loginTidy() {
+  Object.keys(WINS).forEach(id => { if (id !== 'music') closeWin(id); });
+  if (WINS.music && !WINS.music.tray) WINS.music.el.hidden = true;
+  renderTasks();
+}
+function autoMusicBox() {
+  if (!S.apps || !S.apps.includes('MusicBox.exe') || WINS.music || (typeof FIN_MUSIC !== 'undefined' && FIN_MUSIC.active)) return;
+  openMusicBox(); if (WINS.music) { WINS.music.el.hidden = true; renderTasks(); }   // it starts with the computer, minimised
+}
 function closeWorkWins() { Object.keys(WINS).forEach(id => { if (!['yap', 'mail', 'mbox', 'reset', 'music'].includes(id) && !id.startsWith('note:')) closeWin(id); }); }
 async function beginMorning() {
   S.phase = 'day'; S.mins = DAY_START; S.dayOver = false; S.todayLayers = 0; S.todayFixed = []; S.todayWorked = [];
@@ -3712,10 +3760,10 @@ const POSTCARDS = {
         { subject: 'postcard!!', body: 'srry my handwritting is bad lol', text: 'to: the range\nwish u were here\n(here = the range) 🫡', stamp: '★' }],
 };
 const QUAKE_NEWS = [
-  'SEISMIC NOTICE ⚠\nA minor tremor was recorded at {t}. No damage reported. Please continue working.',
-  'SEISMIC NOTICE ⚠\nA second, stronger tremor was recorded at {t}. Exits remain closed for your safety. Patients are being monitored.',
-  'SEISMIC NOTICE ⚠\nTremor #3 at {t}. Power fluctuations are expected. Save your work often.',
-  'SEISMIC NOTICE ⚠\nTremor #4 at {t}. Epicentre: unknown. Depth: 0 km.\nThe building is fine.',
+  'SEISMIC NOTICE ⚠\nA minor tremor was recorded today. No damage reported. Please continue working.',
+  'SEISMIC NOTICE ⚠\nA second, stronger tremor was recorded today. Exits remain closed for your safety. Patients are being monitored.',
+  'SEISMIC NOTICE ⚠\nTremor #3 recorded. Power fluctuations are expected. Save your work often.',
+  'SEISMIC NOTICE ⚠\nTremor #4 recorded. Epicentre: unknown. Depth: 0 km.\nThe building is fine.',
 ];
 const NEWS = {
   postcard: 'POSTCARD DAY 📮\nEveryone writes a postcard to somewhere they would go if they could leave. Cards will be delivered to your inbox.\nReminder: nobody leaves.',
@@ -4113,16 +4161,12 @@ async function closeSession(quick) {
   const ss = S.session; if (!ss) return;
   const g = ss.g;
   if (typeof owClose === 'function') owClose();
-  if (!quick) for (const [t, d] of [['*** session ended ***', false], ['session_' + g + '.tmp will be deleted in 3…', true], ['2…', true], ['1…', true]]) {
-    const m = { who: 'sys', text: t, t: clockStr(), del: d }; S.logs.session.push(m); appendMsg('session', m); SFX.tick(); await wait(600);
-  }
+  if (!quick) { const m = { who: 'sys', text: TL('*** session ended ***', '*** phiên đã kết thúc ***'), t: clockStr() }; S.logs.session.push(m); appendMsg('session', m); }
   dropSessionTalk();
-  S.session = null; S.logs.session = []; save();
+  S.session = null; S.tmpChat = g; save();   // the temp chat stays readable until the computer shuts down
   if (!S.active && S.queue.length) { const nx = S.queue.shift(); setTimeout(() => runDialogue(nx), 400); }
   ['fixit', 'feed', 'magnifier', 'feedcam'].forEach(closeWin);
-  if (yapCh === 'session') { yapCh = 'boss'; setViewCh('yap', 'boss'); } renderBuddies();
-  glitch('soft'); toast('Yappy Yappy', `<b>session_${g}.tmp</b> deleted.`);
-  refresh();
+  renderBuddies(); refresh();
 }
 // End session: she says bye, the chat is deleted, and the work day is over (one patient a day) → night
 async function endSessionDay() {
@@ -5267,7 +5311,6 @@ function bvNext() {
   BV.on = true;
   const el = BV.el = document.createElement('div'); el.className = 'boss-sub'; el.textContent = `“${t}”`; host.appendChild(el);
   requestAnimationFrame(() => el.classList.add('on'));
-  if (!S.flags.chamber && S.logs && S.logs.boss) S.logs.boss.push({ who: 'boss', text: trUI(t), t: clockStr() });   // logged in the current language
   BV.tm = setTimeout(() => { el.classList.remove('on'); BV.tm = setTimeout(() => { el.remove(); bvNext(); }, 450); }, 2200 + 50 * t.length);
 }
 
@@ -10535,13 +10578,39 @@ function demoEnd() {
   document.body.appendChild(el);
   $('#de-again', el).onclick = () => { SFX.click(); wipeSave(); location.reload(); };
   SFX.chime && SFX.chime();
-  // every 5 s the card glitches; the redacted line never settles
+  // the redacted line never settles
   const glyphs = '█▓▒░#@%&?!¿ΞΔ01', x = $('.de-x', el);
   const scr = setInterval(() => { if (!el.isConnected) return clearInterval(scr); x.textContent = [...x.dataset.t].map(c => c === ' ' ? ' ' : Math.random() < .35 ? glyphs[Math.random() * glyphs.length | 0] : c).join(''); }, 140);
-  const gl = setInterval(() => { if (!el.isConnected) return clearInterval(gl); el.classList.remove('de-glitch'); void el.offsetWidth; el.classList.add('de-glitch'); SFX.glitch && SFX.glitch(.25); }, 5000);
+  // once, 10 s in: the whole screen and the girls' faces glitch hard. It never happens again.
+  setTimeout(() => {
+    if (!el.isConnected || REDUCED) return;
+    el.classList.add('de-big'); SFX.glitch && SFX.glitch(.9); setTimeout(() => SFX.glitch && SFX.glitch(.35), 420);
+    if (typeof glitch === 'function') glitch('hard');
+    setTimeout(() => el.classList.remove('de-big'), 1400);
+  }, 10000);
+  // hovering the secret: the screen twitches, the edges close in, and something hums
+  const li = $('.de-redact', el);
+  li.addEventListener('pointerenter', () => { el.classList.add('de-dark'); demoHum(true); });
+  li.addEventListener('pointerleave', () => { el.classList.remove('de-dark'); demoHum(false); });
+  $('#de-again', el).addEventListener('click', () => demoHum(false), true);
   setTimeout(() => { const a = $('.de-steam', el); if (a) a.focus(); }, 50);
 }
 
+// a low electrical hum that stutters (mains buzz through a broken speaker)
+const HUM = { nodes: null, tm: 0 };
+function demoHum(on) {
+  const ctx = AU.ctx;
+  if (!on) { if (HUM.nodes) { const { g, os } = HUM.nodes, t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .05); os.forEach(o => o.stop(t + .3)); HUM.nodes = null; } clearInterval(HUM.tm); return; }
+  if (!ctx || !AU.on || HUM.nodes) return;
+  const t = ctx.currentTime, g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+  const os = [[55, 'sawtooth', .5], [110, 'square', .18], [57.5, 'sawtooth', .3]].map(([f, ty, v]) => { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = ty; o.frequency.value = f; og.gain.value = v; o.connect(og); og.connect(lp); o.start(t); return o; });
+  lp.connect(g); g.connect(AU.master); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09, t + .15);
+  HUM.nodes = { g, os };
+  clearInterval(HUM.tm); HUM.tm = setInterval(() => {   // the stutter: the hum drops out and jerks back
+    if (!HUM.nodes) return; const n = ctx.currentTime, v = Math.random() < .35 ? .01 : .06 + Math.random() * .07;
+    g.gain.setValueAtTime(v, n); lp.frequency.setValueAtTime(400 + Math.random() * 1400, n);
+  }, 70);
+}
 // the map: in the demo it stops one tile past the first gate, where the wall stands
 function demoCutMap(M) {
   if (!DEMO || M.g === 'ray' || M.demoWall) return M;
@@ -11171,23 +11240,60 @@ async function demoPixieRecover() {
 }
 function qkTween(ms, fn) { return new Promise(res => { const t0 = performance.now(); const f = now => { const k = Math.min(1, (now - t0) / ms); fn(ease(k)); if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); }
 async function qkFlyTo(x, y, ms) { const P = PIX, x0 = P.x, y0 = P.y; P.face = x < x0 ? -1 : 1; await qkTween(ms || Math.max(350, Math.hypot(x - x0, y - y0) * 1.6), k => { P.x = x0 + (x - x0) * k; P.y = y0 + (y - y0) * k - Math.sin(k * Math.PI) * 30; }); }
+// one icon at a time: she flies over, grabs it, lifts it slowly, carries it home and sets it down. Only then does that
+// icon count as back (it shows in its real place); the others stay where they fell until she gets to them.
+// a tiny fairy straining: a small voiced "nnngh" that trembles and rises, then a couple of sweat drops
+function sfxStrain() {
+  const ctx = AU.ctx; if (!ctx || !AU.on) return;
+  const t = ctx.currentTime + .02, dur = .75, out = ctx.createGain(); out.gain.value = 1; out.connect(AU.master);
+  const o = ctx.createOscillator(), trem = ctx.createOscillator(), tg = ctx.createGain(), g = ctx.createGain();
+  o.type = 'sawtooth'; const f0 = 300 + Math.random() * 40;
+  o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * 1.18, t + dur);
+  trem.frequency.value = 11; tg.gain.value = f0 * .035; trem.connect(tg); tg.connect(o.frequency);
+  const f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), m = ctx.createGain();
+  f1.type = 'bandpass'; f1.frequency.value = 420; f1.Q.value = 5; f2.type = 'bandpass'; f2.frequency.value = 2300; f2.Q.value = 8;   // a closed "ng/uh" vowel
+  o.connect(f1); o.connect(f2); f1.connect(m); f2.connect(m); m.gain.value = .5; m.connect(g);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.11, t + .08); g.gain.setValueAtTime(.11, t + dur - .15); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  g.connect(out); o.start(t); trem.start(t); o.stop(t + dur + .05); trem.stop(t + dur + .05);
+  [.55, .85].forEach((d, i) => {                                   // sweat drops: a falling "plip"
+    const p = ctx.createOscillator(), pg = ctx.createGain(), tt = t + d + Math.random() * .08;
+    p.type = 'sine'; p.frequency.setValueAtTime(2000 - i * 300, tt); p.frequency.exponentialRampToValueAtTime(700, tt + .07);
+    pg.gain.setValueAtTime(0, tt); pg.gain.linearRampToValueAtTime(.05, tt + .005); pg.gain.exponentialRampToValueAtTime(.0001, tt + .12);
+    p.connect(pg); pg.connect(out); p.start(tt); p.stop(tt + .15);
+  });
+}
 async function demoIconsHome(instant) {
   const icons = QK.items.filter(it => it.kind === 'icon');
+  QK.placed = QK.placed || new Set();
   for (const it of icons) {
     const real = $(`#icons .dicon[data-id="${it.id}"]`), r = real ? real.getBoundingClientRect() : { left: it.x, top: it.y };
     if (!instant && PIX.on && PIX.el && !REDUCED) {
-      const cx = parseFloat(it.el.style.left), cy = parseFloat(it.el.style.top);
-      await qkFlyTo(cx - 30, cy - 70, null);
-      pixieSay(pickRnd(['hup!', '*^^*', 'mm!']), 700); pixieDust(PIX.x + 48, PIX.y + 70, 6, 40);
-      it.el.classList.add('carried');
-      const sx = cx, sy = cy, rot0 = parseFloat((/rotate\((-?[\d.]+)deg\)/.exec(it.el.style.transform) || [0, 0])[1]);
-      const x0 = PIX.x, y0 = PIX.y, tx = r.left - 30, ty = r.top - 70; PIX.face = tx < x0 ? -1 : 1;
-      await qkTween(Math.max(500, Math.hypot(tx - x0, ty - y0) * 1.4), k => { PIX.x = x0 + (tx - x0) * k; PIX.y = y0 + (ty - y0) * k - Math.sin(k * Math.PI) * 24; it.el.style.left = (sx + (r.left - sx) * k) + 'px'; it.el.style.top = (sy + (r.top - sy) * k) + 'px'; it.el.style.transform = `rotate(${rot0 * (1 - k) + Math.sin(k * 9) * 6 * (1 - k)}deg)`; });
+      let cx = parseFloat(it.el.style.left), cy = parseFloat(it.el.style.top);
+      await qkFlyTo(cx - 30, cy - 96, null);                                    // over it
+      await qkTween(380, k => { PIX.y = cy - 96 + 26 * k; });                    // down to grab
+      pixieSay(pickRnd(['hup!', 'mm!', TL('got it', 'được rồi')]), 800); pixieDust(PIX.x + 48, PIX.y + 70, 6, 40); SFX.tick();
+      it.el.classList.add('carried'); await wait(260);
+      const rot0 = parseFloat((/rotate\((-?[\d.]+)deg\)/.exec(it.el.style.transform) || [0, 0])[1]);
+      await qkTween(650, k => {                                                  // lift, a little wobbly
+        PIX.y = cy - 70 - 36 * k; it.el.style.top = (cy - 36 * k) + 'px';
+        it.el.style.transform = `rotate(${rot0 * (1 - k * .6) + Math.sin(k * 14) * 4}deg)`; });
+      cy -= 36;
+      const x0 = PIX.x, y0 = PIX.y, tx = r.left - 30, ty = r.top - 106; PIX.face = tx < x0 ? -1 : 1;
+      const rot1 = rot0 * .4, dist = Math.hypot(tx - x0, ty - y0);
+      await qkTween(Math.max(1300, dist * 3.2), k => {                           // carry it home, slowly
+        const bob = Math.sin(k * Math.PI * 5) * 4;
+        PIX.x = x0 + (tx - x0) * k; PIX.y = y0 + (ty - y0) * k - Math.sin(k * Math.PI) * 20 + bob;
+        it.el.style.left = (cx + (r.left - cx) * k) + 'px'; it.el.style.top = (cy + (r.top - 36 - cy) * k + bob) + 'px';
+        it.el.style.transform = `rotate(${rot1 * (1 - k) + Math.sin(k * 11) * 5 * (1 - k)}deg)`; });
+      await qkTween(450, k => { PIX.y = ty + 36 * k; it.el.style.top = (r.top - 36 + 36 * k) + 'px'; });   // set it down
       it.el.style.transform = 'none'; it.el.classList.remove('carried'); SFX.tick(); pixieDust(r.left + 40, r.top + 30, 5, 30);
     }
-    it.el.remove(); if (real) real.classList.add('qk-back');
+    it.el.remove(); QK.placed.add(it.id);
+    if (real) real.classList.add('qk-placed', 'qk-back');
+    if (!instant && !REDUCED) await wait(380);                                  // a breath before the next one
   }
-  $('#icons').classList.remove('qk-hide'); const l = $('#qk-layer'); if (l) l.remove();
+  $('#icons').classList.remove('qk-hide'); QK.placed.clear(); $$('#icons .qk-placed').forEach(e => e.classList.remove('qk-placed'));
+  const l = $('#qk-layer'); if (l) l.remove();
   QK.items = QK.items.filter(it => it.kind !== 'icon');
 }
 // the windows are too heavy for her: she tugs at each one until you drag it up (she helps while you drag)
@@ -11199,7 +11305,7 @@ async function demoPixieWindows() {
     if (!PIX.on || !PIX.el) break;
     const at = () => ({ x: it.el.offsetLeft + D.left + Math.min(it.el.offsetWidth - 120, it.el.offsetWidth * .55), y: it.el.offsetTop + D.top - 78 });
     let p = at(); await qkFlyTo(p.x, p.y);
-    pixieSay(TL('so heavy…', 'nặng quá…'), 1500);
+    pixieSay(TL('so heavy…', 'nặng quá…'), 1500); sfxStrain();
     const t0 = performance.now(); let helped = false;
     await new Promise(res => {
       const f = now => {
@@ -11208,6 +11314,7 @@ async function demoPixieWindows() {
         if (dragging) helped = true;
         PIX.x = p.x + (helped ? 0 : Math.sin(t / 70) * 2); PIX.y = p.y + (helped ? -6 : -Math.abs(Math.sin(t / 110)) * 14);
         if (!helped) it.el.style.marginTop = (-Math.abs(Math.sin(t / 110)) * 3) + 'px';
+        if (!helped && (t / 1700 | 0) !== ((t - 17) / 1700 | 0)) sfxStrain();   // straining, sweating
         if (!helped && (t / 3200 | 0) !== ((t - 17) / 3200 | 0)) pixieSay(pickRnd([TL('help? >_<', 'giúp với? >_<'), '^^;;', TL('nngh…', 'hự…'), TL('drag it with me!', 'kéo cùng mình đi!')]), 1600);
         if (!low(it)) { it.el.style.marginTop = ''; return res(); }
         requestAnimationFrame(f);
@@ -11225,6 +11332,8 @@ async function demoPixieWindows() {
    HOOKS (only in the demo)
    --------------------------------------------------------- */
 if (DEMO) {
+  const _renderIcons = renderIcons;
+  renderIcons = function () { _renderIcons(); if (QK.placed && QK.placed.size) QK.placed.forEach(id => { const e = $(`#icons .dicon[data-id="${id}"]`); if (e) e.classList.add('qk-placed'); }); };
   openBrain = demoFixit;
   openProfiles = demoProfiles;
   const _openWorld = openWorld;
@@ -11266,7 +11375,7 @@ if (DEMO) {
     demoMorning2();
   };
   // MusicBox opens straight away after login (no boot popup), so day 2 starts with it already on screen
-  autoMusicBox = function () { if (S.apps && S.apps.includes('MusicBox.exe') && !WINS.music) { openMusicBox(); if (MB.vibe && !MB.playing && !(S.day === 2 && S.flags.demoQuake)) mbPlay((TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id); } };
+  autoMusicBox = function () { if (S.apps && S.apps.includes('MusicBox.exe') && !WINS.music) { openMusicBox(); if (WINS.music && S.day !== 2) { WINS.music.el.hidden = true; renderTasks(); } if (MB.vibe && !MB.playing && !(S.day === 2 && S.flags.demoQuake)) mbPlay((TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id); } };
   const _goNight = goNight;
   goNight = async function () { await _goNight(); if (S.phase === 'night') demoNightMail(); };
   newPatientsToday = function () { };   // the demo introduces Trix through the webcam

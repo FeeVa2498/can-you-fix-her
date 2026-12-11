@@ -51,13 +51,39 @@ function demoEnd() {
   document.body.appendChild(el);
   $('#de-again', el).onclick = () => { SFX.click(); wipeSave(); location.reload(); };
   SFX.chime && SFX.chime();
-  // every 5 s the card glitches; the redacted line never settles
+  // the redacted line never settles
   const glyphs = '█▓▒░#@%&?!¿ΞΔ01', x = $('.de-x', el);
   const scr = setInterval(() => { if (!el.isConnected) return clearInterval(scr); x.textContent = [...x.dataset.t].map(c => c === ' ' ? ' ' : Math.random() < .35 ? glyphs[Math.random() * glyphs.length | 0] : c).join(''); }, 140);
-  const gl = setInterval(() => { if (!el.isConnected) return clearInterval(gl); el.classList.remove('de-glitch'); void el.offsetWidth; el.classList.add('de-glitch'); SFX.glitch && SFX.glitch(.25); }, 5000);
+  // once, 10 s in: the whole screen and the girls' faces glitch hard. It never happens again.
+  setTimeout(() => {
+    if (!el.isConnected || REDUCED) return;
+    el.classList.add('de-big'); SFX.glitch && SFX.glitch(.9); setTimeout(() => SFX.glitch && SFX.glitch(.35), 420);
+    if (typeof glitch === 'function') glitch('hard');
+    setTimeout(() => el.classList.remove('de-big'), 1400);
+  }, 10000);
+  // hovering the secret: the screen twitches, the edges close in, and something hums
+  const li = $('.de-redact', el);
+  li.addEventListener('pointerenter', () => { el.classList.add('de-dark'); demoHum(true); });
+  li.addEventListener('pointerleave', () => { el.classList.remove('de-dark'); demoHum(false); });
+  $('#de-again', el).addEventListener('click', () => demoHum(false), true);
   setTimeout(() => { const a = $('.de-steam', el); if (a) a.focus(); }, 50);
 }
 
+// a low electrical hum that stutters (mains buzz through a broken speaker)
+const HUM = { nodes: null, tm: 0 };
+function demoHum(on) {
+  const ctx = AU.ctx;
+  if (!on) { if (HUM.nodes) { const { g, os } = HUM.nodes, t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .05); os.forEach(o => o.stop(t + .3)); HUM.nodes = null; } clearInterval(HUM.tm); return; }
+  if (!ctx || !AU.on || HUM.nodes) return;
+  const t = ctx.currentTime, g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+  const os = [[55, 'sawtooth', .5], [110, 'square', .18], [57.5, 'sawtooth', .3]].map(([f, ty, v]) => { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = ty; o.frequency.value = f; og.gain.value = v; o.connect(og); og.connect(lp); o.start(t); return o; });
+  lp.connect(g); g.connect(AU.master); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09, t + .15);
+  HUM.nodes = { g, os };
+  clearInterval(HUM.tm); HUM.tm = setInterval(() => {   // the stutter: the hum drops out and jerks back
+    if (!HUM.nodes) return; const n = ctx.currentTime, v = Math.random() < .35 ? .01 : .06 + Math.random() * .07;
+    g.gain.setValueAtTime(v, n); lp.frequency.setValueAtTime(400 + Math.random() * 1400, n);
+  }, 70);
+}
 // the map: in the demo it stops one tile past the first gate, where the wall stands
 function demoCutMap(M) {
   if (!DEMO || M.g === 'ray' || M.demoWall) return M;
@@ -687,23 +713,60 @@ async function demoPixieRecover() {
 }
 function qkTween(ms, fn) { return new Promise(res => { const t0 = performance.now(); const f = now => { const k = Math.min(1, (now - t0) / ms); fn(ease(k)); if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); }
 async function qkFlyTo(x, y, ms) { const P = PIX, x0 = P.x, y0 = P.y; P.face = x < x0 ? -1 : 1; await qkTween(ms || Math.max(350, Math.hypot(x - x0, y - y0) * 1.6), k => { P.x = x0 + (x - x0) * k; P.y = y0 + (y - y0) * k - Math.sin(k * Math.PI) * 30; }); }
+// one icon at a time: she flies over, grabs it, lifts it slowly, carries it home and sets it down. Only then does that
+// icon count as back (it shows in its real place); the others stay where they fell until she gets to them.
+// a tiny fairy straining: a small voiced "nnngh" that trembles and rises, then a couple of sweat drops
+function sfxStrain() {
+  const ctx = AU.ctx; if (!ctx || !AU.on) return;
+  const t = ctx.currentTime + .02, dur = .75, out = ctx.createGain(); out.gain.value = 1; out.connect(AU.master);
+  const o = ctx.createOscillator(), trem = ctx.createOscillator(), tg = ctx.createGain(), g = ctx.createGain();
+  o.type = 'sawtooth'; const f0 = 300 + Math.random() * 40;
+  o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * 1.18, t + dur);
+  trem.frequency.value = 11; tg.gain.value = f0 * .035; trem.connect(tg); tg.connect(o.frequency);
+  const f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), m = ctx.createGain();
+  f1.type = 'bandpass'; f1.frequency.value = 420; f1.Q.value = 5; f2.type = 'bandpass'; f2.frequency.value = 2300; f2.Q.value = 8;   // a closed "ng/uh" vowel
+  o.connect(f1); o.connect(f2); f1.connect(m); f2.connect(m); m.gain.value = .5; m.connect(g);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.11, t + .08); g.gain.setValueAtTime(.11, t + dur - .15); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  g.connect(out); o.start(t); trem.start(t); o.stop(t + dur + .05); trem.stop(t + dur + .05);
+  [.55, .85].forEach((d, i) => {                                   // sweat drops: a falling "plip"
+    const p = ctx.createOscillator(), pg = ctx.createGain(), tt = t + d + Math.random() * .08;
+    p.type = 'sine'; p.frequency.setValueAtTime(2000 - i * 300, tt); p.frequency.exponentialRampToValueAtTime(700, tt + .07);
+    pg.gain.setValueAtTime(0, tt); pg.gain.linearRampToValueAtTime(.05, tt + .005); pg.gain.exponentialRampToValueAtTime(.0001, tt + .12);
+    p.connect(pg); pg.connect(out); p.start(tt); p.stop(tt + .15);
+  });
+}
 async function demoIconsHome(instant) {
   const icons = QK.items.filter(it => it.kind === 'icon');
+  QK.placed = QK.placed || new Set();
   for (const it of icons) {
     const real = $(`#icons .dicon[data-id="${it.id}"]`), r = real ? real.getBoundingClientRect() : { left: it.x, top: it.y };
     if (!instant && PIX.on && PIX.el && !REDUCED) {
-      const cx = parseFloat(it.el.style.left), cy = parseFloat(it.el.style.top);
-      await qkFlyTo(cx - 30, cy - 70, null);
-      pixieSay(pickRnd(['hup!', '*^^*', 'mm!']), 700); pixieDust(PIX.x + 48, PIX.y + 70, 6, 40);
-      it.el.classList.add('carried');
-      const sx = cx, sy = cy, rot0 = parseFloat((/rotate\((-?[\d.]+)deg\)/.exec(it.el.style.transform) || [0, 0])[1]);
-      const x0 = PIX.x, y0 = PIX.y, tx = r.left - 30, ty = r.top - 70; PIX.face = tx < x0 ? -1 : 1;
-      await qkTween(Math.max(500, Math.hypot(tx - x0, ty - y0) * 1.4), k => { PIX.x = x0 + (tx - x0) * k; PIX.y = y0 + (ty - y0) * k - Math.sin(k * Math.PI) * 24; it.el.style.left = (sx + (r.left - sx) * k) + 'px'; it.el.style.top = (sy + (r.top - sy) * k) + 'px'; it.el.style.transform = `rotate(${rot0 * (1 - k) + Math.sin(k * 9) * 6 * (1 - k)}deg)`; });
+      let cx = parseFloat(it.el.style.left), cy = parseFloat(it.el.style.top);
+      await qkFlyTo(cx - 30, cy - 96, null);                                    // over it
+      await qkTween(380, k => { PIX.y = cy - 96 + 26 * k; });                    // down to grab
+      pixieSay(pickRnd(['hup!', 'mm!', TL('got it', 'được rồi')]), 800); pixieDust(PIX.x + 48, PIX.y + 70, 6, 40); SFX.tick();
+      it.el.classList.add('carried'); await wait(260);
+      const rot0 = parseFloat((/rotate\((-?[\d.]+)deg\)/.exec(it.el.style.transform) || [0, 0])[1]);
+      await qkTween(650, k => {                                                  // lift, a little wobbly
+        PIX.y = cy - 70 - 36 * k; it.el.style.top = (cy - 36 * k) + 'px';
+        it.el.style.transform = `rotate(${rot0 * (1 - k * .6) + Math.sin(k * 14) * 4}deg)`; });
+      cy -= 36;
+      const x0 = PIX.x, y0 = PIX.y, tx = r.left - 30, ty = r.top - 106; PIX.face = tx < x0 ? -1 : 1;
+      const rot1 = rot0 * .4, dist = Math.hypot(tx - x0, ty - y0);
+      await qkTween(Math.max(1300, dist * 3.2), k => {                           // carry it home, slowly
+        const bob = Math.sin(k * Math.PI * 5) * 4;
+        PIX.x = x0 + (tx - x0) * k; PIX.y = y0 + (ty - y0) * k - Math.sin(k * Math.PI) * 20 + bob;
+        it.el.style.left = (cx + (r.left - cx) * k) + 'px'; it.el.style.top = (cy + (r.top - 36 - cy) * k + bob) + 'px';
+        it.el.style.transform = `rotate(${rot1 * (1 - k) + Math.sin(k * 11) * 5 * (1 - k)}deg)`; });
+      await qkTween(450, k => { PIX.y = ty + 36 * k; it.el.style.top = (r.top - 36 + 36 * k) + 'px'; });   // set it down
       it.el.style.transform = 'none'; it.el.classList.remove('carried'); SFX.tick(); pixieDust(r.left + 40, r.top + 30, 5, 30);
     }
-    it.el.remove(); if (real) real.classList.add('qk-back');
+    it.el.remove(); QK.placed.add(it.id);
+    if (real) real.classList.add('qk-placed', 'qk-back');
+    if (!instant && !REDUCED) await wait(380);                                  // a breath before the next one
   }
-  $('#icons').classList.remove('qk-hide'); const l = $('#qk-layer'); if (l) l.remove();
+  $('#icons').classList.remove('qk-hide'); QK.placed.clear(); $$('#icons .qk-placed').forEach(e => e.classList.remove('qk-placed'));
+  const l = $('#qk-layer'); if (l) l.remove();
   QK.items = QK.items.filter(it => it.kind !== 'icon');
 }
 // the windows are too heavy for her: she tugs at each one until you drag it up (she helps while you drag)
@@ -715,7 +778,7 @@ async function demoPixieWindows() {
     if (!PIX.on || !PIX.el) break;
     const at = () => ({ x: it.el.offsetLeft + D.left + Math.min(it.el.offsetWidth - 120, it.el.offsetWidth * .55), y: it.el.offsetTop + D.top - 78 });
     let p = at(); await qkFlyTo(p.x, p.y);
-    pixieSay(TL('so heavy…', 'nặng quá…'), 1500);
+    pixieSay(TL('so heavy…', 'nặng quá…'), 1500); sfxStrain();
     const t0 = performance.now(); let helped = false;
     await new Promise(res => {
       const f = now => {
@@ -724,6 +787,7 @@ async function demoPixieWindows() {
         if (dragging) helped = true;
         PIX.x = p.x + (helped ? 0 : Math.sin(t / 70) * 2); PIX.y = p.y + (helped ? -6 : -Math.abs(Math.sin(t / 110)) * 14);
         if (!helped) it.el.style.marginTop = (-Math.abs(Math.sin(t / 110)) * 3) + 'px';
+        if (!helped && (t / 1700 | 0) !== ((t - 17) / 1700 | 0)) sfxStrain();   // straining, sweating
         if (!helped && (t / 3200 | 0) !== ((t - 17) / 3200 | 0)) pixieSay(pickRnd([TL('help? >_<', 'giúp với? >_<'), '^^;;', TL('nngh…', 'hự…'), TL('drag it with me!', 'kéo cùng mình đi!')]), 1600);
         if (!low(it)) { it.el.style.marginTop = ''; return res(); }
         requestAnimationFrame(f);
@@ -741,6 +805,8 @@ async function demoPixieWindows() {
    HOOKS (only in the demo)
    --------------------------------------------------------- */
 if (DEMO) {
+  const _renderIcons = renderIcons;
+  renderIcons = function () { _renderIcons(); if (QK.placed && QK.placed.size) QK.placed.forEach(id => { const e = $(`#icons .dicon[data-id="${id}"]`); if (e) e.classList.add('qk-placed'); }); };
   openBrain = demoFixit;
   openProfiles = demoProfiles;
   const _openWorld = openWorld;
@@ -782,7 +848,7 @@ if (DEMO) {
     demoMorning2();
   };
   // MusicBox opens straight away after login (no boot popup), so day 2 starts with it already on screen
-  autoMusicBox = function () { if (S.apps && S.apps.includes('MusicBox.exe') && !WINS.music) { openMusicBox(); if (MB.vibe && !MB.playing && !(S.day === 2 && S.flags.demoQuake)) mbPlay((TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id); } };
+  autoMusicBox = function () { if (S.apps && S.apps.includes('MusicBox.exe') && !WINS.music) { openMusicBox(); if (WINS.music && S.day !== 2) { WINS.music.el.hidden = true; renderTasks(); } if (MB.vibe && !MB.playing && !(S.day === 2 && S.flags.demoQuake)) mbPlay((TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id); } };
   const _goNight = goNight;
   goNight = async function () { await _goNight(); if (S.phase === 'night') demoNightMail(); };
   newPatientsToday = function () { };   // the demo introduces Trix through the webcam

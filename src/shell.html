@@ -1866,7 +1866,7 @@ img.ic-art{display:block;object-fit:contain;image-rendering:auto;flex:none}
 /* day 2's earthquake */
 .qk-big #desktop{animation:qkbig 3.2s linear}
 @keyframes qkbig{0%,100%{transform:none}5%{transform:translate(-6px,3px)}10%{transform:translate(8px,-4px) rotate(.3deg)}15%{transform:translate(-10px,5px) rotate(-.4deg)}20%{transform:translate(12px,-6px)}25%{transform:translate(-14px,4px) rotate(.6deg)}30%{transform:translate(15px,-7px) rotate(-.5deg)}35%{transform:translate(-16px,6px)}40%{transform:translate(16px,-5px) rotate(.7deg)}45%{transform:translate(-15px,7px)}50%{transform:translate(13px,-6px) rotate(-.6deg)}60%{transform:translate(-10px,4px)}70%{transform:translate(8px,-3px)}80%{transform:translate(-5px,2px)}90%{transform:translate(3px,-1px)}}
-.icons.qk-hide{visibility:hidden}
+.icons.qk-hide .dicon:not(.qk-placed){visibility:hidden}
 #qk-layer{position:fixed;inset:0;z-index:200;pointer-events:none}
 #qk-layer .qk-ic{position:fixed;margin:0;transform-origin:50% 60%;pointer-events:none}
 #qk-layer .qk-ic.carried{filter:drop-shadow(0 6px 4px rgba(0,0,0,.3))}
@@ -1877,13 +1877,44 @@ img.ic-art{display:block;object-fit:contain;image-rendering:auto;flex:none}
 @keyframes pxdizzy{to{transform:rotate(360deg)}}
 /* the demo's last card glitches every 5 s */
 #demoend.de-glitch .de-box{animation:deglitch .5s steps(6)}
+/* the one big glitch (10 s in): the whole screen tears and shifts colour, the faces break apart */
+#demoend.de-big{animation:debig 1.4s steps(14)}
+#demoend.de-big::after{content:'';position:absolute;inset:0;pointer-events:none;mix-blend-mode:difference;
+  background:repeating-linear-gradient(0deg,#0000 0 6px,#ff2d7a55 6px 9px,#0000 9px 22px,#2de1ff44 22px 24px);animation:debars 1.4s steps(10)}
+#demoend.de-big .de-f img{animation:deface 1.4s steps(12)}
+@keyframes debig{0%,100%{filter:none;transform:none}8%{filter:hue-rotate(140deg) saturate(3) contrast(1.6);transform:translate(-14px,3px) skewX(8deg)}
+  16%{filter:invert(1);transform:translate(10px,-6px)}24%{filter:none;clip-path:inset(18% 0 40% 0);transform:translate(-22px,0)}
+  32%{filter:hue-rotate(-90deg) contrast(2);clip-path:inset(55% 0 8% 0);transform:translate(18px,4px) skewX(-10deg)}
+  42%{filter:grayscale(1) contrast(3);clip-path:none;transform:scale(1.03)}50%{filter:invert(.8) hue-rotate(60deg);transform:translate(-6px,-2px)}
+  62%{filter:none;clip-path:inset(0 0 70% 0);transform:translate(30px,0)}74%{filter:saturate(4) hue-rotate(200deg);clip-path:inset(30% 0 30% 0);transform:translate(-12px,2px)}
+  86%{filter:contrast(2) brightness(.6);clip-path:none;transform:skewX(4deg)}}
+@keyframes debars{0%{transform:translateY(0)}50%{transform:translateY(-40%)}100%{transform:translateY(20%)}}
+@keyframes deface{0%,100%{filter:none;transform:none;clip-path:none}10%{filter:hue-rotate(180deg) saturate(4);transform:translateX(-8px) scaleY(1.2)}
+  20%{clip-path:inset(30% 0 40% 0);transform:translateX(10px)}30%{filter:invert(1) contrast(2);transform:skewX(20deg)}
+  40%{clip-path:inset(0 0 60% 0);transform:translate(6px,-4px) scaleX(1.3)}50%{filter:grayscale(1) brightness(.2) contrast(4);transform:none}
+  60%{clip-path:inset(45% 0 10% 0);transform:translateX(-12px) skewX(-25deg)}70%{filter:hue-rotate(-120deg) saturate(5);transform:scale(1.15,.85)}
+  85%{filter:brightness(2) contrast(3);clip-path:inset(20% 0 20% 0);transform:translateX(4px)}}
+/* the secret line: heavier, struck through more than once, always a little broken */
+.de-redact{font-weight:600;text-decoration:line-through 2px #e0294fcc;animation:deline .45s steps(2) infinite}
+@keyframes deline{0%,60%{text-shadow:none;transform:none}70%{text-shadow:2px 0 #2de1ff,-2px 0 #ff2d7a;transform:translateX(1px) skewX(-4deg)}85%{text-shadow:-3px 0 #2de1ff,3px 0 #ff2d7a;transform:translateX(-2px)}}
+.de-redact .de-x{position:relative;text-decoration:line-through 3px #e0294f;box-shadow:2px 0 #2de1ff,-2px 0 #ff2d7a}
+.de-redact .de-x::before,.de-redact .de-x::after{content:'';position:absolute;left:-6px;right:-10px;height:3px;background:#e0294f;pointer-events:none}
+.de-redact .de-x::before{top:34%;transform:rotate(-3deg)}.de-redact .de-x::after{top:66%;transform:rotate(2deg);background:#1b0f24}
+.de-redact .de-x2{opacity:.35;animation:dex2 .35s steps(3) infinite}
+@keyframes dex2{0%{transform:translate(58px,-2px);clip-path:inset(0 0 50% 0)}50%{transform:translate(64px,2px);clip-path:inset(50% 0 0 0)}100%{transform:translate(61px,0)}}
+.de-redact{cursor:help}
+/* hovering it: the screen twitches and the edges close in */
+#demoend::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#0000 35%,#05000acc 100%);opacity:0;transition:opacity .5s}
+#demoend.de-dark::before{opacity:1;background:radial-gradient(ellipse at center,#0000 15%,#000000f2 90%)}
+#demoend.de-dark .de-box{animation:detwitch .5s steps(2) infinite}
+@keyframes detwitch{0%,70%,100%{transform:none;filter:none}75%{transform:translate(-2px,1px);filter:hue-rotate(30deg)}85%{transform:translate(2px,-1px) skewX(1deg)}}
 @keyframes deglitch{0%{transform:none;filter:none}20%{transform:translate(-6px,2px) skewX(6deg);filter:hue-rotate(80deg) saturate(2)}40%{transform:translate(5px,-2px);clip-path:inset(10% 0 30% 0)}60%{transform:translate(-3px,1px) skewX(-4deg);filter:invert(.15)}80%{transform:translate(2px,0);clip-path:inset(40% 0 5% 0)}100%{transform:none;filter:none;clip-path:none}}
 .de-redact{position:relative}
 .de-x{display:inline-block;background:#2a1a3a;color:#ff8cc6;padding:0 4px;font-family:var(--mono);animation:dejit .18s steps(2) infinite}
 .de-x2{position:absolute;left:0;top:0;opacity:0;color:#e0294f;font-family:var(--mono)}
 #demoend.de-glitch .de-x2{opacity:.8;transform:translate(60px,-3px)}
 @keyframes dejit{50%{transform:translate(1px,-1px) skewX(-6deg)}}
-@media (prefers-reduced-motion:reduce){.qk-big #desktop,#demoend.de-glitch .de-box,.de-x,#pixie.dizzy canvas,.dcam-girl.idle img{animation:none}}
+@media (prefers-reduced-motion:reduce){.de-redact,#demoend.de-dark .de-box,.de-redact .de-x2,.qk-big #desktop,#demoend.de-glitch .de-box,.de-x,#pixie.dizzy canvas,.dcam-girl.idle img{animation:none}}
 </style>
 <div id="app">
   <main id="desktop" aria-label="DIVE OS desktop">

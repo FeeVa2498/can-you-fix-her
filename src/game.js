@@ -164,7 +164,14 @@ function sfxShutdown() {
   tone(mtof(36), t0 + .75, 1.8, .05, 'sine', out);
 }
 // Shut down: the chime plays and the screen fades to black; resolves with the black overlay still up
+function dropTmpChat() {
+  if (!S.tmpChat && !(S.logs.session || []).length) return;
+  S.tmpChat = null; S.logs.session = [];
+  if (typeof yapCh !== 'undefined' && yapCh === 'session') { yapCh = 'boss'; if (VIEWS.yap) setViewCh('yap', 'boss'); }
+  renderBuddies(); renderIcons();
+}
 function powerDown() {
+  if (!S.session) dropTmpChat();
   sfxShutdown();
   const bo = document.createElement('div'); bo.id = 'blackout'; bo.className = 'fadein'; document.body.appendChild(bo);
   return wait(REDUCED ? 250 : 2100).then(() => bo);
@@ -422,7 +429,7 @@ function avHTML(who, cls = '', emo) {
 const nameOf = w => w === 'me' ? (S.player ? S.player.name : 'Newbie') : (WHO[w] ? WHO[w].name : w);
 function msgHTML(m) {
   if (m.who === 'sys') return `<div class="msg sys${m.del ? ' del' : ''}">${esc(m.text)}</div>`;
-  return `<div class="msg ${m.who === 'me' ? 'me' : m.who}${m.en ? ' morse-dec-msg' : ''}">${avHTML(m.who, '', m.emo)}<div class="bub"><div class="meta"><b>${esc(nameOf(m.who))}</b><span>${m.t}</span></div>${m.en ? `<div class="morse-en">${esc(m.en)}</div>` : ''}<div class="tx">${m.text === '…' ? WAVE_DOTS : esc(m.text)}</div></div></div>`;
+  return `<div class="msg ${m.who === 'me' ? 'me' : m.who}${m.en ? ' morse-dec-msg' : ''}">${avHTML(m.who, '', m.emo)}<div class="bub"><div class="meta"><b>${esc(nameOf(m.who))}</b></div>${m.en ? `<div class="morse-en">${esc(m.en)}</div>` : ''}<div class="tx">${m.text === '…' ? WAVE_DOTS : esc(m.text)}</div></div></div>`;
 }
 // someone is typing: three dots bouncing in a wave
 const WAVE_DOTS = '<span class="wdots" role="img" aria-label="typing"><i></i><i></i><i></i></span>';
@@ -439,13 +446,14 @@ function chStatus(ch) {
   const st = S.g[ch]; if (st && st.gone) return 'discharged · left the facility';
   return WHO[ch].sub;
 }
+const tmpG = () => S.session ? S.session.g : (S.tmpChat || null);   // the temp chat stays (read-only) until the computer shuts down
 function renderView(key) {
   const v = VIEWS[key]; if (!v || !v.root.isConnected) return;
   const ch = v.ch, head = $('.chat-head', v.root);
   if (ch === 'session') {
-    const g = S.session ? S.session.g : null;
-    head.innerHTML = g && DEMO ? `<span class="grp-av">${avHTML(g)}${avHTML('boss')}${avHTML('me')}</span><div class="who"><b>${TL('Group', 'Nhóm')} · ${esc(GIRLS[g].name)}, Boss, ${TL('you', 'bạn')}</b><span>session_${g}.tmp · ${TL('temporary · deletes when the session ends', 'tạm thời · tự xoá khi hết phiên')}</span></div>`
-      : g ? `${avHTML(g)}<div class="who"><b>${esc(GIRLS[g].name)}</b><span>session_${g}.tmp · temporary · deletes when the session ends</span></div>` : '<div class="who"><b>session.tmp</b><span>no active session</span></div>';
+    const g = tmpG();
+    head.innerHTML = g && DEMO ? `<span class="grp-av">${avHTML(g)}${avHTML('boss')}${avHTML('me')}</span><div class="who"><b>${TL('Group', 'Nhóm')} · ${esc(GIRLS[g].name)}, Boss, ${TL('you', 'bạn')}</b><span>session_${g}.tmp · ${TL('temporary · deleted at shutdown', 'tạm thời · xoá khi tắt máy')}</span></div>`
+      : g ? `${avHTML(g)}<div class="who"><b>${esc(GIRLS[g].name)}</b><span>session_${g}.tmp · temporary · deleted at shutdown</span></div>` : '<div class="who"><b>session.tmp</b><span>no active session</span></div>';
   } else head.innerHTML = `${avHTML(ch)}<div class="who"><b>${esc(WHO[ch].name)}</b><span>${esc(chStatus(ch))}</span></div>`;
   const log = $('.chat-log', v.root);
   log.innerHTML = S.logs[ch].length ? S.logs[ch].map(msgHTML).join('') : '<div class="msg sys ph">*** no messages yet ***</div>';
@@ -778,7 +786,7 @@ function renderIcons() {
     { id: 'mbox', label: 'MementoBox', ic: 'box', fn: openMBox },
     { id: 'profiles', label: 'Profiles', ic: 'id', fn: openProfiles, isNew: !!S.flags.profNew },
   ];
-  if (S.session) list.splice(3, 0, { id: 'ses', label: 'session_' + S.session.g + '.tmp', ic: 'tmp', fn: focusSessionChat, isNew: true });
+  if (tmpG()) list.splice(3, 0, { id: 'ses', label: 'session_' + tmpG() + '.tmp', ic: 'tmp', fn: focusSessionChat, isNew: !!S.session });
   if (SPECIAL[S.day] === 'showcase' && S.phase === 'day') list.push({ id: 'show', label: 'Showcase.exe', ic: 'gallery', fn: openShowcase, isNew: PLAYABLE.filter(k => onSite(k) && met(k)).some(k => !S.show[k]) });
   if (S.apps.includes('UnitConv.exe')) list.push({ id: 'conv', label: 'UnitConv.exe', ic: 'conv', fn: () => launchApp('UnitConv.exe', openConv) });
   if (S.apps.includes('Newsie.exe')) list.push({ id: 'news', label: 'Newsie.exe', ic: 'news', fn: () => launchApp('Newsie.exe', openNews) });
@@ -883,7 +891,7 @@ function renderBuddies() {
   const gstat = k => S.g[k].gone ? 'offline' : (S.phase === 'night' && canNightChat(k)) || (S.phase === 'day') ? 'online' : 'offline';
   const people = PLAYABLE.filter(k => met(k) && (S.g[k].sessions > 0 || S.logs[k].length) && !(k === 'prim' && S.flags.prim_erased));
   el.innerHTML = `<h4>Chats</h4>${row('boss', 'supervisor')}${S.logs.news && S.logs.news.length ? row('news', S.unread.news ? S.unread.news + ' new' : 'announcements') : ''}
-   ${S.session ? `<button class="buddy tmp${yapCh === 'session' ? ' sel' : ''}" data-ch="session">${avHTML(S.session.g)}<span>session_${S.session.g}.tmp<small>temporary</small></span></button>` : ''}
+   ${tmpG() ? `<button class="buddy tmp${yapCh === 'session' ? ' sel' : ''}" data-ch="session">${avHTML(tmpG())}<span>session_${tmpG()}.tmp<small>temporary</small></span></button>` : ''}
    ${people.map(k => row(k, gstat(k))).join('')}`;
   $$('.buddy[data-ch]', el).forEach(bt => bt.onclick = () => {
     SFX.click(); const ch = bt.dataset.ch; yapCh = ch; setViewCh('yap', ch); renderBuddies(); renderTasks(); renderIcons();
@@ -1420,7 +1428,7 @@ function renderMail() {
       return `<div class="att">${icon(ic)}<div><b>${esc(a.name)}</b><small>${isMem ? 'memento · ' + esc(MEMENTOS[a.name].desc) : isPack ? TL('wallpaper pack · unlocks Settings ▸ Wallpaper', 'gói hình nền · mở khoá Cài đặt ▸ Hình nền') : 'software · installs to your desktop'}</small></div>${a.got ? '<span class="chip ok">✓ downloaded</span>' : `<button class="btn primary" data-dl="${i}">Download</button>`}</div>`;
     }).join('');
     const card = m.card ? `<div class="postcard"><div class="stamp">${esc(m.card.stamp)}</div>${esc(m.card.text)}</div>` : '';
-    view = `<h3>${esc(m.subject)}</h3><div class="from">${avHTML(m.from)}<span>from <b>${esc(nameOf(m.from))}</b> · ${m.t}</span></div><div class="body">${esc(m.body)}</div>${card}${atts}`;
+    view = `<h3>${esc(m.subject)}</h3><div class="from">${avHTML(m.from)}<span>from <b>${esc(nameOf(m.from))}</b></span></div><div class="body">${esc(m.body)}</div>${card}${atts}`;
   }
   b.innerHTML = `<div class="mail"><div class="mail-list sunk">${list}</div><div class="mail-view sunk">${view}</div></div>`;
   $$('.mitem', b).forEach(x => x.onclick = () => { SFX.click(); mailSel = x.dataset.id; renderMail(); });
@@ -1515,7 +1523,7 @@ function checkpoint(at) {
   S.at = at;
   if (S.flags.chamber) return;   // the test chamber's sandbox never touches the real save
   const cp = JSON.parse(JSON.stringify({ ...S, active: null, queue: [], dyn: {}, session: null }));
-  cp.logs.session = [];
+  cp.logs.session = []; cp.tmpChat = null;
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(cp)); } catch (e) { }
   const f = $('#saveflag'); if (f) { f.classList.add('on'); clearTimeout(saveTimer); saveTimer = setTimeout(() => f.classList.remove('on'), 1400); }
 }
@@ -1529,11 +1537,20 @@ function lockScreen(sub, btn = 'Log in') {
       <button class="btn primary" id="lk-go">${esc(btn)} ▸</button></div></div>`;
     document.body.appendChild(el); SFX.chime();
     const b = $('#lk-go', el); b.focus();
-    b.onclick = () => { auInit(); if (AU.ctx && AU.ctx.state === 'suspended') AU.ctx.resume(); sfxStartup(); el.classList.add('out'); setTimeout(() => { el.remove(); autoMusicBox(); res(); }, REDUCED ? 0 : 350); };
+    b.onclick = () => { auInit(); if (AU.ctx && AU.ctx.state === 'suspended') AU.ctx.resume(); sfxStartup(); el.classList.add('out'); setTimeout(() => { el.remove(); loginTidy(); autoMusicBox(); res(); }, REDUCED ? 0 : 350); };
   });
 }
 // the music player is always open when the computer is (once it's installed)
-function autoMusicBox() { if (S.apps && S.apps.includes('MusicBox.exe') && !WINS.music && !(typeof FIN_MUSIC !== 'undefined' && FIN_MUSIC.active)) launchApp('MusicBox.exe', openMusicBox); }
+// logging in starts clean: windows from before are closed; apps running in the background (MusicBox) sit in the taskbar
+function loginTidy() {
+  Object.keys(WINS).forEach(id => { if (id !== 'music') closeWin(id); });
+  if (WINS.music && !WINS.music.tray) WINS.music.el.hidden = true;
+  renderTasks();
+}
+function autoMusicBox() {
+  if (!S.apps || !S.apps.includes('MusicBox.exe') || WINS.music || (typeof FIN_MUSIC !== 'undefined' && FIN_MUSIC.active)) return;
+  openMusicBox(); if (WINS.music) { WINS.music.el.hidden = true; renderTasks(); }   // it starts with the computer, minimised
+}
 function closeWorkWins() { Object.keys(WINS).forEach(id => { if (!['yap', 'mail', 'mbox', 'reset', 'music'].includes(id) && !id.startsWith('note:')) closeWin(id); }); }
 async function beginMorning() {
   S.phase = 'day'; S.mins = DAY_START; S.dayOver = false; S.todayLayers = 0; S.todayFixed = []; S.todayWorked = [];
@@ -1567,10 +1584,10 @@ const POSTCARDS = {
         { subject: 'postcard!!', body: 'srry my handwritting is bad lol', text: 'to: the range\nwish u were here\n(here = the range) 🫡', stamp: '★' }],
 };
 const QUAKE_NEWS = [
-  'SEISMIC NOTICE ⚠\nA minor tremor was recorded at {t}. No damage reported. Please continue working.',
-  'SEISMIC NOTICE ⚠\nA second, stronger tremor was recorded at {t}. Exits remain closed for your safety. Patients are being monitored.',
-  'SEISMIC NOTICE ⚠\nTremor #3 at {t}. Power fluctuations are expected. Save your work often.',
-  'SEISMIC NOTICE ⚠\nTremor #4 at {t}. Epicentre: unknown. Depth: 0 km.\nThe building is fine.',
+  'SEISMIC NOTICE ⚠\nA minor tremor was recorded today. No damage reported. Please continue working.',
+  'SEISMIC NOTICE ⚠\nA second, stronger tremor was recorded today. Exits remain closed for your safety. Patients are being monitored.',
+  'SEISMIC NOTICE ⚠\nTremor #3 recorded. Power fluctuations are expected. Save your work often.',
+  'SEISMIC NOTICE ⚠\nTremor #4 recorded. Epicentre: unknown. Depth: 0 km.\nThe building is fine.',
 ];
 const NEWS = {
   postcard: 'POSTCARD DAY 📮\nEveryone writes a postcard to somewhere they would go if they could leave. Cards will be delivered to your inbox.\nReminder: nobody leaves.',
@@ -1968,16 +1985,12 @@ async function closeSession(quick) {
   const ss = S.session; if (!ss) return;
   const g = ss.g;
   if (typeof owClose === 'function') owClose();
-  if (!quick) for (const [t, d] of [['*** session ended ***', false], ['session_' + g + '.tmp will be deleted in 3…', true], ['2…', true], ['1…', true]]) {
-    const m = { who: 'sys', text: t, t: clockStr(), del: d }; S.logs.session.push(m); appendMsg('session', m); SFX.tick(); await wait(600);
-  }
+  if (!quick) { const m = { who: 'sys', text: TL('*** session ended ***', '*** phiên đã kết thúc ***'), t: clockStr() }; S.logs.session.push(m); appendMsg('session', m); }
   dropSessionTalk();
-  S.session = null; S.logs.session = []; save();
+  S.session = null; S.tmpChat = g; save();   // the temp chat stays readable until the computer shuts down
   if (!S.active && S.queue.length) { const nx = S.queue.shift(); setTimeout(() => runDialogue(nx), 400); }
   ['fixit', 'feed', 'magnifier', 'feedcam'].forEach(closeWin);
-  if (yapCh === 'session') { yapCh = 'boss'; setViewCh('yap', 'boss'); } renderBuddies();
-  glitch('soft'); toast('Yappy Yappy', `<b>session_${g}.tmp</b> deleted.`);
-  refresh();
+  renderBuddies(); refresh();
 }
 // End session: she says bye, the chat is deleted, and the work day is over (one patient a day) → night
 async function endSessionDay() {
