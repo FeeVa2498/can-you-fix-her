@@ -611,6 +611,8 @@ body.nocrt #crt{display:none}
 .ldbar i{display:block;height:100%;width:0;border-radius:4px;background:repeating-linear-gradient(90deg,var(--pink) 0 8px,var(--sky) 8px 16px)}
 #blackout{position:fixed;inset:0;background:#000;z-index:400}
 #blackout.wake{animation:wake 3.2s ease-in forwards}
+#blackout.fadein{animation:bofade 2s cubic-bezier(.4,0,.6,1) forwards}
+@keyframes bofade{0%{opacity:0;background:#000}30%{opacity:.35}100%{opacity:1}}
 @keyframes wake{0%{opacity:1}22%{opacity:.55}30%{opacity:1}52%{opacity:.25}60%{opacity:.85}100%{opacity:0}}
 #app.waking{animation:wakeblur 3.2s ease-out}
 @keyframes wakeblur{0%{filter:blur(8px)}70%{filter:blur(2px)}100%{filter:none}}
@@ -619,7 +621,7 @@ body.nocrt #crt{display:none}
 .probstamp span{font-family:var(--mono);font-size:22px}
 @keyframes stamp{from{transform:translate(-50%,-50%) rotate(-6deg) scale(2.2);opacity:0}}
 @keyframes fadeout{80%{opacity:1}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.dicon.ping svg,#app.waking{animation:none}#blackout.wake{animation:wake 1s forwards}}
+@media (prefers-reduced-motion:reduce){.dicon.ping svg,#app.waking{animation:none}#blackout.wake{animation:wake 1s forwards}#blackout.fadein{animation:bofade .25s forwards}}
 
 /* ================= v7 additions ================= */
 /* feed: emote balloon + body reactions */
@@ -2281,6 +2283,50 @@ function sfxStartup() {
   bp.frequency.setValueAtTime(1800, t0 + .3); bp.frequency.exponentialRampToValueAtTime(7000, t0 + 1.9); ng.gain.value = .02;
   ns.connect(bp); bp.connect(ng); ng.connect(out); ns.start(t0 + .3);
 }
+/* shutdown chime: the startup chime turned around: crystal bells falling C7 → G5 over a pad that closes and sinks.
+   ~2.6 s; the screen fades to black while it plays (powerDown). */
+function sfxShutdown() {
+  const ctx = AU.ctx; if (!ctx || !AU.on) return;
+  const t0 = ctx.currentTime + .03, out = ctx.createGain(); out.gain.value = 1.5; out.connect(AU.master); out.connect(auVerb());
+  const pan = p => { const n = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); if (n.pan) n.pan.value = p; n.connect(out); return n; };
+  const lpf = ctx.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.setValueAtTime(2600, t0); lpf.frequency.exponentialRampToValueAtTime(300, t0 + 2.6); lpf.connect(out);
+  [[48, 'sine'], [55, 'sine'], [64, 'triangle'], [71, 'triangle'], [74, 'triangle']].forEach(([m, w]) => [-6, 6].forEach(det => {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = w; o.frequency.setValueAtTime(mtof(m), t0); o.frequency.exponentialRampToValueAtTime(mtof(m - 2), t0 + 2.6); o.detune.value = det;
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.02, t0 + .15); g.gain.exponentialRampToValueAtTime(.0001, t0 + 2.7);
+    o.connect(g); g.connect(lpf); o.start(t0); o.stop(t0 + 2.8); }));
+  const bell = (m, t, vol, dur, p) => {
+    const f = mtof(m), c = ctx.createOscillator(), md = ctx.createOscillator(), mg = ctx.createGain(), g = ctx.createGain();
+    c.frequency.value = f; md.frequency.value = f * 3.5; mg.gain.setValueAtTime(f * 2, t); mg.gain.exponentialRampToValueAtTime(f * .05, t + dur * .6);
+    md.connect(mg); mg.connect(c.frequency);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    c.connect(g); g.connect(pan(p)); c.start(t); md.start(t); c.stop(t + dur + .05); md.stop(t + dur + .05);
+  };
+  [96, 91, 88, 84, 83, 79].forEach((m, i) => bell(m, t0 + i * .11, .045 - i * .003, 1.2, i % 2 ? -.35 : .35));
+  [[72, 0], [76, .25], [79, -.25]].forEach(([m, p]) => bell(m, t0 + .75, .04, 2, p));
+  tone(mtof(36), t0 + .75, 1.8, .05, 'sine', out);
+}
+// Shut down: the chime plays and the screen fades to black; resolves with the black overlay still up
+function powerDown() {
+  sfxShutdown();
+  const bo = document.createElement('div'); bo.id = 'blackout'; bo.className = 'fadein'; document.body.appendChild(bo);
+  return wait(REDUCED ? 250 : 2100).then(() => bo);
+}
+/* notification bell: one soft two-note glass "ding" (G5 → C6), shared by every app's popup.
+   Throttled, so a toast that comes with a chime (or several toasts at once) rings once. */
+let notifyAt = 0;
+function sfxNotify() {
+  const ctx = AU.ctx; if (!ctx || !AU.on) return;
+  const now = ctx.currentTime; if (now - notifyAt < .25) return; notifyAt = now;
+  const out = ctx.createGain(); out.gain.value = 1; out.connect(AU.master); const send = ctx.createGain(); send.gain.value = .35; out.connect(send); send.connect(auVerb());
+  [[79, 0, .07], [84, .11, .06]].forEach(([m, dt, vol]) => {
+    const t = now + .01 + dt, f = mtof(m), c = ctx.createOscillator(), md = ctx.createOscillator(), mg = ctx.createGain(), g = ctx.createGain();
+    c.frequency.value = f; md.frequency.value = f * 2; mg.gain.setValueAtTime(f * .9, t); mg.gain.exponentialRampToValueAtTime(f * .02, t + .4);
+    md.connect(mg); mg.connect(c.frequency);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + .9);
+    c.connect(g); g.connect(out); c.start(t); md.start(t); c.stop(t + 1); md.stop(t + 1);
+    tone(f * 2, t, .35, vol * .12, 'sine', out);   // a faint octave shimmer
+  });
+}
 function noiseHit(t, dur, hp, vol, dest, lowpass) {
   const ctx = AU.ctx; if (!ctx) return; t = t || ctx.currentTime;
   const len = Math.ceil(ctx.sampleRate * dur), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
@@ -2292,7 +2338,7 @@ const SFX = {
   click() { noiseHit(0, .016, 2500, .22); },
   tick() { noiseHit(0, .007, 4500, .07); },
   pop() { if (!AU.ctx) return; const t = AU.ctx.currentTime; tone(880, t, .09, .08, 'square'); tone(1320, t + .04, .1, .06, 'square'); },
-  chime() { if (!AU.ctx) return; const t = AU.ctx.currentTime; tone(1046, t, .5, .11); tone(1568, t + .09, .7, .09); },
+  chime() { sfxNotify(); },   // v156: every notification uses the same soft bell
   mail() { if (!AU.ctx) return; const t = AU.ctx.currentTime;[1318, 1046, 1568].forEach((f, i) => tone(f, t + i * .1, .4, .08, 'triangle')); },
   item() { if (!AU.ctx) return; const t = AU.ctx.currentTime;[784, 988, 1175, 1568].forEach((f, i) => tone(f, t + i * .07, .35, .09, 'square')); },
   buzz() { if (!AU.ctx) return; tone(130, 0, .22, .14, 'sawtooth'); },
@@ -2860,7 +2906,7 @@ function toast(title, text, onclick) {
   const t = document.createElement('div'); t.className = 'toast bevel' + (onclick ? ' click' : '');
   t.innerHTML = `<div class="tb">${icon('soul')}<span>${esc(title)}</span></div><div class="tx">${text}</div>`;
   if (onclick) t.onclick = () => { onclick(); t.remove(); };
-  $('#toasts').appendChild(t); setTimeout(() => t.remove(), 5200);
+  $('#toasts').appendChild(t); setTimeout(() => t.remove(), 5200); sfxNotify();
   const all = $$('.toast'); if (all.length > 3) all[0].remove();
 }
 function renderIcons() {
@@ -3761,7 +3807,8 @@ function startShutDown() {
   if (!reckoning() && !S.flags.briefed) { shutRefuse(); return; }
   if (S.active && S.active.ch !== 'session') { shutRefuse(); return; }
   if (S.session && S.session.g !== 'ray') { dropSessionTalk(); if (typeof owClose === 'function') owClose(); runDialogue(seq('session', S.session.g, sesOutro(S.session.g), 'SES_CLOSE')); return; }
-  S.dayOver = true; goNight();
+  S.dayOver = true;
+  powerDown().then(bo => { goNight(); setTimeout(() => bo.remove(), 350); });   // the work day ends the same way: chime + fade to black
 }
 async function shutDown() {
   if (S.phase !== 'night' || S.active || S.flags.ended) return;
@@ -3772,10 +3819,10 @@ async function shutDown() {
   DD.journal.filter(j => j.kind === 'entry' && dayMatch(j.day, S.day) && cond(j.if)).forEach(j => {
     if (!S.journal.some(x => x.rid === j.id)) S.journal.push({ day: S.day, text: tpl(j.text, tplVars()), rid: j.id, ray: true });
   });
-  if (DEMO && S.day >= DEMO_LAST_DAY) { const bo3 = document.createElement('div'); bo3.id = 'blackout'; document.body.appendChild(bo3); await wait(REDUCED ? 200 : 1800); S.flags.demoDone = true; checkpoint('demo_end'); demoEnd(); bo3.remove(); return; }
-  if (S.day >= LAST_DAY) { const bo2 = document.createElement('div'); bo2.id = 'blackout'; document.body.appendChild(bo2); await wait(REDUCED ? 200 : 2200); bo2.remove(); await beginReckoning(); return; }
-  const bo = document.createElement('div'); bo.id = 'blackout'; document.body.appendChild(bo);
-  await wait(REDUCED ? 200 : 1200); bo.remove();
+  const bo = await powerDown();
+  if (DEMO && S.day >= DEMO_LAST_DAY) { S.flags.demoDone = true; checkpoint('demo_end'); demoEnd(); bo.remove(); return; }
+  if (S.day >= LAST_DAY) { await wait(REDUCED ? 100 : 300); bo.remove(); await beginReckoning(); return; }
+  await wait(REDUCED ? 100 : 400); bo.remove();
   S.day++;
   await beginMorning();
 }

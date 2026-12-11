@@ -606,6 +606,8 @@ body.nocrt #crt{display:none}
 .ldbar i{display:block;height:100%;width:0;border-radius:4px;background:repeating-linear-gradient(90deg,var(--pink) 0 8px,var(--sky) 8px 16px)}
 #blackout{position:fixed;inset:0;background:#000;z-index:400}
 #blackout.wake{animation:wake 3.2s ease-in forwards}
+#blackout.fadein{animation:bofade 2s cubic-bezier(.4,0,.6,1) forwards}
+@keyframes bofade{0%{opacity:0;background:#000}30%{opacity:.35}100%{opacity:1}}
 @keyframes wake{0%{opacity:1}22%{opacity:.55}30%{opacity:1}52%{opacity:.25}60%{opacity:.85}100%{opacity:0}}
 #app.waking{animation:wakeblur 3.2s ease-out}
 @keyframes wakeblur{0%{filter:blur(8px)}70%{filter:blur(2px)}100%{filter:none}}
@@ -614,7 +616,7 @@ body.nocrt #crt{display:none}
 .probstamp span{font-family:var(--mono);font-size:22px}
 @keyframes stamp{from{transform:translate(-50%,-50%) rotate(-6deg) scale(2.2);opacity:0}}
 @keyframes fadeout{80%{opacity:1}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.dicon.ping svg,#app.waking{animation:none}#blackout.wake{animation:wake 1s forwards}}
+@media (prefers-reduced-motion:reduce){.dicon.ping svg,#app.waking{animation:none}#blackout.wake{animation:wake 1s forwards}#blackout.fadein{animation:bofade .25s forwards}}
 
 /* ================= v7 additions ================= */
 /* feed: emote balloon + body reactions */
