@@ -349,6 +349,72 @@ function demoSilhouette(g) {
   (DEMO_EYES[g] || []).forEach(([ex, ey]) => { x.fillStyle = '#fff'; x.fillRect(ex - 2, ey - 1, 5, 3); x.fillRect(ex - 1, ey - 2, 3, 5); });
 }
 // the tunnel: 0s and 1s rush past from the centre, faster and faster, then a flash
+/* ---------- dive sounds ---------- */
+function sfxNoiseBuf(sec) {
+  const ctx = AU.ctx, n = Math.floor(ctx.sampleRate * sec), b = ctx.createBuffer(2, n, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
+  return b;
+}
+// being pulled in: a vacuum whoosh that rises and tightens, over a low rumble
+function sfxSuck(dur = 1.5) {
+  const ctx = AU.ctx; if (!ctx || !AU.on) return;
+  const t = ctx.currentTime + .02, out = ctx.createGain(); out.gain.value = 1; out.connect(AU.master);
+  const ns = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); ns.buffer = sfxNoiseBuf(dur + .3);
+  bp.type = 'bandpass'; bp.Q.value = 3; bp.frequency.setValueAtTime(220, t); bp.frequency.exponentialRampToValueAtTime(3800, t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.32, t + dur * .85); g.gain.exponentialRampToValueAtTime(.0001, t + dur + .2);
+  ns.connect(bp); bp.connect(g); g.connect(out); ns.start(t); ns.stop(t + dur + .3);
+  const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(38, t); o.frequency.exponentialRampToValueAtTime(110, t + dur);
+  og.gain.setValueAtTime(.0001, t); og.gain.exponentialRampToValueAtTime(.18, t + dur * .7); og.gain.exponentialRampToValueAtTime(.0001, t + dur + .1);
+  o.connect(og); og.connect(out); o.start(t); o.stop(t + dur + .2);
+}
+// the flash: a soft white-out hit (a thump and a bright burst)
+function sfxFlash() {
+  const ctx = AU.ctx; if (!ctx || !AU.on) return;
+  const t = ctx.currentTime + .01, out = ctx.createGain(); out.gain.value = 1; out.connect(AU.master);
+  const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(40, t + .35);
+  og.gain.setValueAtTime(.35, t); og.gain.exponentialRampToValueAtTime(.0001, t + .5); o.connect(og); og.connect(out); o.start(t); o.stop(t + .55);
+  const ns = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), ng = ctx.createGain(); ns.buffer = sfxNoiseBuf(.8);
+  hp.type = 'highpass'; hp.frequency.value = 2500; ng.gain.setValueAtTime(.22, t); ng.gain.exponentialRampToValueAtTime(.0001, t + .7);
+  ns.connect(hp); hp.connect(ng); ng.connect(out); ng.connect(auVerb()); ns.start(t); ns.stop(t + .8);
+}
+// the warp: a tunnel of wind that rushes past, a riser that climbs, a sub drone, and binary chatter (bleeps)
+// flickering by in stereo; ends in a bright landing (or, reversed, falls back down to a thud)
+function sfxWarp(dur, reverse) {
+  const ctx = AU.ctx; if (!ctx || !AU.on) return;
+  const t = ctx.currentTime + .02, end = t + dur, out = ctx.createGain(); out.gain.value = 1; out.connect(AU.master);
+  const lo = reverse ? 6000 : 300, hi = reverse ? 300 : 6000;
+  // wind tunnel
+  const ns = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain(); ns.buffer = sfxNoiseBuf(dur + .5);
+  bp.type = 'bandpass'; bp.Q.value = 1.6; bp.frequency.setValueAtTime(lo, t); bp.frequency.exponentialRampToValueAtTime(hi, end);
+  ng.gain.setValueAtTime(.0001, t); ng.gain.exponentialRampToValueAtTime(.3, t + .25); ng.gain.setValueAtTime(.3, end - .3); ng.gain.exponentialRampToValueAtTime(.0001, end + .3);
+  ns.connect(bp); bp.connect(ng); ng.connect(out); ns.start(t); ns.stop(end + .4);
+  // riser: three detuned saws, phasing, through an opening lowpass
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 6; lp.frequency.setValueAtTime(reverse ? 4000 : 400, t); lp.frequency.exponentialRampToValueAtTime(reverse ? 300 : 5000, end);
+  const rg = ctx.createGain(); rg.gain.setValueAtTime(.0001, t); rg.gain.exponentialRampToValueAtTime(.06, t + .4); rg.gain.setValueAtTime(.06, end - .2); rg.gain.exponentialRampToValueAtTime(.0001, end + .2);
+  lp.connect(rg); rg.connect(out);
+  const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.setValueAtTime(2, t); lfo.frequency.linearRampToValueAtTime(14, end); lg.gain.value = 22; lfo.connect(lg); lfo.start(t); lfo.stop(end + .3);
+  [-9, 0, 11].forEach(d => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.detune.value = d; lg.connect(o.detune);
+    o.frequency.setValueAtTime(reverse ? 700 : 70, t); o.frequency.exponentialRampToValueAtTime(reverse ? 60 : 900, end); o.connect(lp); o.start(t); o.stop(end + .3); });
+  // sub drone
+  const sub = ctx.createOscillator(), sg = ctx.createGain(); sub.frequency.setValueAtTime(reverse ? 70 : 36, t); sub.frequency.exponentialRampToValueAtTime(reverse ? 32 : 72, end);
+  sg.gain.setValueAtTime(.0001, t); sg.gain.exponentialRampToValueAtTime(.22, t + .3); sg.gain.exponentialRampToValueAtTime(.0001, end + .2); sub.connect(sg); sg.connect(out); sub.start(t); sub.stop(end + .3);
+  // binary chatter: little square bleeps, two pitches (0 and 1), denser as it speeds up
+  for (let k = t + .15; k < end - .1;) {
+    const p = (k - t) / dur, prog = reverse ? 1 - p : p, o = ctx.createOscillator(), g = ctx.createGain(), pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    o.type = 'square'; o.frequency.value = (Math.random() < .5 ? 1200 : 1800) * (1 + prog * .8);
+    g.gain.setValueAtTime(.0001, k); g.gain.linearRampToValueAtTime(.022, k + .004); g.gain.exponentialRampToValueAtTime(.0001, k + .035);
+    o.connect(g); if (pn) { pn.pan.value = Math.random() * 1.6 - .8; g.connect(pn); pn.connect(out); } else g.connect(out);
+    o.start(k); o.stop(k + .05);
+    k += .11 - .08 * prog + Math.random() * .03;
+  }
+  // landing
+  if (!reverse) {
+    [[84, 0], [91, .05], [96, .1]].forEach(([m, d]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 440 * Math.pow(2, (m - 69) / 12);
+      g.gain.setValueAtTime(.0001, end + d); g.gain.linearRampToValueAtTime(.05, end + d + .01); g.gain.exponentialRampToValueAtTime(.0001, end + d + 1.4);
+      o.connect(g); g.connect(out); g.connect(auVerb()); o.start(end + d); o.stop(end + d + 1.5); });
+  } else { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(90, end); o.frequency.exponentialRampToValueAtTime(35, end + .4);
+    g.gain.setValueAtTime(.3, end); g.gain.exponentialRampToValueAtTime(.0001, end + .5); o.connect(g); g.connect(out); o.start(end); o.stop(end + .55); }
+}
 function demoWarp(g, ms = 2600, reverse = false) {
   return new Promise(res => {
     const cv = document.createElement('canvas'); cv.id = 'dwarp'; document.body.appendChild(cv);
@@ -358,7 +424,7 @@ function demoWarp(g, ms = 2600, reverse = false) {
     const P = Array.from({ length: 520 }, () => ({ x: (Math.random() - .5) * W * 2, y: (Math.random() - .5) * H * 2, z: Math.random() * 1 + .05, g: G[Math.random() * G.length | 0] }));
     x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
     const t0 = performance.now(); let last = t0;
-    if (AU.ctx && !REDUCED) { try { const o = AU.ctx.createOscillator(), v = AU.ctx.createGain(), t = AU.ctx.currentTime; o.type = 'sawtooth'; o.frequency.setValueAtTime(reverse ? 900 : 90, t); o.frequency.exponentialRampToValueAtTime(reverse ? 80 : 1400, t + ms / 1000); v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(.05, t + .3); v.gain.exponentialRampToValueAtTime(.0001, t + ms / 1000); o.connect(v); v.connect(AU.master || AU.ctx.destination); o.start(t); o.stop(t + ms / 1000 + .05); } catch (e) { } }
+    if (AU.ctx && !REDUCED) { try { sfxWarp(ms / 1000, reverse); } catch (e) { } }
     const f = now => {
       const k = Math.min(1, (now - t0) / ms), dt = Math.min(.05, (now - last) / 1000); last = now;
       const sp = reverse ? .5 + (1 - k) * 2.6 : .4 + k * k * 4.2;
@@ -402,9 +468,10 @@ async function demoDive(g) {
     }
   }
   if (brain) demoSuck(loose, brain);
+  if (!REDUCED) sfxSuck(1.5);
   await wait(REDUCED ? 100 : 1500);
   // 3. a flash, then the warp
-  await demoFlash();
+  sfxFlash(); await demoFlash();
   await demoWarp(g, REDUCED ? 300 : 2600);
   // 4. her mind is the desktop now
   if (stage) { stage.classList.remove('zoomfx', 'dim'); demoCamFrame(false, 0); stage.style.transition = ''; }
@@ -439,7 +506,7 @@ function demoSuck(els, to) {
 function demoFlash() {
   return new Promise(res => {
     const f = document.createElement('div'); f.className = 'dv-flash'; document.body.appendChild(f);
-    SFX.pop && SFX.pop();
+
     f.animate([{ opacity: 0 }, { opacity: 1, offset: .25 }, { opacity: 1, offset: .55 }, { opacity: 0 }], { duration: REDUCED ? 120 : 520, easing: 'ease-out' }).onfinish = () => { f.remove(); res(); };
     setTimeout(res, REDUCED ? 60 : 240);   // the warp starts under the flash
   });
