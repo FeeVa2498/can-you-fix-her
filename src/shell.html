@@ -693,9 +693,17 @@ body.tutorial #taskbar{filter:brightness(.35) saturate(.5);pointer-events:none}
 .composer > span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .composer b{flex:none;background:var(--pink);color:#fff;border:2px solid var(--line);border-radius:8px;padding:1px 10px;font-size:13px}
 .dots::after{content:'';display:inline-block;width:1.4em;text-align:left;animation:dots 1.2s steps(4) infinite}
+.wdots{display:inline-flex;align-items:flex-end;gap:4px;height:1.2em;padding:2px 2px 0;vertical-align:middle}
+.wdots i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.55;animation:wdot 1.1s ease-in-out infinite}
+.wdots i:nth-child(2){animation-delay:.15s}.wdots i:nth-child(3){animation-delay:.3s}
+@keyframes wdot{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-6px);opacity:1}}
+.composer .dots::after,small.dots::after{content:'';width:22px;height:8px;margin-left:5px;vertical-align:middle;animation:wdotbg 1.1s linear infinite;
+  background:radial-gradient(circle,currentColor 2.2px,#0000 2.6px) 0 var(--y1,4px)/8px 8px no-repeat,radial-gradient(circle,currentColor 2.2px,#0000 2.6px) 7px var(--y2,4px)/8px 8px no-repeat,radial-gradient(circle,currentColor 2.2px,#0000 2.6px) 14px var(--y3,4px)/8px 8px no-repeat}
+@property --y1{syntax:'<length>';inherits:false;initial-value:4px}@property --y2{syntax:'<length>';inherits:false;initial-value:4px}@property --y3{syntax:'<length>';inherits:false;initial-value:4px}
+@keyframes wdotbg{0%,100%{--y1:4px;--y2:4px;--y3:4px}15%{--y1:0px}30%{--y1:4px;--y2:0px}45%{--y2:4px;--y3:0px}60%{--y3:4px}}
 @keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
 small.dots{color:var(--pink-deep);font-style:italic}
-@media (prefers-reduced-motion:reduce){#lock,#lock.out{animation:none}#lock.out{opacity:0}.dots::after{animation:none;content:'…'}}
+@media (prefers-reduced-motion:reduce){#lock,#lock.out{animation:none}#lock.out{opacity:0}.dots::after{animation:none;content:'…'}.wdots i,.composer .dots::after,small.dots::after{animation:none}}
 /* ================= title + test chamber ================= */
 #title{position:fixed;inset:0;z-index:170;display:grid;place-items:center;padding:20px 16px;box-sizing:border-box;text-align:center;
   background:radial-gradient(#fff 1.4px,transparent 1.6px) 0 0/18px 18px,linear-gradient(160deg,var(--bg-a),var(--bg-b));animation:dayin .4s ease-out}

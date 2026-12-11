@@ -338,8 +338,10 @@ function avHTML(who, cls = '', emo) {
 const nameOf = w => w === 'me' ? (S.player ? S.player.name : 'Newbie') : (WHO[w] ? WHO[w].name : w);
 function msgHTML(m) {
   if (m.who === 'sys') return `<div class="msg sys${m.del ? ' del' : ''}">${esc(m.text)}</div>`;
-  return `<div class="msg ${m.who === 'me' ? 'me' : m.who}${m.en ? ' morse-dec-msg' : ''}">${avHTML(m.who, '', m.emo)}<div class="bub"><div class="meta"><b>${esc(nameOf(m.who))}</b><span>${m.t}</span></div>${m.en ? `<div class="morse-en">${esc(m.en)}</div>` : ''}<div class="tx">${esc(m.text)}</div></div></div>`;
+  return `<div class="msg ${m.who === 'me' ? 'me' : m.who}${m.en ? ' morse-dec-msg' : ''}">${avHTML(m.who, '', m.emo)}<div class="bub"><div class="meta"><b>${esc(nameOf(m.who))}</b><span>${m.t}</span></div>${m.en ? `<div class="morse-en">${esc(m.en)}</div>` : ''}<div class="tx">${m.text === '…' ? WAVE_DOTS : esc(m.text)}</div></div></div>`;
 }
+// someone is typing: three dots bouncing in a wave
+const WAVE_DOTS = '<span class="wdots" role="img" aria-label="typing"><i></i><i></i><i></i></span>';
 const VIEWS = {};
 function mountChat(key, root, ch) {
   root.innerHTML = `<div class="chat"><header class="chat-head bevel"></header><div class="chat-log sunk" aria-live="polite"></div><div class="chat-choices"></div></div>`;
