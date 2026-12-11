@@ -167,6 +167,27 @@ function demoReady() {
   if (S.phase !== 'day' || !S.flags.briefed || S.dayOver || (S.todayWorked || []).length) return false;
   return S.day === 1 || !!S.flags.demoD2Ready;
 }
+// close-up: once she's seated the camera pushes in to chest-up, so she feels right in front of the webcam.
+// The stage is transformed as  screen = t + s·p  (origin 0 0); DCAM.cam = { s, tx, ty } is the current frame.
+function demoGirlBox() {
+  const stage = $('#dcam-stage'), girl = $('#dcam-girl'); if (!stage || !girl || girl.hidden) return null;
+  const W = stage.clientWidth, H = stage.clientHeight, gw = girl.offsetWidth, gh = girl.offsetHeight;
+  const spot = ROOM_SPOT[DCAM.g] || ROOM_SPOT.prim;
+  return { stage, W, H, gw, gh, left: spot.x * W - gw / 2, top: girl.offsetTop };
+}
+function demoCamFrame(on, ms = 900) {
+  const b = demoGirlBox(); if (!b) return;
+  const st = b.stage; st.style.transformOrigin = '0 0'; st.style.transition = ms ? `transform ${ms}ms cubic-bezier(.3,.7,.3,1)` : 'none';
+  let s = 1, tx = 0, ty = 0;
+  if (on) {
+    const crop = .5 * b.gh;                        // top of her head down to the chest
+    s = Math.max(1, b.H / crop); const cx = b.left + b.gw / 2, cy = b.top + crop / 2;
+    tx = b.W / 2 - s * cx; ty = b.H / 2 - s * cy;
+    tx = Math.min(0, Math.max(b.W - s * b.W, tx)); ty = Math.min(0, Math.max(b.H - s * b.H, ty));   // never show past the room's edges
+  }
+  DCAM.cam = { s, tx, ty }; st.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
+  if (!ms) void st.offsetWidth;
+}
 function demoCamOpen(g, big = true) {
   const dk = $('#desktop'), W = dk.clientWidth, H = dk.clientHeight, w = Math.min(560, W - 380), h = Math.round(w * .75) + 92;
   const x = Math.max(110, Math.round((W - w - 360) / 2)), y = Math.max(8, Math.round((H - h) / 2) - 20);
@@ -182,7 +203,7 @@ function demoCamOpen(g, big = true) {
             <div class="dcam-girl" id="dcam-girl" style="--x:${spot.x};--h:${spot.h};aspect-ratio:${(A.w || 82)}/${(A.h || 170)}" hidden><img src="${A.body || ''}" alt="${esc(GIRLS[g].name)}"><canvas class="dcam-sil" width="${A.w || 82}" height="${A.h || 170}"></canvas><div class="emote" id="feed-emote" aria-live="polite"></div></div>
           </div>
           <canvas class="dcam-noise" id="dcam-noise" width="160" height="120"></canvas>
-          <div class="dcam-wait" id="dcam-wait">${TL('Waiting for patient', 'Đang chờ bệnh nhân')}<span class="dw-dots"></span></div>
+          <div class="dcam-diving" aria-live="polite"><b>DIVE</b><span>${TL('in process', 'đang tiến hành')}</span><i></i></div><div class="dcam-wait" id="dcam-wait">${TL('Waiting for patient', 'Đang chờ bệnh nhân')}<span class="dw-dots"></span></div>
           <div class="dcam-scan" aria-hidden="true"></div>
         </div>
         <div class="layers sunk" id="feed-layers"></div>
@@ -238,6 +259,7 @@ async function demoFixit() {
   $('#dcam-wait').hidden = true; demoCamNoise(false); $('#dcam-scr').classList.add('live');
   await wait(REDUCED ? 100 : 1000);
   await demoWalk('in');
+  demoCamFrame(true);
   DCAM.busy = false;
   demoStartSession(g);
 }
@@ -324,15 +346,18 @@ async function demoDive(g) {
   await wait(REDUCED ? 100 : 1100);
   // 2. the camera pushes into her head
   if (girl && stage) {
-    const sr = stage.getBoundingClientRect(), gr = girl.getBoundingClientRect(), [bx, by] = DEMO_BRAIN[g] || [40, 16];
-    const px = (gr.left - sr.left) + bx / A.w * gr.width, py = (gr.top - sr.top) + by / A.h * gr.height;
-    stage.style.transformOrigin = `${px}px ${py}px`; stage.classList.add('zoom');
+    const bx0 = demoGirlBox(), [bx, by] = DEMO_BRAIN[g] || [40, 16], c = DCAM.cam || { s: 1, tx: 0, ty: 0 };
+    if (bx0) {
+      const px = bx0.left + bx / A.w * bx0.gw, py = bx0.top + by / A.h * bx0.gh, qx = c.tx + c.s * px, qy = c.ty + c.s * py, s2 = c.s * 6;
+      stage.style.transformOrigin = '0 0'; stage.style.transition = '';
+      stage.style.transform = `translate(${qx - s2 * px}px,${qy - s2 * py}px) scale(${s2})`; stage.classList.add('zoomfx');
+    }
   }
   await wait(REDUCED ? 100 : 1200);
   // 3. the warp
   await demoWarp(g, REDUCED ? 300 : 2600);
   // 4. her mind is the desktop now
-  if (stage) { stage.style.transition = 'none'; stage.classList.remove('zoom', 'dim'); stage.style.transformOrigin = ''; void stage.offsetWidth; stage.style.transition = ''; }
+  if (stage) { stage.classList.remove('zoomfx', 'dim'); demoCamFrame(true, 0); stage.style.transition = ''; }
   if (girl) girl.classList.remove('sil');
   openWorld(g);
   if (g !== 'ray' && S.day === 1) bossTip('map');
@@ -349,7 +374,9 @@ function demoWallMode() {
   renderTasks();
   if (WINS.music && !WINS.music.el.hidden) { WINS.music.tray = true; WINS.music.el.hidden = true; renderTasks(); renderTrayApps(); }   // MusicBox goes to the tray (still playing) so her mind has the screen
   demoCamSmall();
-  if (WINS.yap) focusWin('yap'); focusWin('feed');
+  const d = WINS.feed && WINS.feed.el.querySelector('.dcam'); if (d) d.classList.add('diving');
+  for (const k of ['feed', 'yap']) if (WINS[k]) WINS[k].el.hidden = true;   // minimised: her mind gets the whole screen
+  renderTasks();
 }
 
 /* ---------------------------------------------------------
@@ -367,11 +394,13 @@ async function demoSessionEnd(why) {
   // the webcam comes back, big, with the chat beside it
   const cam = WINS.feed; if (cam) {
     const dk = $('#desktop'), W = dk.clientWidth, H = dk.clientHeight, w = Math.min(560, W - 380), h = Math.round(w * .75) + 92, x = Math.max(110, Math.round((W - w - 360) / 2)), y = Math.max(8, Math.round((H - h) / 2) - 20);
-    const d = cam.el.querySelector('.dcam'); if (d) d.classList.remove('small');
+    const d = cam.el.querySelector('.dcam'); if (d) d.classList.remove('small', 'diving');
+    cam.el.hidden = false; if (WINS.yap) WINS.yap.el.hidden = false;
     Object.assign(cam.el.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
     if (WINS.yap) { placeWin('yap', x + w + 6, y, 340, h); dockWins('feed', 'yap'); }
     const db = $('#dcam-dive'); if (db) db.hidden = true;
     const hn = $('#dcam-hint'); if (hn) hn.textContent = '';
+    focusWin('feed'); demoCamFrame(true, 0);
   }
   await wait(REDUCED ? 100 : 700);
   await demoFileIn(g);
@@ -385,6 +414,7 @@ async function demoGirlLeaves() {
   const sys = t => { const m = { who: 'sys', text: t, t: clockStr() }; S.logs.session.push(m); appendMsg('session', m); };
   sys(TL(`*** ${GIRLS[g].name} left the chat ***`, `*** ${GIRLS[g].name} đã rời khỏi cuộc trò chuyện ***`));
   toast('Yappy Yappy', TL(`<b>${esc(GIRLS[g].name)}</b> closed the temp chat.`, `<b>${esc(GIRLS[g].name)}</b> đã đóng cửa sổ chat tạm.`));
+  demoCamFrame(false, 700); await wait(REDUCED ? 50 : 750);
   await demoWalk('out');
   demoCamNoise(true); await wait(REDUCED ? 100 : 500); demoCamNoise(false);
   const sc = $('#dcam-scr'); if (sc) sc.classList.remove('live');
