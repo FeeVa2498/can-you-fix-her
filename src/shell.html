@@ -1915,6 +1915,48 @@ img.ic-art{display:block;object-fit:contain;image-rendering:auto;flex:none}
 #demoend.de-glitch .de-x2{opacity:.8;transform:translate(60px,-3px)}
 @keyframes dejit{50%{transform:translate(1px,-1px) skewX(-6deg)}}
 @media (prefers-reduced-motion:reduce){.de-redact,#demoend.de-dark .de-box,.de-redact .de-x2,.qk-big #desktop,#demoend.de-glitch .de-box,.de-x,#pixie.dizzy canvas,.dcam-girl.idle img{animation:none}}
+
+/* ===== v160: the artist's DIVE OS chrome (src/art/ui, set as --ui-* variables) ===== */
+.ui-art #desktop:not(.walled){background:var(--ui-bg-desktop) center/cover no-repeat}
+.ui-art #desktop:not(.walled)::before,.ui-art #desktop:not(.walled)::after{display:none}
+.ui-art .dicon img.ic-art{width:52px;height:52px;object-fit:contain;filter:none;image-rendering:auto}
+.ui-art .dicon > span:not(.badge){border:0;border-radius:0;padding:3px 9px 4px;background:var(--ui-button-iconname) center/100% 100% no-repeat;color:var(--ink)}
+.ui-art .dicon:hover > span:not(.badge),.ui-art .dicon:focus-visible > span:not(.badge){background-image:var(--ui-button-start);color:#fff}
+.ui-art .task img.ic-art,.ui-art #startmenu img.ic-art,.ui-art .titlebar img.ic-art,.ui-art .fitem img.ic-art,.ui-art .att img.ic-art,.ui-art #trayApps img.ic-art{filter:none;object-fit:contain}
+/* windows: title bar + buttons */
+.ui-art .win:not(.skin) .titlebar{background:var(--ui-popup-title) center/100% 100% no-repeat;border-bottom:2px solid var(--line)}
+.ui-art .win.inactive:not(.skin) .titlebar{background:var(--ui-popup-title) center/100% 100% no-repeat;filter:saturate(.35) brightness(1.08)}
+.ui-art .tbtn{background:var(--ui-button-mini) center/contain no-repeat;border:0;box-shadow:none;width:22px;height:22px;border-radius:0;font-size:0;color:transparent}
+.ui-art .tbtn[data-a=close]{background-image:var(--ui-button-x)}
+.ui-art .tbtn:hover{filter:brightness(1.08)}.ui-art .tbtn:active{transform:translateY(1px)}
+/* buttons */
+.ui-art .btn:not(.tbtn):not(#startbtn):not(.task){border:0;border-radius:10px;box-shadow:none;padding:6px 16px 9px;background:var(--ui-button-white) center/100% 100% no-repeat}
+.ui-art .btn.primary:not(.tbtn){background-image:var(--ui-button-pink);text-shadow:1px 1px 0 #c2439a}
+.ui-art .btn:not(.tbtn):not(#startbtn):not(.task):hover:not(:disabled){background-color:transparent;filter:brightness(1.05)}
+.ui-art .btn:not(.tbtn):not(#startbtn):not(.task):active:not(:disabled){transform:translateY(2px)}
+.ui-art .btn:not(.tbtn):not(#startbtn):not(.task):disabled{filter:grayscale(.8) opacity(.6)}
+.ui-art .btn:not(.tbtn):not(#startbtn):not(.task):focus-visible{outline:2px dashed var(--pink-deep);outline-offset:2px}
+/* taskbar */
+.ui-art #taskbar{background:var(--ui-tab-bar) center/100% 100% no-repeat;border-top:0;min-height:42px}
+.ui-art #startbtn{background:var(--ui-button-start) center/100% 100% no-repeat;border:0;box-shadow:none;padding:4px 14px 6px 10px;border-radius:0;gap:8px}
+.ui-art #startbtn.on{filter:brightness(1.08)}.ui-art #startbtn img.ic-art{width:24px;height:21px;filter:none}
+.ui-art .task{border:0;box-shadow:none;background:var(--ui-button-iconname) center/100% 100% no-repeat;padding:3px 10px 5px}
+.ui-art .task.on{background-image:var(--ui-tab-purple);color:#fff;text-shadow:1px 1px 0 var(--line)}
+.ui-art #tray{background:var(--ui-bg-day) center/100% 100% no-repeat;border:0;border-radius:0;padding:3px 16px 5px;min-height:28px;white-space:nowrap}
+.ui-art #clock{display:inline-flex;align-items:center;white-space:nowrap}.ui-art #soundbtn{display:inline-flex;align-items:center}
+.ui-art #soundbtn img.ic-art{width:14px;height:18px;filter:none;vertical-align:middle}
+.ui-art #clock .cl-ic img.ic-art{width:17px;height:17px;filter:none;vertical-align:-2px}
+/* start menu */
+.ui-art #startmenu{background:var(--ui-bg-start) 0 0/100% 100% no-repeat;border:0;border-radius:0;box-shadow:5px 6px 0 var(--shadow);width:260px}
+.ui-art #startmenu .side{width:17.8%;background:none;transform:none;writing-mode:horizontal-tb;padding:12px 0;display:flex;justify-content:center;align-items:flex-end;text-shadow:none}
+.ui-art #startmenu .side img{width:60%;max-width:22px;height:auto;image-rendering:auto}
+.ui-art #startmenu ul{padding:8px 8px 8px 6px}
+.ui-art #startmenu li button{border-radius:0;padding:7px 9px}
+.ui-art #startmenu li button:hover,.ui-art #startmenu li button:focus-visible{background:var(--ui-selected-button) center/100% 100% no-repeat;color:var(--ink)}
+.ui-art #startmenu hr{border:0;height:2px;background:var(--ui-dash-start) center/100% 100% no-repeat;margin:4px 2px}
+/* toasts */
+.ui-art .toast{border:0;border-radius:0;box-shadow:none;background:var(--ui-bg-noti-corner) center/100% 100% no-repeat;filter:drop-shadow(4px 5px 0 var(--shadow))}
+.ui-art .toast .tb{background:var(--ui-popup-title) center/100% 100% no-repeat;border-bottom:0;margin:3px 3px 0;border-radius:8px 8px 0 0}
 </style>
 <div id="app">
   <main id="desktop" aria-label="DIVE OS desktop">
