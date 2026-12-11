@@ -181,7 +181,7 @@ function langPicker() {
   return new Promise(res => {
     const el = document.createElement('div'); el.id = 'langpick'; el.className = 'no-tr';
     el.innerHTML = `<div class="lp-box" role="dialog" aria-label="Language / Ngôn ngữ"><button class="btn" data-l="en">English</button><button class="btn" data-l="vi">Tiếng Việt</button></div>`;
-    document.body.appendChild(el);
+    document.body.appendChild(el); if (typeof winPop === 'function') winPop(el.querySelector('.lp-box'));
     el.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { try { auInit(); SFX.click(); } catch (e) { } setLang(b.dataset.l, { quiet: true }); el.classList.add('out'); setTimeout(() => { el.remove(); res(b.dataset.l); }, REDUCED ? 0 : 280); });
     el.querySelector('[data-l]').focus();
   });

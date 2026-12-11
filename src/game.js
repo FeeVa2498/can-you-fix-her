@@ -2213,7 +2213,7 @@ function setupScreen() {
       </div></div>
       <div class="su-foot"><span class="su-sync su-beta no-tr">${TL('Avatar Overrider 0.9.4-beta · experimental build, may be unstable', 'Avatar Overrider 0.9.4-beta · bản thử nghiệm, có thể không ổn định')}</span><div class="su-btns"><button class="btn primary" id="su-ok">Confirm</button></div></div></div></section>
       <div class="su-egg no-tr" id="su-egg" hidden aria-live="assertive"></div>`;   // name Easter eggs: a line at the bottom of the screen, outside the window
-    document.body.appendChild(el);
+    document.body.appendChild(el); winPop($('.win', el));   // the avatar creator opens with the same jelly pop
     const cv = $('#su-cv', el), paint = blink => drawAvatar(cv, P, blink);
     const upd = () => {
       $$('.set[data-k]', el).forEach(s => $$('[data-v]', s).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === P[s.dataset.k]))));
