@@ -666,7 +666,7 @@ function renderTasks() {
   const t = $('#tasks'); if (!t) return;
   const top = Object.entries(WINS).filter(([, w]) => !w.el.hidden).sort((a, b) => b[1].el.style.zIndex - a[1].el.style.zIndex)[0];
   const unread = Object.values(S.unread).reduce((a, b) => a + b, 0);
-  t.innerHTML = Object.entries(WINS).filter(([, w]) => !w.tray).map(([id, w]) => `<button class="btn task${top && top[0] === id ? ' on' : ''}${id === 'yap' && unread ? ' flash' : ''}" data-id="${id}" title="${esc(w.o.title)}">${icon(w.o.icon)}<span>${esc(w.o.title)}</span></button>`).join('');
+  t.innerHTML = Object.entries(WINS).filter(([, w]) => !w.tray && !w.el.classList.contains('wallmode')).map(([id, w]) => `<button class="btn task${top && top[0] === id ? ' on' : ''}${id === 'yap' && unread ? ' flash' : ''}" data-id="${id}" title="${esc(w.o.title)}">${icon(w.o.icon)}<span>${esc(w.o.title)}</span></button>`).join('');
   $$('.task', t).forEach(b => b.onclick = () => {
     const w = WINS[b.dataset.id]; SFX.click();
     if (!w.el.hidden && top && top[0] === b.dataset.id) { w.el.hidden = true; renderTasks(); } else { focusWin(b.dataset.id); if (b.dataset.id === 'yap') setViewCh('yap', yapCh); if (b.dataset.id === 'sess') renderView('sess'); }
@@ -2014,6 +2014,7 @@ function renderFeed() {
   const ks = typeof owKeys === 'function' ? owKeys(g) : null;
   box.innerHTML = [0, 1, 2].map(i => {
     const done = st.layer > i, cur = st.layer === i, k = ks && ks[i];
+    if (DEMO && i > 0 && !done) return `<div class="lyr na"><span class="n">Layer ${i + 1}</span><span class="na-t">${TL('Not available in the demo version', 'Không có trong bản demo')}</span></div>`;
     return `<div class="lyr${done ? ' done' : ''}${cur ? ' cur' : ''}"><span class="n">Layer ${i + 1}</span><div class="hp"><i style="width:${done ? 100 : k ? Math.min(100, k.have / k.need * 100) : 0}%"></i></div><span class="v">${done ? '✓' : cur && k ? `${k.have}/${k.need}` : '🔒'}</span></div>`;
   }).join('');
 }

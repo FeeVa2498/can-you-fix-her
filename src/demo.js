@@ -19,7 +19,8 @@ const STEAM_URL = 'https://store.steampowered.com/search/?term=Can+You+Fix+Her';
 const DEMO_WALL_TEXT = () => TL('NOT AVAILABLE IN THE DEMO', 'KHÔNG CÓ TRONG BẢN DEMO');
 const ROOM_ART = __ROOM_ART__;
 // where she sits in her room photo (x = centre, 0..1) and how tall she stands in the frame
-const ROOM_SPOT = { prim: { x: .5, h: 1.02 }, trix: { x: .5, h: 1.0 } };
+// close to the webcam: she's ~2× the frame height, so the frame shows her from the chest up (bot = how far her feet sit below the frame)
+const ROOM_SPOT = { prim: { x: .5, h: 2.05, bot: '-108%' }, trix: { x: .5, h: 2.0, bot: '-104%' } };
 // on her sprite (px): her two eyes (the silhouette keeps them white) and the middle of her head (where the dive zooms in)
 const DEMO_EYES = { prim: [[37, 30], [50, 30]], trix: [[55, 37], [67, 37]] }, DEMO_BRAIN = { prim: [44, 15], trix: [60, 17] };
 const DCOL = g => SEL_COL[g] || '#ff7eb6';
@@ -200,7 +201,7 @@ function demoCamOpen(g, big = true) {
         <div class="dcam-scr" id="dcam-scr">
           <div class="dcam-stage" id="dcam-stage">
             ${room ? `<img class="dcam-room" src="${room}" alt="">` : '<div class="dcam-room blank"></div>'}
-            <div class="dcam-girl" id="dcam-girl" style="--x:${spot.x};--h:${spot.h};aspect-ratio:${(A.w || 82)}/${(A.h || 170)}" hidden><img src="${A.body || ''}" alt="${esc(GIRLS[g].name)}"><canvas class="dcam-sil" width="${A.w || 82}" height="${A.h || 170}"></canvas><div class="emote" id="feed-emote" aria-live="polite"></div></div>
+            <div class="dcam-girl" id="dcam-girl" style="--x:${spot.x};--h:${spot.h};--bot:${spot.bot || '-6%'};aspect-ratio:${(A.w || 82)}/${(A.h || 170)}" hidden><img src="${A.body || ''}" alt="${esc(GIRLS[g].name)}"><canvas class="dcam-sil" width="${A.w || 82}" height="${A.h || 170}"></canvas><div class="emote" id="feed-emote" aria-live="polite"></div></div>
           </div>
           <canvas class="dcam-noise" id="dcam-noise" width="160" height="120"></canvas>
           <div class="dcam-diving" aria-live="polite"><b>DIVE</b><span>${TL('in process', 'đang tiến hành')}</span><i></i></div><div class="dcam-wait" id="dcam-wait">${TL('Waiting for patient', 'Đang chờ bệnh nhân')}<span class="dw-dots"></span></div>
@@ -259,7 +260,6 @@ async function demoFixit() {
   $('#dcam-wait').hidden = true; demoCamNoise(false); $('#dcam-scr').classList.add('live');
   await wait(REDUCED ? 100 : 1000);
   await demoWalk('in');
-  demoCamFrame(true);
   DCAM.busy = false;
   demoStartSession(g);
 }
@@ -357,7 +357,7 @@ async function demoDive(g) {
   // 3. the warp
   await demoWarp(g, REDUCED ? 300 : 2600);
   // 4. her mind is the desktop now
-  if (stage) { stage.classList.remove('zoomfx', 'dim'); demoCamFrame(true, 0); stage.style.transition = ''; }
+  if (stage) { stage.classList.remove('zoomfx', 'dim'); demoCamFrame(false, 0); stage.style.transition = ''; }
   if (girl) girl.classList.remove('sil');
   openWorld(g);
   if (g !== 'ray' && S.day === 1) bossTip('map');
@@ -400,7 +400,7 @@ async function demoSessionEnd(why) {
     if (WINS.yap) { placeWin('yap', x + w + 6, y, 340, h); dockWins('feed', 'yap'); }
     const db = $('#dcam-dive'); if (db) db.hidden = true;
     const hn = $('#dcam-hint'); if (hn) hn.textContent = '';
-    focusWin('feed'); demoCamFrame(true, 0);
+    focusWin('feed');
   }
   await wait(REDUCED ? 100 : 700);
   await demoFileIn(g);
@@ -414,7 +414,6 @@ async function demoGirlLeaves() {
   const sys = t => { const m = { who: 'sys', text: t, t: clockStr() }; S.logs.session.push(m); appendMsg('session', m); };
   sys(TL(`*** ${GIRLS[g].name} left the chat ***`, `*** ${GIRLS[g].name} đã rời khỏi cuộc trò chuyện ***`));
   toast('Yappy Yappy', TL(`<b>${esc(GIRLS[g].name)}</b> closed the temp chat.`, `<b>${esc(GIRLS[g].name)}</b> đã đóng cửa sổ chat tạm.`));
-  demoCamFrame(false, 700); await wait(REDUCED ? 50 : 750);
   await demoWalk('out');
   demoCamNoise(true); await wait(REDUCED ? 100 : 500); demoCamNoise(false);
   const sc = $('#dcam-scr'); if (sc) sc.classList.remove('live');
