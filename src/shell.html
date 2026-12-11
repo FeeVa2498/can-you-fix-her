@@ -1770,6 +1770,10 @@ img.ic-art{display:block;object-fit:contain;image-rendering:auto;flex:none}
 .dcam-scr.live .dcam-room{opacity:1}
 .dcam-stage.dim .dcam-room{filter:brightness(.18) saturate(.3) blur(1px)}
 .lyr.na .na-t{grid-column:2 / -1;font-size:13px;letter-spacing:.02em;color:var(--ink-soft,#6b5a86);font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dv-shake{animation:dvshake .11s linear infinite}
+@keyframes dvshake{0%{translate:0 0;rotate:0deg}25%{translate:-3px 2px;rotate:-1.5deg}50%{translate:2px -2px;rotate:1deg}75%{translate:3px 1px;rotate:-.5deg}100%{translate:0 0;rotate:0deg}}
+.dv-flash{position:fixed;inset:0;z-index:100000;pointer-events:none;background:radial-gradient(circle,#fff 0 40%,#ffe6f4 75%,#f6d2ff);opacity:0}
+.dive-on #icons .dicon{will-change:translate,rotate}
 .dcam-stage.zoomfx{filter:brightness(1.6) blur(1px)}
 .dcam-diving{display:none;position:absolute;inset:0;z-index:5;place-content:center;justify-items:center;gap:4px;text-align:center;color:#fff;background:repeating-linear-gradient(0deg,#0000 0 2px,#ffffff08 2px 3px),radial-gradient(color-mix(in srgb,var(--c) 45%,#0b0614),#05030a 75%);font-family:'VT323',monospace;letter-spacing:.12em;text-transform:uppercase}
 .dcam-diving b{font-size:44px;line-height:1;text-shadow:0 0 12px var(--c),0 0 2px #fff}

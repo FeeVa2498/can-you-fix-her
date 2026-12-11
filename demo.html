@@ -1775,6 +1775,10 @@ img.ic-art{display:block;object-fit:contain;image-rendering:auto;flex:none}
 .dcam-scr.live .dcam-room{opacity:1}
 .dcam-stage.dim .dcam-room{filter:brightness(.18) saturate(.3) blur(1px)}
 .lyr.na .na-t{grid-column:2 / -1;font-size:13px;letter-spacing:.02em;color:var(--ink-soft,#6b5a86);font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dv-shake{animation:dvshake .11s linear infinite}
+@keyframes dvshake{0%{translate:0 0;rotate:0deg}25%{translate:-3px 2px;rotate:-1.5deg}50%{translate:2px -2px;rotate:1deg}75%{translate:3px 1px;rotate:-.5deg}100%{translate:0 0;rotate:0deg}}
+.dv-flash{position:fixed;inset:0;z-index:100000;pointer-events:none;background:radial-gradient(circle,#fff 0 40%,#ffe6f4 75%,#f6d2ff);opacity:0}
+.dive-on #icons .dicon{will-change:translate,rotate}
 .dcam-stage.zoomfx{filter:brightness(1.6) blur(1px)}
 .dcam-diving{display:none;position:absolute;inset:0;z-index:5;place-content:center;justify-items:center;gap:4px;text-align:center;color:#fff;background:repeating-linear-gradient(0deg,#0000 0 2px,#ffffff08 2px 3px),radial-gradient(color-mix(in srgb,var(--c) 45%,#0b0614),#05030a 75%);font-family:'VT323',monospace;letter-spacing:.12em;text-transform:uppercase}
 .dcam-diving b{font-size:44px;line-height:1;text-shadow:0 0 12px var(--c),0 0 2px #fff}
@@ -10704,28 +10708,114 @@ async function demoDive(g) {
   if (DCAM.diving) return; DCAM.diving = true;
   const b = $('#dcam-dive'); if (b) { b.disabled = true; b.classList.remove('ready'); }
   const girl = $('#dcam-girl'), stage = $('#dcam-stage'), A = ART[g] || { w: 82, h: 170 };
-  // 1. she becomes a shadow in her colour, with white eyes
+  const [bx, by] = DEMO_BRAIN[g] || [40, 16];
+  // where her brain is on screen (before the camera moves)
+  let brain = null;
+  if (girl) { const r = girl.getBoundingClientRect(); brain = { x: r.left + bx / A.w * r.width, y: r.top + by / A.h * r.height }; }
+  // 1. she becomes a shadow in her colour, with white eyes; the desktop starts to shake
   demoSilhouette(g); if (girl) girl.classList.add('sil'); if (stage) stage.classList.add('dim');
   SFX.glitch && SFX.glitch(.3);
-  await wait(REDUCED ? 100 : 1100);
-  // 2. the camera pushes into her head
+  const loose = REDUCED ? [] : demoLooseThings();
+  loose.forEach(el => el.classList.add('dv-shake'));
+  SFX.rumble && SFX.rumble(.5);
+  await wait(REDUCED ? 100 : 1300);
+  // 2. the camera pushes into her head while everything on the desktop is pulled into it
   if (girl && stage) {
-    const bx0 = demoGirlBox(), [bx, by] = DEMO_BRAIN[g] || [40, 16], c = DCAM.cam || { s: 1, tx: 0, ty: 0 };
+    const bx0 = demoGirlBox(), c = DCAM.cam || { s: 1, tx: 0, ty: 0 };
     if (bx0) {
       const px = bx0.left + bx / A.w * bx0.gw, py = bx0.top + by / A.h * bx0.gh, qx = c.tx + c.s * px, qy = c.ty + c.s * py, s2 = c.s * 6;
       stage.style.transformOrigin = '0 0'; stage.style.transition = '';
       stage.style.transform = `translate(${qx - s2 * px}px,${qy - s2 * py}px) scale(${s2})`; stage.classList.add('zoomfx');
     }
   }
-  await wait(REDUCED ? 100 : 1200);
-  // 3. the warp
+  if (brain) demoSuck(loose, brain);
+  await wait(REDUCED ? 100 : 1500);
+  // 3. a flash, then the warp
+  await demoFlash();
   await demoWarp(g, REDUCED ? 300 : 2600);
   // 4. her mind is the desktop now
   if (stage) { stage.classList.remove('zoomfx', 'dim'); demoCamFrame(false, 0); stage.style.transition = ''; }
   if (girl) girl.classList.remove('sil');
+  loose.forEach(el => { el.classList.remove('dv-shake'); (el._suck || []).forEach(a => a.cancel()); el._suck = null; if (el.classList.contains('win')) el.hidden = true; });
   openWorld(g);
+  demoFloatIcons(true);
   if (g !== 'ray' && S.day === 1) bossTip('map');
   DCAM.diving = false;
+}
+// desktop icons + every open window except the webcam
+function demoLooseThings() {
+  const ws = Object.keys(WINS).filter(k => k !== 'feed' && !WINS[k].el.hidden).map(k => WINS[k].el);
+  return [...$$('#icons .dicon'), ...ws, ...(PIX.on && PIX.el ? [PIX.el] : [])];
+}
+// sucked into her head: each thing flies to the brain point, spinning and shrinking, one after another
+function demoSuck(els, to) {
+  els.forEach((el, i) => {
+    const r = el.getBoundingClientRect(), dx = to.x - (r.left + r.width / 2), dy = to.y - (r.top + r.height / 2);
+    const rot = (Math.random() < .5 ? -1 : 1) * (200 + Math.random() * 300), delay = 60 * i + Math.random() * 120;
+    el.classList.remove('dv-shake');
+    el._suck = [el.animate([
+      { translate: '0 0', scale: '1', rotate: '0deg', opacity: 1, filter: 'none' },
+      { translate: `${dx * .25}px ${dy * .25}px`, scale: '.85', rotate: `${rot * .15}deg`, opacity: 1, offset: .35 },
+      { translate: `${dx}px ${dy}px`, scale: '.02', rotate: `${rot}deg`, opacity: .2, filter: 'blur(2px) brightness(2)' }],
+      { duration: 900 + Math.random() * 250, delay, easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' })];
+  });
+}
+function demoFlash() {
+  return new Promise(res => {
+    const f = document.createElement('div'); f.className = 'dv-flash'; document.body.appendChild(f);
+    SFX.pop && SFX.pop();
+    f.animate([{ opacity: 0 }, { opacity: 1, offset: .25 }, { opacity: 1, offset: .55 }, { opacity: 0 }], { duration: REDUCED ? 120 : 520, easing: 'ease-out' }).onfinish = () => { f.remove(); res(); };
+    setTimeout(res, REDUCED ? 60 : 240);   // the warp starts under the flash
+  });
+}
+/* floating icons while diving: they bob and drift like things on water; the cursor pushes them */
+const FLOAT = { on: false, raf: 0, st: {}, mx: -1e4, my: -1e4, vx: 0, vy: 0, t: 0 };
+function demoFloatMove(e) { const now = performance.now(), dt = Math.max(8, now - (FLOAT.t || now - 16)); FLOAT.vx = (e.clientX - FLOAT.mx) / dt * 16; FLOAT.vy = (e.clientY - FLOAT.my) / dt * 16; if (FLOAT.mx < -1e3) FLOAT.vx = FLOAT.vy = 0; FLOAT.mx = e.clientX; FLOAT.my = e.clientY; FLOAT.t = now; }
+function demoFloatIcons(on) {
+  if (REDUCED) on = false;
+  if (!on) {
+    if (!FLOAT.on) return;
+    FLOAT.on = false; cancelAnimationFrame(FLOAT.raf); document.removeEventListener('pointermove', demoFloatMove);
+    $$('#icons .dicon').forEach(el => { el.animate([{ translate: el.style.translate || '0 0', rotate: el.style.rotate || '0deg' }, { translate: '0 0', rotate: '0deg' }], { duration: 900, easing: 'cubic-bezier(.3,1.3,.5,1)' }); el.style.translate = ''; el.style.rotate = ''; });
+    FLOAT.st = {}; return;
+  }
+  if (FLOAT.on) return;
+  FLOAT.on = true; FLOAT.st = {}; document.addEventListener('pointermove', demoFloatMove);
+  let last = performance.now();
+  const step = now => {
+    if (!FLOAT.on) return;
+    const dt = Math.min(3, (now - last) / 16.67); last = now;
+    const dk = $('#desktop'), D = dk.getBoundingClientRect();
+    $$('#icons .dicon').forEach((el, i) => {
+      const key = el.dataset.id || i;
+      let s = FLOAT.st[key];
+      if (!s) {
+        el.style.translate = ''; el.style.rotate = '';
+        const r = el.getBoundingClientRect();
+        s = FLOAT.st[key] = { hx: r.left, hy: r.top, w: r.width, h: r.height, x: 0, y: 0, vx: (Math.random() - .5) * 1.2, vy: (Math.random() - .5) * 1.2, ph: Math.random() * 6.28, sp: .7 + Math.random() * .6, wx: Math.random() * 6.28, wy: Math.random() * 6.28 };
+      }
+      // slow wandering current + gentle bob
+      s.wx += .004 * dt; s.wy += .0033 * dt;
+      s.vx += Math.cos(s.wx + i) * .012 * dt; s.vy += Math.sin(s.wy + i * 1.7) * .012 * dt;
+      // the cursor sweeps them like a hand through water
+      const cx = s.hx + s.x + s.w / 2, cy = s.hy + s.y + s.h / 2, dx = cx - FLOAT.mx, dy = cy - FLOAT.my, d = Math.hypot(dx, dy), R = 110;
+      if (d < R) { const k = (1 - d / R); s.vx += (dx / (d || 1)) * k * .9 * dt + FLOAT.vx * k * .12; s.vy += (dy / (d || 1)) * k * .9 * dt + FLOAT.vy * k * .12; }
+      // water drag, speed cap
+      s.vx *= Math.pow(.975, dt); s.vy *= Math.pow(.975, dt);
+      const sp = Math.hypot(s.vx, s.vy); if (sp > 9) { s.vx *= 9 / sp; s.vy *= 9 / sp; }
+      s.x += s.vx * dt; s.y += s.vy * dt;
+      // stay on screen (above the taskbar), bounce softly off the edges
+      const minX = D.left + 4 - s.hx, maxX = D.right - s.w - 4 - s.hx, minY = D.top + 4 - s.hy, maxY = D.bottom - s.h - 6 - s.hy;
+      if (s.x < minX) { s.x = minX; s.vx = Math.abs(s.vx) * .6; } if (s.x > maxX) { s.x = maxX; s.vx = -Math.abs(s.vx) * .6; }
+      if (s.y < minY) { s.y = minY; s.vy = Math.abs(s.vy) * .6; } if (s.y > maxY) { s.y = maxY; s.vy = -Math.abs(s.vy) * .6; }
+      s.ph += .035 * s.sp * dt;
+      const bob = Math.sin(s.ph) * 6, tilt = Math.sin(s.ph * .7 + 1) * 6 + s.vx * 1.5;
+      el.style.translate = `${s.x.toFixed(1)}px ${(s.y + bob).toFixed(1)}px`; el.style.rotate = `${tilt.toFixed(1)}deg`;
+    });
+    FLOAT.vx *= .8; FLOAT.vy *= .8;
+    FLOAT.raf = requestAnimationFrame(step);
+  };
+  FLOAT.raf = requestAnimationFrame(step);
 }
 // gameplay as the wallpaper: the Fix-it window fills the desktop under the icons; webcam + chat stay on the right
 function demoWallMode() {
@@ -10754,6 +10844,7 @@ async function demoSessionEnd(why) {
   S.dayOver = true; dropSessionTalk();
   glitch('soft');
   await demoWarp(g, REDUCED ? 200 : 1000, true);
+  demoFloatIcons(false);
   if (typeof owClose === 'function') owClose(); closeWin('fixit'); document.body.classList.remove('dive-on');
   // the webcam comes back, big, with the chat beside it
   const cam = WINS.feed; if (cam) {
