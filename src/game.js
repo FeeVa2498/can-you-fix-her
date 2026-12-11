@@ -38,7 +38,7 @@ const GIRLS = {
 const ORDER = ['prim', 'trix', 'paige', 'vel'];
 const PLAYABLE = ['prim', 'trix', 'paige', 'vel'];
 const LAST_DAY = 14, NIGHT_CHATS = 2;
-const DAY_START = 9 * 60, DAY_END = 17 * 60;   // her stamina for the day: every gameplay input costs a minute
+const DAY_START = 9 * 60, DAY_END = (DEMO ? 13 : 17) * 60;   // her stamina for the day: every gameplay input costs a minute (the demo has half: 240 inputs)
 const staminaPct = () => Math.max(0, Math.round((DAY_END - S.mins) / (DAY_END - DAY_START) * 100));
 const SPECIAL = { 7: 'postcard', 10: 'inspection', 12: 'showcase' };
 const SHOWCASE_DAY = 12;
