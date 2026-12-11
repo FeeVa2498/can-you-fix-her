@@ -42,7 +42,9 @@ const TRACKS = [
       ch.forEach((m, i) => { mbNote(mt(m), t + i * .04, B * .7, .03, 'sine', { a: .02, r: 1.4 }); mbNote(mt(m) * 2.005, t + i * .04, .4, .006, 'sine'); });
       mbNote(mt(ch[0] - 24), t, s * 3, .1, 'sine'); mbNote(mt(ch[0] - 24), t + s * 5, s * 2, .07, 'sine');
       [2, 6].forEach(i => mbHat(t + i * s, .015, 3500, .08)); if (Math.random() < .6) mbNote(mt(ch[4] + 12), t + s * 5.5, .5, .02, 'triangle'); } },
-  { id: 'holiday', title: 'Boss on Holiday', by: 'r.admin', bpm: 120, vibe: 'boss',
+  { id: 'holiday', title: 'Holiday', by: 'r.admin', bpm: 120, vibe: 'boss',
+    // demo: the arranged version with a lead (4 bars of backing, then the whistle). The intro plays once, bars 4–28 loop.
+    ...(DEMO ? { file: 'audio/holiday.mp3', loopStart: 8, loopEnd: 56, gain: .5 } : {}),
     bar(t, k, B) { const ch = [[62, 65, 69, 72], [55, 59, 62, 65], [60, 64, 67, 71], [57, 61, 64, 67]][k % 4], s = B / 8;
       [0, 3, 6].forEach(i => ch.slice(1).forEach(m => mbNote(mt(m), t + i * s, s * .8, .022, 'triangle', { r: .08 })));
       mbNote(mt(ch[0] - 12), t, s * 2.5, .08, 'triangle'); mbNote(mt(ch[0] - 5), t + s * 3, s * 1.5, .06, 'triangle'); mbNote(mt(ch[0] - 12), t + s * 4, s * 2, .07, 'triangle');
@@ -89,6 +91,7 @@ function mbNewBus() { const g = AU.ctx.createGain(); g.gain.value = 0; g.connect
 function mbStopTrack() {
   clearInterval(MB.timer); MB.timer = 0;
   if (MB.el) { const el = MB.el; MB.el = null; el.pause(); }
+  if (MB.src) { try { MB.src.stop(); } catch (e) { } MB.src = null; }
   if (MB.bus && AU.ctx) { const old = MB.bus; old.gain.cancelScheduledValues(AU.ctx.currentTime); old.gain.setValueAtTime(0, AU.ctx.currentTime); setTimeout(() => { try { old.disconnect(); } catch (e) { } }, 2500); mbNewBus(); }
 }
 function mbPlay(id) {
@@ -100,7 +103,8 @@ function mbPlay(id) {
   MB.cur = T.id; MB.playing = true; MB.bar = 0;
   if (T.prim) { S.flags['heard_' + T.id] = true; S.flags.heard_prim_song = true; }
   const ctx = AU.ctx;
-  if (T.file) {
+  if (T.file && T.loopEnd) mbPlayBuffer(T);
+  else if (T.file) {
     const el = new Audio(T.file); el.loop = true; el.volume = MB.vol * .55 * (AU.on ? 1 : 0); MB.el = el; el.play().catch(() => { });
   } else {
     MB.bus.gain.setValueAtTime(MB.vol * .9, ctx.currentTime);
@@ -109,6 +113,25 @@ function mbPlay(id) {
     sched(); MB.timer = setInterval(sched, 300);
   }
   mbRender();
+}
+// a recorded track with an intro: decoded once, played through the track bus with sample-exact loop points.
+// The mp3 decoder may add a little silence at the start: the first loud sample (bar 1's kick) marks real 0.
+const MB_BUF = {};
+function mbLoadBuf(T) {
+  return MB_BUF[T.id] = MB_BUF[T.id] || fetch(T.file).then(r => r.arrayBuffer()).then(ab => AU.ctx.decodeAudioData(ab)).then(buf => {
+    const d = buf.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .02) i++;
+    return { buf, off: Math.max(0, i - 8) / buf.sampleRate };
+  }).catch(e => { delete MB_BUF[T.id]; throw e; });
+}
+function mbPlayBuffer(T) {
+  const bus = MB.bus, id = T.id;
+  bus.gain.setValueAtTime(MB.vol * (T.gain || .5), AU.ctx.currentTime);
+  mbLoadBuf(T).then(({ buf, off }) => {
+    if (MB.cur !== id || !MB.playing || MB.bus !== bus) return;
+    const src = AU.ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    src.loopStart = off + T.loopStart; src.loopEnd = Math.min(buf.duration, off + T.loopEnd);
+    src.connect(bus); src.start(AU.ctx.currentTime + .02, off); MB.src = src;
+  }).catch(() => { });
 }
 function mbPause() { MB.playing = false; mbStopTrack(); mbRender(); }
 function mbStep(d) { const L = mbTracks(), i = L.findIndex(t => t.id === MB.cur), n = L[(i + d + L.length) % L.length]; MB.vibe = false; mbSave(); MB.playing = false; mbPlay(n.id); }
@@ -125,7 +148,7 @@ setInterval(() => {
   if (!mbInstalled() || !MB.vibe || !MB.playing) return;
   const want = TRACKS.find(t => t.vibe === mbContext()); if (want && want.id !== MB.cur) { MB.playing = false; mbPlay(want.id); }
 }, 1200);
-function mbSetVol(v) { MB.vol = v; mbSave(); if (MB.el) MB.el.volume = v * .55 * (AU.on ? 1 : 0); else if (MB.bus && MB.playing) MB.bus.gain.setTargetAtTime(v * .9, AU.ctx.currentTime, .1); }
+function mbSetVol(v) { MB.vol = v; mbSave(); if (MB.el) MB.el.volume = v * .55 * (AU.on ? 1 : 0); else if (MB.bus && MB.playing) { const T = TRACKS.find(t => t.id === MB.cur); MB.bus.gain.setTargetAtTime(v * (T && T.loopEnd ? (T.gain || .5) : .9), AU.ctx.currentTime, .1); } }
 
 /* ---------------- MusicBox.exe: the old compact skin (kept; not used since the bunny skin, v118) ---------------- */
 function openMusicBoxClassic() {
