@@ -50,7 +50,7 @@ function fresh() {
   const g = {}; ORDER.forEach(k => g[k] = { layer: 0, dmg: 0, lvl: 0, ex: 0, sessions: 0, doneDay: 0, gone: false, nt: 0 });
   return {
     player: null, day: 1, phase: 'day', mins: 9 * 60, g, dayOver: false,
-    inv: [], apps: ['Newsie.exe'], appDay: { 'Newsie.exe': 1 }, mementos: [], know: [], flags: {}, seen: {},
+    inv: [], apps: DEMO ? [] : ['Newsie.exe'], appDay: DEMO ? {} : { 'Newsie.exe': 1 }, /* the demo gets Newsie from HR's mail on night 1 */ mementos: [], know: [], flags: {}, seen: {},
     jt: { warm: 0, cold: 0, missed: 0 }, desk: { hide: [], bin: false }, wall: 0, binPass: String(1000 + Math.floor(Math.random() * 9000)),
     logs: { boss: [], session: [], prim: [], trix: [], paige: [], vel: [], news: [] }, unread: { boss: 0, prim: 0, trix: 0, paige: 0, vel: 0, news: 0 },
     active: null, queue: [], dyn: {}, session: null, route: [],
@@ -123,7 +123,7 @@ const SFX = {
   win() { if (!AU.ctx) return; const t = AU.ctx.currentTime;[523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, t + i * .08, .6, .09, 'triangle')); },
   shatter() { if (!AU.ctx) return; noiseHit(0, .6, 1200, .3); const t = AU.ctx.currentTime;[1568, 1175, 880, 587].forEach((f, i) => tone(f, t + i * .07, .3, .08, 'square')); },
   rumble() { if (!AU.ctx) return; noiseHit(0, 1.6, 160, .9, null, true); tone(38, 0, 1.5, .35, 'sine'); tone(52, 0, 1.2, .2, 'sine'); },
-  vibrate() { if (!AU.ctx) return; const t = AU.ctx.currentTime; for (let i = 0; i < 6; i++) tone(95, t + i * .09, .06, .12, 'square'); },
+  vibrate() { },   // apps that shake for a notification make no sound (v147: the shake is enough)
   rewind() { if (!AU.ctx) return; const t = AU.ctx.currentTime; for (let i = 0; i < 8; i++) tone(1600 - i * 150, t + i * .04, .05, .06, 'square'); },
   // a CRT power surge: a thump, a falling whine and static
   overload() { if (!AU.ctx) return; const t = AU.ctx.currentTime; noiseHit(0, .9, 900, .5); tone(55, t, .6, .4, 'sine'); for (let i = 0; i < 10; i++) tone(2400 - i * 210, t + i * .05, .06, .07, 'sawtooth'); tone(30, t + .1, 1, .3, 'square'); },
@@ -358,7 +358,8 @@ function renderView(key) {
   const ch = v.ch, head = $('.chat-head', v.root);
   if (ch === 'session') {
     const g = S.session ? S.session.g : null;
-    head.innerHTML = g ? `${avHTML(g)}<div class="who"><b>${esc(GIRLS[g].name)}</b><span>session_${g}.tmp · temporary · deletes when the session ends</span></div>` : '<div class="who"><b>session.tmp</b><span>no active session</span></div>';
+    head.innerHTML = g && DEMO ? `<span class="grp-av">${avHTML(g)}${avHTML('boss')}${avHTML('me')}</span><div class="who"><b>${TL('Group', 'Nhóm')} · ${esc(GIRLS[g].name)}, Boss, ${TL('you', 'bạn')}</b><span>session_${g}.tmp · ${TL('temporary · deletes when the session ends', 'tạm thời · tự xoá khi hết phiên')}</span></div>`
+      : g ? `${avHTML(g)}<div class="who"><b>${esc(GIRLS[g].name)}</b><span>session_${g}.tmp · temporary · deletes when the session ends</span></div>` : '<div class="who"><b>session.tmp</b><span>no active session</span></div>';
   } else head.innerHTML = `${avHTML(ch)}<div class="who"><b>${esc(WHO[ch].name)}</b><span>${esc(chStatus(ch))}</span></div>`;
   const log = $('.chat-log', v.root);
   log.innerHTML = S.logs[ch].length ? S.logs[ch].map(msgHTML).join('') : '<div class="msg sys ph">*** no messages yet ***</div>';
@@ -450,7 +451,8 @@ async function say(ch, n, tok) {
   if (S.phase !== 'day') tick(); const m = { who: sp, text: n.text, t: clockStr(), emo: n.emotion || undefined };
   if (ch === 'session' && PORTRAIT[sp] && n.emotion) setFeedEmo(n.emotion);
   S.logs[ch].push(m);
-  if (ch === 'session' && GIRLS[sp] && liveViews(ch).length) SFX.chime();   // she wrote in the temp chat: a message sound, so you notice while playing
+  if (ch === 'session' && GIRLS[sp] && liveViews(ch).length) SFX.chime();
+  if (DEMO && S.flags.demoFallen && ch === 'boss' && sp === 'boss') { SFX.chime(); toast('Yappy Yappy · Boss', esc(n.text), () => focusWin('yap')); }   // the chat fell onto the taskbar: Boss's lines also pop up   // she wrote in the temp chat: a message sound, so you notice while playing
   if (liveViews(ch).length) {
     const els = appendMsg(ch, { ...m, text: '' });
     await Promise.all(els.map(el => typeInto(el.querySelector('.tx') || el, n.text)));
@@ -593,6 +595,7 @@ function handleEnd(n) {
     case 'RK_MAP': rkMap(); break;
     case 'RK_FILES': rkFiles(); break;
     case 'RK_END': rkEnd(); break;
+    default: if (DEMO && typeof demoTrigger === 'function') demoTrigger(n.trigger_event); break;
     case 'SHOW_DONE': renderShowcase(); if (PLAYABLE.filter(k => met(k)).every(k => S.show[k])) setTimeout(() => runDialogue(seq('boss', 'boss', [{ lines: ['Lovely! Like the Louvre, but with more glitter and fewer Mona Lisas.', 'I\'m keeping everyone\'s pieces. That\'s it for today. Go rest.'] }])), 900), setTimeout(() => { S.flags.nightAfter = true; }, 1500); break;
   }
   save();
@@ -789,7 +792,7 @@ function openYap(ch) {
 const onSite = k => GIRLS[k].built && !S.g[k].gone && S.day >= GIRLS[k].from;
 function renderBuddies() {
   const el = $('#yap-buddies'); if (!el) return;
-  const typing = ch => S.phase === 'night' && !S.active && (ch === 'boss' ? S.night.bossPending : girlWaiting(ch) && canNightChat(ch));
+  const typing = ch => S.phase === 'night' && !S.active && (ch === 'boss' ? S.night.bossPending : !!S.g[ch] && girlWaiting(ch) && canNightChat(ch));
   const row = (ch, sub) => `<button class="buddy${yapCh === ch ? ' sel' : ''}" data-ch="${ch}">${avHTML(ch)}<span>${esc(WHO[ch].name)}<small class="${typing(ch) ? 'dots' : ''}">${esc(typing(ch) ? 'typing' : sub)}</small></span>${S.unread[ch] ? `<span class="un">${S.unread[ch]}</span>` : ''}</button>`;
   const gstat = k => S.g[k].gone ? 'offline' : (S.phase === 'night' && canNightChat(k)) || (S.phase === 'day') ? 'online' : 'offline';
   const people = PLAYABLE.filter(k => met(k) && (S.g[k].sessions > 0 || S.logs[k].length) && !(k === 'prim' && S.flags.prim_erased));
@@ -1554,7 +1557,8 @@ async function goNight() {
   Object.keys(WINS).forEach(id => { if (id !== 'music') closeWin(id); });   // the night starts on a clean desktop: everything closes but MusicBox
   applyAtmos(); refresh();
   await lockScreen('Shift over');
-  if (S.day === 1 && !S.flags.policyMail) { S.flags.policyMail = true; sendMail({ from: 'dive', subject: TL('Facility policy', 'Quy định của cơ sở'), body: TL('Welcome to the DIVE facility.\n\n1. Staff and patients may not leave the premises until all treatments are complete.\n2. During seismic events, remain indoors.\n3. Do not discuss your training. You have completed it.\n\n— DIVE Administration', 'Chào mừng đến với cơ sở DIVE.\n\n1. Nhân viên và bệnh nhân không được rời khỏi khuôn viên cho đến khi mọi đợt điều trị hoàn tất.\n2. Khi có động đất, hãy ở yên trong nhà.\n3. Không bàn về khoá đào tạo của bạn. Bạn đã hoàn thành nó.\n\n— Ban Quản lý DIVE') }); }
+  if (S.day === 1 && !S.flags.policyMail && !DEMO) {   // the demo keeps 'nobody leaves' for Boss to drop on day 2
+ S.flags.policyMail = true; sendMail({ from: 'dive', subject: TL('Facility policy', 'Quy định của cơ sở'), body: TL('Welcome to the DIVE facility.\n\n1. Staff and patients may not leave the premises until all treatments are complete.\n2. During seismic events, remain indoors.\n3. Do not discuss your training. You have completed it.\n\n— DIVE Administration', 'Chào mừng đến với cơ sở DIVE.\n\n1. Nhân viên và bệnh nhân không được rời khỏi khuôn viên cho đến khi mọi đợt điều trị hoàn tất.\n2. Khi có động đất, hãy ở yên trong nhà.\n3. Không bàn về khoá đào tạo của bạn. Bạn đã hoàn thành nó.\n\n— Ban Quản lý DIVE') }); }
   if (S.mailQueue && S.mailQueue.length) { const q = S.mailQueue; S.mailQueue = []; for (const m of q) { sendMail(m); await wait(700); } }
   S.unread.boss = (S.unread.boss || 0) + 1;
   PLAYABLE.forEach(g => { if (girlWaiting(g)) S.unread[g] = (S.unread[g] || 0) + 1; });
@@ -1996,12 +2000,13 @@ function buildFeed(b, g) {
 }
 function setFeedEmo(emo) {
   if (!S.session) return; S.session.emo = emo;
-  const st = $('#feed-stage'), em = $('#feed-emote'); if (!st || !em) return;
+  const st = $('#feed-stage'), em = $('#feed-emote'); if (em && !st) { em.textContent = EMOTE[emo] || ''; em.className = 'emote e-' + emo + (EMOTE[emo] ? ' on' : ''); return; }   // the demo's webcam
+  if (!st || !em) return;
   em.textContent = EMOTE[emo] || ''; em.className = 'emote e-' + emo + (EMOTE[emo] ? ' on' : '');
   st.className = 'feed-stage'; void st.offsetWidth; st.classList.add('mv-' + emo);
 }
 function renderFeed() {
-  const st0 = $('#feed-stage'); if (!st0 || !S.session) return;
+  const st0 = $('#feed-stage') || $('#dcam-stage'); if (!st0 || !S.session) return;
   const g = S.session.g, st = S.g[g], G = GIRLS[g];
   const box = $('#feed-layers'); if (!box) return;
   const ks = typeof owKeys === 'function' ? owKeys(g) : null;
@@ -2328,7 +2333,7 @@ async function main() {
   if (saved && saved.player) {
     // autosave: continue from the last checkpoint, no menus
     S = Object.assign(fresh(), saved); S.tq = null; S.tqNext = null;   // a timed question does not survive a reload
-    if (!S.apps.includes('Newsie.exe')) { S.apps.unshift('Newsie.exe'); S.appDay = S.appDay || {}; if (S.appDay['Newsie.exe'] == null) S.appDay['Newsie.exe'] = S.day; }   // v140: Newsie ships with DIVE OS
+    if (!DEMO && !S.apps.includes('Newsie.exe')) { S.apps.unshift('Newsie.exe'); S.appDay = S.appDay || {}; if (S.appDay['Newsie.exe'] == null) S.appDay['Newsie.exe'] = S.day; }   // v140: Newsie ships with DIVE OS
     S.active = null; S.queue = []; S.dyn = {}; S.session = null;
     await bootOS();
     if (S.flags.testRun) testRunBanner();

@@ -51,6 +51,10 @@ js = js.replace('__MBX_ART__', json.dumps(mbx))
 nw_dir = P('src', 'art', 'news')
 nws = {f.rsplit('.', 1)[0]: ('data:image/jpeg;base64,' if f.endswith('.jpg') else 'data:image/png;base64,') + base64.b64encode(open(os.path.join(nw_dir, f), 'rb').read()).decode() for f in sorted(os.listdir(nw_dir)) if f.endswith(('.jpg', '.png'))} if os.path.isdir(nw_dir) else {}
 js = js.replace('__NEWS_ART__', json.dumps(nws))
+# patient rooms for the demo's webcam (src/art/rooms/*.jpg): Prim's room (day 1), Trix's checkered room (day 2)
+rm_dir = P('src', 'art', 'rooms')
+rms = {f.rsplit('.', 1)[0]: 'data:image/jpeg;base64,' + base64.b64encode(open(os.path.join(rm_dir, f), 'rb').read()).decode() for f in sorted(os.listdir(rm_dir)) if f.endswith('.jpg')} if os.path.isdir(rm_dir) else {}
+js = js.replace('__ROOM_ART__', json.dumps(rms))
 # desktop icons drawn by the artist (src/art/icons/<name>.png) replace the code-drawn SVG of the same name
 ic_dir = P('src', 'art', 'icons')
 ics = {f[:-4]: 'data:image/png;base64,' + base64.b64encode(open(os.path.join(ic_dir, f), 'rb').read()).decode() for f in sorted(os.listdir(ic_dir)) if f.endswith('.png')} if os.path.isdir(ic_dir) else {}

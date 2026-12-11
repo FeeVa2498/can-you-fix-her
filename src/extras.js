@@ -20,7 +20,7 @@ function launchApp(name, open) {
   const [ic, l1, l2] = APP_BOOT[name] || ['exe', name, 'starting…'];
   const ms = REDUCED ? 300 : 2000 + Math.random() * 1000;
   pcBusy && pcBusy(ms / 100 | 0);
-  if (name === 'MusicBox.exe' && typeof mbSplash === 'function' && mbSplash(bid, ms, l1, l2, open)) return;   // the bunny boots in its own skin
+  // every app boots in the same popup (v147: MusicBox no longer boots as a tiny bunny; mbSplash is kept, unused)
   openWin(bid, { title: name, icon: ic, w: 340, h: 170, render: b => {
     b.innerHTML = `<div class="boot b-${ic}"><div class="boot-ic">${icon(ic)}</div><div><b>${esc(l1)}</b><p class="boot-st">${esc(l2)}</p><div class="ldbar"><i></i></div></div></div>`;
     const bar = $('.ldbar i', b), t0 = performance.now();

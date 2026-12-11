@@ -101,7 +101,7 @@ const NEWS_TABS = [
 const NEWSIE = { tab: 'front' };
 const NEWS_ART = __NEWS_ART__;
 // the front-page photo is a cat every day, except one: a real dog (a photo from the team), caught mid-caption
-const NEWS_DOG_DAY = 3;
+const NEWS_DOG_DAY = DEMO ? 2 : 3;   // the demo is two days long: issue 1 Maxwell (a photo), issue 2 the dog
 // Newsie's own calendar: issue #1 is the day it was installed (it's Vel's layer-1 gift, so it can arrive any day).
 // The Test chamber's preview bar sets NEWSIE.preview to look at any issue.
 function newsStart() { S.appDay = S.appDay || {}; if (S.appDay['Newsie.exe'] == null) S.appDay['Newsie.exe'] = S.day || 1; return S.appDay['Newsie.exe']; }   // older saves: from the first time it's opened
@@ -133,6 +133,7 @@ function newsRender1(b) {
     const picks = ['travel', 'games', 'music', 'odds', 'health', 'tech'].map(k => [k, newsTab(k)[0]])   // each section's current cover story.filter(x => x[1]).slice(d % 2, d % 2 + 4);
     page = `<div class="nz-cover"><div class="nz-mast">Newsie<i>!</i></div><div class="nz-issue">ISSUE #${String(d).padStart(2, '0')} · DAY ${d} · FREE · 100% TRUE*</div>
       ${d === NEWS_DOG_DAY && NEWS_ART.dog_of_the_day ? `<figure class="nz-pola dog"><img src="${NEWS_ART.dog_of_the_day}" alt="a dog, lying on a tiled floor"><figcaption class="no-tr">Cat of the da... <b>WAIT that's a dog?!</b></figcaption><span class="nz-tape"></span></figure>`
+        : d === 1 && NEWS_ART.maxwell ? `<figure class="nz-pola photo"><img src="${NEWS_ART.maxwell}" alt="a black and white cat, loafing"><span class="nz-catname no-tr">maxwell</span><figcaption>cat of the day ♡</figcaption><span class="nz-tape"></span></figure>`
         : `<figure class="nz-pola"><canvas width="96" height="64" id="nw-cat"></canvas><span class="nz-catname no-tr">${esc((MEME_CATS[d] || MEME_CATS[1])[0])}</span><figcaption>cat of the day ♡</figcaption><span class="nz-tape"></span></figure>`}
       <div class="nz-hl"><span class="nz-burst">BREAKING!!</span><h2><mark>${esc(hl)}</mark></h2><p>${esc(sub)}</p>${by}</div>
       <ul class="nz-lines">${picks.map(([k, s]) => { const T = NEWS_TABS.find(t => t[0] === k); return `<li><button data-t="${k}" style="--c:${T[3]}"><b>${T[2]} ${esc(T[1].toUpperCase())}</b> ${esc(s[0])} →</button></li>`; }).join('')}</ul>
@@ -322,7 +323,7 @@ function pixieOn() {
   const el = document.createElement('div'); el.id = 'pixie'; el.innerHTML = `<canvas width="24" height="24"></canvas><div class="px-say"></div>`; document.body.appendChild(el); PIX.el = el;
   const B = pixieBounds(); PIX.x = (B.l + B.r) / 2; PIX.y = B.b - 40; PIX.tx = PIX.x; PIX.ty = B.t + 80; PIX.mode = 'fly';
   let down = null;
-  el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); down = { x: e.clientX, y: e.clientY, t: performance.now(), drag: false }; });
+  el.addEventListener('pointerdown', e => { e.preventDefault(); if (PIX.mode === 'script') return; el.setPointerCapture(e.pointerId); down = { x: e.clientX, y: e.clientY, t: performance.now(), drag: false }; });
   el.addEventListener('pointermove', e => { if (!down) return;
     if (!down.drag && (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5 || performance.now() - down.t > 220)) { down.drag = true; pixieMenu(false); PIX.mode = 'held'; el.classList.add('held'); }
     if (down.drag) { PIX.x = e.clientX - 48; PIX.y = e.clientY - 40; } });
@@ -348,12 +349,12 @@ function pixieStep(now) {
     const sp = Math.hypot(PIX.vx, PIX.vy), max = PIX.mode === 'go' ? 11 : 1.7; if (sp > max) { PIX.vx *= max / sp; PIX.vy *= max / sp; }
     PIX.x += PIX.vx; PIX.y += PIX.vy;
   }
-  if (PIX.mode !== 'held') { PIX.x = clamp(PIX.x, B.l - 10, B.r + 10); PIX.y = clamp(PIX.y, B.t - 10, B.b + 10); }
-  const bob = PIX.mode === 'nap' || PIX.menu ? 0 : Math.sin(now / 320) * 6;
-  el.style.transform = `translate(${PIX.x}px,${PIX.y + bob}px)`;
-  el.classList.toggle('left', PIX.vx < -.3);
+  if (PIX.mode !== 'held' && PIX.mode !== 'script') { PIX.x = clamp(PIX.x, B.l - 10, B.r + 10); PIX.y = clamp(PIX.y, B.t - 10, B.b + 10); }
+  const bob = PIX.mode === 'nap' || PIX.mode === 'script' || PIX.menu ? 0 : Math.sin(now / 320) * 6;
+  el.style.transform = `translate(${PIX.x}px,${PIX.y + bob}px) rotate(${PIX.rot || 0}deg)`;   // 'script': the demo's quake moves her (PIX.rot, PIX.face)
+  el.classList.toggle('left', PIX.mode === 'script' ? PIX.face < 0 : PIX.vx < -.3);
   if ((now / 110 | 0) !== PIX.t) { PIX.t = now / 110 | 0; pixieDraw($('canvas', el), PIX.t % 2, PIX.mode === 'nap'); }
-  if (PIX.mode !== 'nap' && Math.random() < (PIX.mode === 'go' ? .5 : .08)) pixieDust(PIX.x + 44, PIX.y + 64 + bob, 1);
+  if (PIX.mode !== 'nap' && PIX.mode !== 'script' && Math.random() < (PIX.mode === 'go' ? .5 : .08)) pixieDust(PIX.x + 44, PIX.y + 64 + bob, 1);
   if (PIX.menu) PIX.menu.style.transform = `translate(${PIX.x + 48}px,${PIX.y + 46}px)`;
 }
 function pixieDraw(cv, f, sleep) {
@@ -552,7 +553,7 @@ function snapFilter(c, f) {
 }
 function openSnap(sel) {
   S.used = S.used || {}; S.used['Snap.exe'] = true; if (sel) { SNAP.sel = sel; SNAP.filter = 'none'; }
-  openWin('snap', { title: 'Snap.exe', icon: 'cam', w: 560, h: 380, x: 180, y: 40, render: (b, rec) => {
+  openWin('snap', { title: 'Snap.exe', icon: 'cam', w: 560, h: 440, x: 180, y: 40, render: (b, rec) => {
     const draw = () => {
       const P = snapPhotos(); if (!P.some(p => p.id === SNAP.sel)) SNAP.sel = P[0].id;
       b.innerHTML = `<div class="snap"><aside class="snap-roll sunk">${P.map(p => `<button class="snap-th${p.id === SNAP.sel ? ' on' : ''}" data-p="${p.id}"><canvas width="60" height="45"></canvas><span class="no-tr">${esc(p.name)}</span></button>`).join('')}</aside>

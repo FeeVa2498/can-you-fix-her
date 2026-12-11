@@ -1,31 +1,59 @@
 /* =========================================================
-   THE PUBLIC DEMO (demo.html, built with DEMO = true)
-   - Days 1-3: Prim (day 1) and Trix (from day 2).
+   THE PUBLIC DEMO (demo.html, built with DEMO = true) · v147, made for a first stream
+   - Two days: Prim on day 1, Trix on day 2 (fixed, no patient select).
+   - Fix-it is a webcam: "waiting for patient…", static, her room, she walks in and sits down; a group temp chat
+     (you, Boss, her) opens; Boss walks you through it; DIVE turns her into a silhouette, zooms into her head and
+     warps you through a tunnel of 0s and 1s into her mind. Her mind is then the desktop wallpaper itself.
+   - The session ends when a layer comes off, when she runs out of stamina or with End session: her file goes into
+     Profiles (a bed-end file holder), she says bye and leaves, Boss sends you to bed.
+   - Night 1: HR mails Newsie.exe, Prim mails Pixie.exe (you can't shut down before installing Pixie).
+   - Day 2: MusicBox and Pixie are already out; Boss says good morning; an earthquake throws the icons and windows
+     onto the taskbar; Pixie gets dizzy, then puts the icons back and asks for help with the windows.
+   - Night 2, shut down: the thank-you card (with a glitching sneak peek).
    - Layer 1 only: past each girl's first gate a wall says the rest isn't in the demo.
-   - Shutting down on the night of day 3 ends it on a thank-you card.
    - Its own save slot (cyfh_demo_save); no test chamber.
    ========================================================= */
-const DEMO_LAST_DAY = 3;
+const DEMO_LAST_DAY = 2;
+const DEMO_PATIENT = { 1: 'prim', 2: 'trix' };
 const STEAM_URL = 'https://store.steampowered.com/search/?term=Can+You+Fix+Her';   // TODO: the real store page once it exists
 const DEMO_WALL_TEXT = () => TL('NOT AVAILABLE IN THE DEMO', 'KHÔNG CÓ TRONG BẢN DEMO');
+const ROOM_ART = __ROOM_ART__;
+// where she sits in her room photo (x = centre, 0..1) and how tall she stands in the frame
+const ROOM_SPOT = { prim: { x: .5, h: 1.02 }, trix: { x: .5, h: 1.0 } };
+// on her sprite (px): her two eyes (the silhouette keeps them white) and the middle of her head (where the dive zooms in)
+const DEMO_EYES = { prim: [[37, 30], [50, 30]], trix: [[55, 37], [67, 37]] }, DEMO_BRAIN = { prim: [44, 15], trix: [60, 17] };
+const DCOL = g => SEL_COL[g] || '#ff7eb6';
+const dtpl = (t, g) => tpl(t, { ...docVars(g || 'prim'), name: S.player ? S.player.name : 'rookie' });
+// a line for seq(): "{emo}text" (the speaker), or [who, "{emo}text"] (someone else in the group chat)
+const L_ = (en, vi, who, g) => who ? [who, dtpl(TL(en, vi), g)] : dtpl(TL(en, vi), g);
 
+/* ---------------------------------------------------------
+   THE THANK-YOU CARD (after night 2)
+   --------------------------------------------------------- */
 function demoEnd() {
   if (document.getElementById('demoend')) return;
   closeWorkWins && closeWorkWins();
   const face = g => ART[g] ? `<img src="${ART[g].face}" alt="">` : '<i aria-hidden="true">?</i>';
   const el = document.createElement('div'); el.id = 'demoend';
+  const redact = TL('The secret of ', 'Bí mật về ');
   el.innerHTML = `<div class="de-box" role="dialog" aria-labelledby="de-h">
     <div class="de-faces">${['prim', 'trix', 'paige', 'vel'].map(g => `<span class="de-f${ART[g] && met(g) ? '' : ' q'}">${ART[g] && met(g) ? face(g) : '<i aria-hidden="true">?</i>'}</span>`).join('')}</div>
-    <h1 id="de-h">${TL('Thanks for playing the demo', 'Cảm ơn bạn đã chơi bản demo')}</h1>
+    <h1 id="de-h">${TL('Thanks for trying out the Demo', 'Cảm ơn bạn đã chơi thử bản Demo')}</h1>
     <a class="btn primary de-steam" href="${STEAM_URL}" target="_blank" rel="noopener">${TL('Wishlist on Steam', 'Thêm vào Wishlist trên Steam')}</a>
-    <div class="de-full"><b>${TL('In the full version', 'Trong bản đầy đủ')}</b>
-      <ul><li>${TL('4 characters', '4 nhân vật')}</li><li>${TL('Unique applications', 'Những ứng dụng độc đáo')}</li><li>${TL('Uncover the secret to this virtual world', 'Khám phá bí mật của thế giới ảo này')}</li></ul></div>
+    <div class="de-full"><b>${TL('Sneak peek: in the full game', 'Hé lộ: trong bản đầy đủ')}</b>
+      <ul><li>${TL('4 patients, each with her own mechanic and personality', '4 bệnh nhân, mỗi người một cơ chế và một tính cách riêng')}</li>
+        <li>${TL('A whole bunch of new apps to explore', 'Hàng loạt phần mềm mới cho bạn khám phá')}</li>
+        <li class="de-redact">${esc(redact)}<span class="de-x" data-t="████ ▓▓▓▓▓ ░░" aria-label="${TL('redacted', 'đã bị xoá')}">████ ▓▓▓▓▓ ░░</span><span class="de-x2" aria-hidden="true">Ǝ̷̢R̶̡ ̵̛O̸̧ ̷R̵I̶</span></li></ul></div>
     <div class="de-row"><button class="btn" id="de-again">${TL('Play the demo again', 'Chơi lại bản demo')}</button></div>
   </div>`;
   el.classList.add('no-tr');
   document.body.appendChild(el);
   $('#de-again', el).onclick = () => { SFX.click(); wipeSave(); location.reload(); };
   SFX.chime && SFX.chime();
+  // every 5 s the card glitches; the redacted line never settles
+  const glyphs = '█▓▒░#@%&?!¿ΞΔ01', x = $('.de-x', el);
+  const scr = setInterval(() => { if (!el.isConnected) return clearInterval(scr); x.textContent = [...x.dataset.t].map(c => c === ' ' ? ' ' : Math.random() < .35 ? glyphs[Math.random() * glyphs.length | 0] : c).join(''); }, 140);
+  const gl = setInterval(() => { if (!el.isConnected) return clearInterval(gl); el.classList.remove('de-glitch'); void el.offsetWidth; el.classList.add('de-glitch'); SFX.glitch && SFX.glitch(.25); }, 5000);
   setTimeout(() => { const a = $('.de-steam', el); if (a) a.focus(); }, 50);
 }
 
@@ -39,4 +67,615 @@ function demoCutMap(M) {
   t[G1.y * W + wx] = 1;   // the floor under the wall
   const nodes = M.nodes.filter(n => n.layer === 1 && n.x < wx);
   return { ...M, W, t, nodes, gates: [G1], seals: M.seals.filter(q => q.x < wx), core: [wx, G1.y], demoWall: { x: wx, y: G1.y }, nodeAt: new Map(nodes.map((n, k) => [n.y * W + n.x, k])) };
+}
+
+/* ---------------------------------------------------------
+   WHAT THEY SAY (EN / VI)
+   --------------------------------------------------------- */
+function demoIntro(g) {
+  const me = S.player ? S.player.name : 'rookie';
+  if (g === 'trix') return [
+    { lines: [L_('{neutral}hello. TRIX_02, present.', '{neutral}xin chào. TRIX_02, có mặt.', 0, g),
+      L_('{neutral}you must be the new counsellor. boss mentioned you. three times. in one sentence.', '{neutral}chắc {doc} là tư vấn viên mới. boss có nhắc tới {doc}. ba lần. trong một câu.', 0, g),
+      L_('Trix! Be gentle. The rookie had a rough morning.', 'Trix! Nhẹ nhàng thôi. Sáng nay tân binh của chúng ta hơi bị sốc.', 'boss')],
+      choices: [
+        { t: TL("Hi, Trix. ...You're not going to say anything about what just happened?", 'Chào Trix. ...Cô không định nói gì về chuyện vừa xảy ra à?'), r: [L_('{neutral}oh, that?', '{neutral}à, vụ đó hả?', 0, g)] },
+        { t: TL('So we\'re all just ignoring the earthquake? Cool. Love the vibe here.', 'Vậy là cả nhà mình lơ luôn vụ động đất à? Hay. Không khí ở đây tuyệt thật.'), r: [L_('{neutral}the vibe was about a 5 on the richter scale. but yes.', '{neutral}không khí khoảng 5 độ richter. nhưng đúng vậy.', 0, g)] }] },
+    { lines: [L_('{neutral}just another day here in this facility.', '{neutral}chỉ là một ngày bình thường ở cơ sở này thôi.', 0, g), L_("{happy}you'll get used to it.", '{happy}rồi {doc} sẽ quen thôi.', 0, g),
+      L_('Told you she\'s a pro. Same drill as yesterday, rookie.', 'Đã bảo cô ấy chuyên nghiệp mà. Làm y như hôm qua nhé, tân binh.', 'boss'),
+      L_('{neutral}try not to waste my stamina. i keep count.', '{neutral}đừng phí thể lực của tôi. tôi có đếm đấy.', 0, g),
+      L_("When you're ready, hit DIVE.", 'Khi nào sẵn sàng thì bấm DIVE.', 'boss')] },
+  ];
+  return [
+    { lines: [L_('{surprised}oh. a new counsellor...', '{surprised}ồ. một tư vấn viên mới...', 0, g),
+      L_("{shy}sorry. i hope i'm not too late.", '{shy}xin lỗi. mong là tôi không đến quá muộn.', 0, g),
+      L_('{wince}i hardly got any sleep last night... might have overslept a bit.', '{wince}tối qua tôi gần như không ngủ được... chắc là ngủ quên mất một chút.', 0, g),
+      L_('There she is! Morning, Prim.', 'Đây rồi! Chào buổi sáng, Prim.', 'boss'),
+      L_(`Prim, meet ${me}. Your new counsellor. Be nice.`, `Prim, đây là ${me}. Tư vấn viên mới. Hiền thôi nhé.`, 'boss'),
+      L_(`${me}, this is Prim. PRIM_01. Our future illustrator!`, `${me}, đây là Prim. PRIM_01. Hoạ sĩ minh hoạ tương lai của chúng ta!`, 'boss')],
+      choices: [
+        { t: TL('Hi, Prim. Nice to meet you. Take your time.', 'Chào Prim. Rất vui được gặp cô. Cứ từ từ thôi.'), r: [L_('{shy}...nice to meet you too, {doc}.', '{shy}...tôi cũng rất vui được gặp {doc}.', 0, g)] },
+        { t: TL('Overslept? Same. I think I overslept my entire memory.', 'Ngủ quên á? Tôi cũng thế. Hình như tôi ngủ quên luôn cả trí nhớ.'), r: [L_('{surprised}...', '{surprised}...', 0, g), L_('{happy}heh.', '{happy}hì.', 0, g), L_("Ha! See, Prim? They're funny. Sometimes.", 'Ha! Thấy chưa Prim? Người này vui tính đấy. Thỉnh thoảng thôi.', 'boss')] }] },
+    { lines: [L_('Okay. Quick rundown, since your memory is on vacation.', 'Rồi. Tóm tắt nhanh, vì trí nhớ của cậu đang đi nghỉ phép.', 'boss'),
+      L_('That DIVE button links your head to hers. You go inside her mind.', 'Nút DIVE kia nối đầu cậu với đầu cô ấy. Cậu sẽ đi vào bên trong tâm trí cô ấy.', 'boss'),
+      L_("In there you'll find glowing anomalies. Fix one, get a key. Enough keys open the next layer of her.", 'Trong đó có những điểm dị thường phát sáng. Sửa một cái, nhận một chìa. Đủ chìa thì mở được tầng tiếp theo.', 'boss'),
+      L_("Every move you make costs her stamina. When it runs out, today's session is over.", 'Mỗi bước cậu đi đều tốn thể lực của cô ấy. Hết thể lực là hết phiên hôm nay.', 'boss'),
+      L_("I'll be in your ear for the tricky parts.", 'Mấy chỗ khó tôi sẽ nhắc cậu.', 'boss')],
+      choices: [
+        { t: TL('Inside her mind? Is that... safe for her?', 'Vào trong tâm trí cô ấy? Như vậy có... an toàn cho cô ấy không?'), r: [L_("Safe-ish! She's done this before. Right, Prim?", 'Tương đối an toàn! Cô ấy quen rồi. Đúng không Prim?', 'boss'), L_('{neutral}...many times.', '{neutral}...nhiều lần rồi.', 0, g)] },
+        { t: TL('Cool. Cool cool cool. Totally normal first day at work.', 'Ok. Ok ok ok. Ngày đi làm đầu tiên hoàn toàn bình thường.'), r: [L_("That's the spirit!", 'Tinh thần đấy!', 'boss'), L_("{shy}...i'll try to sit still.", '{shy}...tôi sẽ cố ngồi yên.', 0, g)] }] },
+    { lines: [L_("When you're ready, hit DIVE.", 'Khi nào sẵn sàng thì bấm DIVE.', 'boss')] },
+  ];
+}
+function demoOutro(g, why) {
+  const first = {
+    prim: { tired: ['{pain}...my head is so full. i think that\'s all i can do today.', '{pain}...đầu tôi đầy quá rồi. chắc hôm nay tôi chỉ làm được đến đây thôi.'],
+      done: ['{surprised}...oh. something just came off. it feels lighter.', '{surprised}...ồ. có gì đó vừa bong ra. nhẹ hơn hẳn.'], early: ['{neutral}we\'re stopping? okay.', '{neutral}dừng rồi à? vâng.'] },
+    trix: { tired: ['{wince}cognitive load exceeded. we stop here. not a suggestion.', '{wince}quá tải nhận thức. dừng ở đây. không phải gợi ý đâu.'],
+      done: ['{surprised}a layer came off. noted.', '{surprised}một tầng vừa bong ra. đã ghi nhận.'], early: ['{neutral}ending early. efficient. i approve.', '{neutral}kết thúc sớm. hiệu quả. tôi duyệt.'] },
+  }[g][why] || ['{neutral}...', '{neutral}...'];
+  const bye = g === 'trix'
+    ? [['{neutral}thank you for the session, {doc}.', '{neutral}cảm ơn {doc} vì buổi hôm nay.'], ["{neutral}your pathing was 71% optimal. that's a compliment.", '{neutral}đường đi của {doc} tối ưu 71%. đó là lời khen.'], ['{neutral}logging off.', '{neutral}đăng xuất.']]
+    : [['{shy}thank you for today, {doc}.', '{shy}cảm ơn {doc} vì hôm nay.'], ['{happy}it was... less scary than i thought.', '{happy}nó... không đáng sợ như tôi nghĩ.'], ['{shy}see you tomorrow. bye bye.', '{shy}mai gặp lại nhé. tạm biệt.']];
+  return [{ lines: [first, ...bye].map(([en, vi]) => L_(en, vi, 0, g)) }];
+}
+function demoBossBye(g) {
+  if (g === 'trix') return [
+    { lines: [L_('Two sessions, zero casualties. Look at you go.', 'Hai phiên, không thương vong. Giỏi ghê chưa.', 'boss'),
+      L_('Rest up. Your brain survived an earthquake AND Trix today.', 'Nghỉ đi. Hôm nay não cậu sống sót qua cả động đất LẪN Trix rồi đấy.', 'boss'), L_('Shut down when you\'re ready.', 'Khi nào xong thì tắt máy nhé.', 'boss')],
+      choices: [
+        { t: TL('Start button, bottom left. I remember this time.', 'Nút Start, góc dưới bên trái. Lần này tôi nhớ rồi.'), r: [L_('Gold star!', 'Cho một sao vàng!', 'boss')] },
+        { t: TL('Is the Start button still there, or did the quake knock it over too?', 'Nút Start còn ở đó không, hay động đất làm đổ nó luôn rồi?'), r: [L_("Ha. It's bolted down. Unlike us.", 'Ha. Nó được bắt vít chặt. Không như tụi mình.', 'boss')] }] },
+    { lines: [L_('Night, rookie!', 'Ngủ ngon, tân binh!', 'boss')] },
+  ];
+  return [
+    { lines: [L_("Not bad for an amnesiac's first day.", 'Ngày đầu tiên của một người mất trí nhớ mà vậy là không tệ đâu.', 'boss'),
+      L_('Now go get some rest. This tech puts a strain on the brain. Both brains: the one fixing and the one being fixed.', 'Giờ thì đi nghỉ đi. Công nghệ này gây áp lực lên não. Cả hai bộ não: người sửa lẫn người được sửa.', 'boss'),
+      L_("When you're ready, just shut down the computer and go to bed.", 'Khi nào xong thì cứ tắt máy rồi đi ngủ.', 'boss')],
+      choices: [
+        { t: TL('Shut... down?', 'Tắt... máy á?'), r: [] },
+        { t: TL('Ah yes. The computer. The thing I definitely remember how to use.', 'À vâng. Cái máy tính. Thứ mà tôi chắc chắn vẫn nhớ cách dùng.'), r: [] }] },
+    { lines: [L_("Don't tell me that temporary amnesia also made you forget the GIANT Start button in the bottom left corner of your screen.", 'Đừng nói với tôi là cái chứng mất trí nhớ tạm thời kia làm cậu quên luôn cả cái nút Start TO ĐÙNG ở góc dưới bên trái màn hình nhé.', 'boss'),
+      L_('Night, rookie!', 'Ngủ ngon, tân binh!', 'boss')] },
+  ];
+}
+// day 2, after the earthquake
+function demoQuakeTalk() {
+  const B = (en, vi) => L_(en, vi);
+  return [
+    { lines: [B('Whew.', 'Phù.'), B('That just happened.', 'Vừa có chuyện xảy ra đấy.')],
+      choices: [{ t: TL('Care to explain?', 'Giải thích giúp tôi được không?'), r: [B('Oh, that? Aftershock.', 'À, cái đó hả? Dư chấn thôi.')] },
+        { t: TL('WHAT THE LIVING HELL WAS THAT?', 'CÁI QUÁI QUỶ GÌ VỪA XẢY RA VẬY?'), r: [B('Language! lol', 'Ăn nói cho đàng hoàng! lol'), B('Aftershock.', 'Dư chấn thôi.')] }] },
+    { lines: [B("We've been getting a few lately lmao", 'Dạo này hay có dư chấn lắm lmao'), B('Totally normal. Nothing to worry about.', 'Bình thường thôi. Không có gì phải lo đâu.')],
+      choices: [{ t: TL("Okay... but if they're this frequent, shouldn't we have an evacuation plan?", 'Được thôi... nhưng nếu dạo này xảy ra thường xuyên vậy thì không phải chúng ta nên có phương án sơ tán sao?'), r: [] },
+        { t: TL("THE HELL DO YOU MEAN DON'T WORRY??! YOU KNOW WHAT, I'M GETTING MYSELF OUT OF HERE. I WANNA LIVE.", 'KHÔNG CÓ GÌ PHẢI LO LÀ SAO??! BIẾT GÌ KHÔNG, TÔI SẼ TỰ CHUỒN KHỎI ĐÂY. TÔI MUỐN SỐNG.'), r: [] }] },
+    { lines: [B('...', '...'), B('You can\'t.', 'Cậu không đi được đâu.'), B('The facility is sealed until every patient is fully fixed.', 'Cơ sở này bị niêm phong cho đến khi mọi bệnh nhân được sửa xong hoàn toàn.'), B('Nobody gets in. Nobody gets out.', 'Không ai vào. Không ai ra.')],
+      choices: [{ t: TL('W-wait. Sealed? As in... locked in? With the earthquakes?', 'K-khoan. Niêm phong? Tức là... bị nhốt á? Cùng với mấy trận động đất?'), r: [B('"Locked" is a strong word. Let\'s say... very committed to staying.', '"Nhốt" nghe nặng nề quá. Cứ gọi là... rất quyết tâm ở lại đi.')] },
+        { t: TL('Ah yes. Locked in a shaking building. My favourite kind of team building.', 'À vâng. Bị nhốt trong một toà nhà đang rung lắc. Kiểu team building tôi thích nhất.'), r: [B('See? You get it! Team building!', 'Thấy chưa? Cậu hiểu mà! Team building!')] }] },
+    { lines: [B('Look. The sooner they\'re fixed, the sooner the doors open. For everyone.', 'Nghe này. Họ được sửa càng sớm thì cửa mở càng sớm. Cho tất cả mọi người.')],
+      choices: [{ t: TL('...Then I guess I\'d better get to work.', '...Vậy chắc tôi nên bắt tay vào làm thôi.'), r: [B("That's the spirit!", 'Tinh thần đấy!')] },
+        { t: TL('So the emergency exit is just... me doing my job really fast. Great. Love that for me.', 'Vậy lối thoát hiểm chính là... tôi làm việc thật nhanh. Tuyệt. Thích ghê.'), r: [B('Love that for you too!', 'Tôi cũng thích thế cho cậu!')] }] },
+    { lines: [B('Speaking of which: today\'s session starts any minute now.', 'Nhân tiện: phiên hôm nay sắp bắt đầu rồi đấy.'), B('New patient. Get ready, rookie.', 'Bệnh nhân mới. Chuẩn bị đi, tân binh.')] },
+  ];
+}
+
+/* ---------------------------------------------------------
+   FIX-IT = THE WEBCAM
+   --------------------------------------------------------- */
+const DCAM = { busy: false, g: null, noise: 0, walk: 0 };
+function demoReady() {
+  if (S.phase !== 'day' || !S.flags.briefed || S.dayOver || (S.todayWorked || []).length) return false;
+  return S.day === 1 || !!S.flags.demoD2Ready;
+}
+function demoCamOpen(g, big = true) {
+  const dk = $('#desktop'), W = dk.clientWidth, H = dk.clientHeight, w = Math.min(560, W - 380), h = Math.round(w * .75) + 92;
+  const x = Math.max(110, Math.round((W - w - 360) / 2)), y = Math.max(8, Math.round((H - h) / 2) - 20);
+  openWin('feed', { title: TL('Fix-it · patient webcam', 'Fix-it · webcam bệnh nhân'), icon: 'feed', w, h, x, y, noClose: () => !!S.session || DCAM.busy, closeMsg: TL('The webcam stays on during a session.', 'Webcam vẫn bật trong suốt phiên.'),
+    onClose: () => { cancelAnimationFrame(DCAM.noise); DCAM.noise = 0; },
+    render: b => {
+      const room = ROOM_ART[g + '_room'], A = ART[g] || {}, spot = ROOM_SPOT[g] || ROOM_SPOT.prim;
+      b.innerHTML = `<div class="dcam${big ? '' : ' small'}" style="--c:${DCOL(g)}">
+        <div class="dcam-bar"><span class="dcam-rec">● REC</span><span class="dcam-t">${TL('ROOM', 'PHÒNG')} · ${esc(GIRLS[g].id)}</span><span class="dcam-icons" aria-hidden="true">◐ ⚙ ▣</span></div>
+        <div class="dcam-scr" id="dcam-scr">
+          <div class="dcam-stage" id="dcam-stage">
+            ${room ? `<img class="dcam-room" src="${room}" alt="">` : '<div class="dcam-room blank"></div>'}
+            <div class="dcam-girl" id="dcam-girl" style="--x:${spot.x};--h:${spot.h};aspect-ratio:${(A.w || 82)}/${(A.h || 170)}" hidden><img src="${A.body || ''}" alt="${esc(GIRLS[g].name)}"><canvas class="dcam-sil" width="${A.w || 82}" height="${A.h || 170}"></canvas><div class="emote" id="feed-emote" aria-live="polite"></div></div>
+          </div>
+          <canvas class="dcam-noise" id="dcam-noise" width="160" height="120"></canvas>
+          <div class="dcam-wait" id="dcam-wait">${TL('Waiting for patient', 'Đang chờ bệnh nhân')}<span class="dw-dots"></span></div>
+          <div class="dcam-scan" aria-hidden="true"></div>
+        </div>
+        <div class="layers sunk" id="feed-layers"></div>
+        <div class="dcam-foot"><span class="dcam-hint" id="dcam-hint"></span><button class="btn primary dcam-dive" id="dcam-dive" hidden disabled>DIVE ▶</button></div>
+      </div>`;
+      $('#dcam-dive', b).onclick = () => { if (!S.session || DCAM.diving) return; SFX.click(); demoDive(S.session.g); };
+      renderFeed();
+    } });
+  DCAM.g = g;
+  if (!big) demoCamSmall();
+}
+function demoCamNoise(on) {
+  cancelAnimationFrame(DCAM.noise); DCAM.noise = 0;
+  const cv = $('#dcam-noise'); if (!cv) return;
+  cv.classList.toggle('on', !!on); if (!on) return;
+  const x = cv.getContext('2d'), img = x.createImageData(160, 120);
+  const f = () => { if (!cv.isConnected) return; for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255 | 0; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; } x.putImageData(img, 0, 0); DCAM.noise = requestAnimationFrame(f); };
+  f();
+}
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+// she walks in from one side and sits down (or gets up and walks out): a bobbing walk, then a little drop + squash onto the seat
+function demoWalk(dir = 'in') {
+  return new Promise(res => {
+    const el = $('#dcam-girl'); if (!el) return res(); el.hidden = false; el.classList.remove('idle');
+    const ms = REDUCED ? 200 : 2400, t0 = performance.now(), from = dir === 'in' ? 1.45 : 0, to = dir === 'in' ? 0 : -1.5;
+    if (dir === 'out') { el.style.transition = 'transform .4s'; el.style.setProperty('--sit', '0'); }
+    const f = now => {
+      if (!el.isConnected) return res();
+      const k = Math.min(1, (now - t0) / ms), e = dir === 'in' ? 1 - Math.pow(1 - k, 2) : k * k, off = from + (to - from) * e, ph = (now - t0) / 140;
+      el.style.setProperty('--wx', off); el.style.setProperty('--wy', (k < 1 ? Math.abs(Math.sin(ph)) * -2.4 : 0) + '%'); el.style.setProperty('--wr', (k < 1 ? Math.sin(ph) * 2.2 : 0) + 'deg');
+      if (k < 1) DCAM.walk = requestAnimationFrame(f);
+      else if (dir === 'in') { el.style.setProperty('--sit', '1'); el.classList.add('sitting'); setTimeout(() => { el.classList.remove('sitting'); el.classList.add('idle'); res(); }, REDUCED ? 50 : 650); }
+      else { el.hidden = true; res(); }
+    };
+    DCAM.walk = requestAnimationFrame(f);
+  });
+}
+function demoCamSay(t) { const w = $('#dcam-wait'); if (!w) return; w.innerHTML = t; w.hidden = false; }
+async function demoFixit() {
+  if (S.flags.ping === 'brain') { S.flags.ping = null; renderIcons(); }
+  if (S.session) { focusWin('feed'); focusSessionChat(); return; }
+  const g = DEMO_PATIENT[S.day] || 'prim';
+  if (WINS.feed) { focusWin('feed'); return; }
+  demoCamOpen(g);
+  demoCamNoise(false);
+  if (S.phase === 'night') { demoCamSay(TL('No sessions at night.<br><small>See you tomorrow.</small>', 'Ban đêm không có phiên nào.<br><small>Hẹn mai gặp lại.</small>')); return; }
+  if ((S.todayWorked || []).length || S.dayOver) { demoCamSay(TL('Session over for today.<br><small>Start ▸ Shut down to rest.</small>', 'Hôm nay đã xong phiên.<br><small>Start ▸ Shut down để nghỉ.</small>')); return; }
+  if (!demoReady()) return;   // "waiting for patient…" until it's time
+  DCAM.busy = true;
+  await wait(REDUCED ? 300 : 2600); if (!WINS.feed) { DCAM.busy = false; return; }
+  demoCamNoise(true); SFX.glitch && SFX.glitch(.35);
+  await wait(REDUCED ? 100 : 650);
+  $('#dcam-wait').hidden = true; demoCamNoise(false); $('#dcam-scr').classList.add('live');
+  await wait(REDUCED ? 100 : 1000);
+  await demoWalk('in');
+  DCAM.busy = false;
+  demoStartSession(g);
+}
+function demoStartSession(g) {
+  if (S.session) return;
+  S.met = S.met || {}; S.met[g] = true;
+  const st = S.g[g]; st.sessions++;
+  S.metDay = S.metDay || {}; if (S.metDay[g] == null) S.metDay[g] = S.day;
+  S.session = { g, emo: 'neutral', scanned: true, demo: true };
+  if (!S.todayWorked.includes(g)) S.todayWorked.push(g);
+  S.logs.session = [{ who: 'sys', text: TL(`*** session_${g}.tmp created · group chat: you, Boss, ${GIRLS[g].name} ***`, `*** đã tạo session_${g}.tmp · nhóm chat: bạn, Boss, ${GIRLS[g].name} ***`), t: clockStr() }];
+  openYap('session');
+  // the chat gets docked beside the webcam: straighten it if the quake left it tilted
+  if (WINS.yap) { const y = WINS.yap.el; y.classList.remove('qk-fallen'); y.style.transform = ''; y.style.marginTop = '';
+    if (y.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) y.animate([{ transform: 'rotate(-3deg)' }, { transform: 'rotate(1deg)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); }
+  const cam = WINS.feed && WINS.feed.el, dk = $('#desktop');
+  if (cam) { const cw = Math.min(360, dk.clientWidth - cam.offsetLeft - cam.offsetWidth - 14); placeWin('yap', cam.offsetLeft + cam.offsetWidth + 6, cam.offsetTop, Math.max(300, cw), cam.offsetHeight); dockWins('feed', 'yap'); }
+  refresh(); renderFeed();
+  runDialogue(seq('session', g, demoIntro(g), 'DEMO_DIVE_READY'));
+}
+function demoDiveReady() {
+  const b = $('#dcam-dive'); if (!b) return;
+  b.hidden = false; b.disabled = false; b.classList.add('ready');
+  const h = $('#dcam-hint'); if (h) h.textContent = TL('Ready when you are.', 'Sẵn sàng thì bấm.');
+  SFX.pop && SFX.pop();
+}
+// the webcam, small, top right (during the dive)
+function demoCamSmall() {
+  const cam = WINS.feed, dk = $('#desktop'); if (!cam) return;
+  undock('feed');
+  const W = dk.clientWidth, H = dk.clientHeight, w = Math.min(300, Math.round(W * .2)), h = Math.round(w * .75) + 72;
+  cam.el.querySelector('.dcam') && cam.el.querySelector('.dcam').classList.add('small');
+  Object.assign(cam.el.style, { left: (W - w - 8) + 'px', top: '8px', width: w + 'px', height: h + 'px' });
+  if (WINS.yap) Object.assign(WINS.yap.el.style, { left: (W - Math.max(w, 300) - 8) + 'px', top: (h + 16) + 'px', width: Math.max(w, 300) + 'px', height: Math.max(220, H - h - 24) + 'px' });
+}
+
+/* ---------------------------------------------------------
+   THE DIVE: silhouette → zoom into her head → a warp of 0s and 1s → her mind is the wallpaper
+   --------------------------------------------------------- */
+function demoSilhouette(g) {
+  const cv = $('.dcam-sil'); if (!cv) return;
+  const img = $('#dcam-girl img'), x = cv.getContext('2d'), W = cv.width, H = cv.height;
+  x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0, W, H);
+  x.globalCompositeOperation = 'source-in'; x.fillStyle = DCOL(g); x.fillRect(0, 0, W, H);
+  x.globalCompositeOperation = 'source-over';
+  (DEMO_EYES[g] || []).forEach(([ex, ey]) => { x.fillStyle = '#fff'; x.fillRect(ex - 2, ey - 1, 5, 3); x.fillRect(ex - 1, ey - 2, 3, 5); });
+}
+// the tunnel: 0s and 1s rush past from the centre, faster and faster, then a flash
+function demoWarp(g, ms = 2600, reverse = false) {
+  return new Promise(res => {
+    const cv = document.createElement('canvas'); cv.id = 'dwarp'; document.body.appendChild(cv);
+    const W = cv.width = innerWidth, H = cv.height = innerHeight, x = cv.getContext('2d'), cx = W / 2, cy = H / 2, col = DCOL(g);
+    const glyph = (ch, c) => { const s = document.createElement('canvas'); s.width = 48; s.height = 64; const y = s.getContext('2d'); y.font = 'bold 52px "Courier New", monospace'; y.textAlign = 'center'; y.textBaseline = 'middle'; y.shadowColor = c; y.shadowBlur = 10; y.fillStyle = c; y.fillText(ch, 24, 34); return s; };
+    const G = [glyph('0', col), glyph('1', col), glyph('0', '#ffffff'), glyph('1', '#ffffff'), glyph('1', '#8fdcf7')];
+    const P = Array.from({ length: 520 }, () => ({ x: (Math.random() - .5) * W * 2, y: (Math.random() - .5) * H * 2, z: Math.random() * 1 + .05, g: G[Math.random() * G.length | 0] }));
+    x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+    const t0 = performance.now(); let last = t0;
+    if (AU.ctx && !REDUCED) { try { const o = AU.ctx.createOscillator(), v = AU.ctx.createGain(), t = AU.ctx.currentTime; o.type = 'sawtooth'; o.frequency.setValueAtTime(reverse ? 900 : 90, t); o.frequency.exponentialRampToValueAtTime(reverse ? 80 : 1400, t + ms / 1000); v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(.05, t + .3); v.gain.exponentialRampToValueAtTime(.0001, t + ms / 1000); o.connect(v); v.connect(AU.master || AU.ctx.destination); o.start(t); o.stop(t + ms / 1000 + .05); } catch (e) { } }
+    const f = now => {
+      const k = Math.min(1, (now - t0) / ms), dt = Math.min(.05, (now - last) / 1000); last = now;
+      const sp = reverse ? .5 + (1 - k) * 2.6 : .4 + k * k * 4.2;
+      x.fillStyle = `rgba(0,0,0,${.32 - k * .2})`; x.fillRect(0, 0, W, H);
+      const gl = x.createRadialGradient(cx, cy, 0, cx, cy, Math.min(W, H) * (.15 + k * .3)); gl.addColorStop(0, col + 'aa'); gl.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gl; x.fillRect(0, 0, W, H);
+      P.forEach(p => {
+        p.z += (reverse ? 1 : -1) * sp * dt; if (p.z <= .02 || p.z > 1.1) { p.z = reverse ? .03 : 1.05; p.x = (Math.random() - .5) * W * 2; p.y = (Math.random() - .5) * H * 2; }
+        const sx = cx + p.x / p.z * .35, sy = cy + p.y / p.z * .35, s = Math.min(90, 10 / p.z); if (sx < -60 || sy < -60 || sx > W + 60 || sy > H + 60) return;
+        x.globalAlpha = Math.min(1, (1.1 - p.z) * 1.6); x.drawImage(p.g, sx - s * .375, sy - s * .5, s * .75, s);
+      });
+      x.globalAlpha = 1;
+      if (k > .86) { x.fillStyle = `rgba(255,255,255,${(k - .86) / .14})`; x.fillRect(0, 0, W, H); }
+      if (k < 1) requestAnimationFrame(f);
+      else { cv.classList.add('out'); setTimeout(() => cv.remove(), 600); res(); }
+    };
+    requestAnimationFrame(f);
+  });
+}
+async function demoDive(g) {
+  if (DCAM.diving) return; DCAM.diving = true;
+  const b = $('#dcam-dive'); if (b) { b.disabled = true; b.classList.remove('ready'); }
+  const girl = $('#dcam-girl'), stage = $('#dcam-stage'), A = ART[g] || { w: 82, h: 170 };
+  // 1. she becomes a shadow in her colour, with white eyes
+  demoSilhouette(g); if (girl) girl.classList.add('sil'); if (stage) stage.classList.add('dim');
+  SFX.glitch && SFX.glitch(.3);
+  await wait(REDUCED ? 100 : 1100);
+  // 2. the camera pushes into her head
+  if (girl && stage) {
+    const sr = stage.getBoundingClientRect(), gr = girl.getBoundingClientRect(), [bx, by] = DEMO_BRAIN[g] || [40, 16];
+    const px = (gr.left - sr.left) + bx / A.w * gr.width, py = (gr.top - sr.top) + by / A.h * gr.height;
+    stage.style.transformOrigin = `${px}px ${py}px`; stage.classList.add('zoom');
+  }
+  await wait(REDUCED ? 100 : 1200);
+  // 3. the warp
+  await demoWarp(g, REDUCED ? 300 : 2600);
+  // 4. her mind is the desktop now
+  if (stage) { stage.style.transition = 'none'; stage.classList.remove('zoom', 'dim'); stage.style.transformOrigin = ''; void stage.offsetWidth; stage.style.transition = ''; }
+  if (girl) girl.classList.remove('sil');
+  openWorld(g);
+  if (g !== 'ray' && S.day === 1) bossTip('map');
+  DCAM.diving = false;
+}
+// gameplay as the wallpaper: the Fix-it window fills the desktop under the icons; webcam + chat stay on the right
+function demoWallMode() {
+  const fx = WINS.fixit; if (!fx) return;
+  undock('fixit');
+  fx.el.classList.add('wallmode');
+  document.body.classList.add('dive-on');
+  // every other window gets out of the way (minimised to the taskbar, straightened if the quake tipped it)
+  for (const k of Object.keys(WINS)) { if (['fixit', 'feed', 'yap', 'music'].includes(k)) continue; const el = WINS[k].el; el.classList.remove('qk-fallen'); el.style.transform = ''; el.style.marginTop = ''; el.hidden = true; }
+  renderTasks();
+  if (WINS.music && !WINS.music.el.hidden) { WINS.music.tray = true; WINS.music.el.hidden = true; renderTasks(); renderTrayApps(); }   // MusicBox goes to the tray (still playing) so her mind has the screen
+  demoCamSmall();
+  if (WINS.yap) focusWin('yap'); focusWin('feed');
+}
+
+/* ---------------------------------------------------------
+   END OF A SESSION: out of her head, her file goes into Profiles, she says bye, Boss sends you to bed
+   --------------------------------------------------------- */
+const DEND = { busy: false };
+async function demoSessionEnd(why) {
+  if (DEND.busy || !S.session || S.session.g === 'ray') return;
+  DEND.busy = true;
+  const g = S.session.g;
+  S.dayOver = true; dropSessionTalk();
+  glitch('soft');
+  await demoWarp(g, REDUCED ? 200 : 1000, true);
+  if (typeof owClose === 'function') owClose(); closeWin('fixit'); document.body.classList.remove('dive-on');
+  // the webcam comes back, big, with the chat beside it
+  const cam = WINS.feed; if (cam) {
+    const dk = $('#desktop'), W = dk.clientWidth, H = dk.clientHeight, w = Math.min(560, W - 380), h = Math.round(w * .75) + 92, x = Math.max(110, Math.round((W - w - 360) / 2)), y = Math.max(8, Math.round((H - h) / 2) - 20);
+    const d = cam.el.querySelector('.dcam'); if (d) d.classList.remove('small');
+    Object.assign(cam.el.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+    if (WINS.yap) { placeWin('yap', x + w + 6, y, 340, h); dockWins('feed', 'yap'); }
+    const db = $('#dcam-dive'); if (db) db.hidden = true;
+    const hn = $('#dcam-hint'); if (hn) hn.textContent = '';
+  }
+  await wait(REDUCED ? 100 : 700);
+  await demoFileIn(g);
+  await wait(300);
+  if (WINS.yap) focusWin('yap');
+  runDialogue(seq('session', g, demoOutro(g, why), 'DEMO_SES_OUT'));
+  refresh();
+}
+async function demoGirlLeaves() {
+  const g = S.session && S.session.g; if (!g) return;
+  const sys = t => { const m = { who: 'sys', text: t, t: clockStr() }; S.logs.session.push(m); appendMsg('session', m); };
+  sys(TL(`*** ${GIRLS[g].name} left the chat ***`, `*** ${GIRLS[g].name} đã rời khỏi cuộc trò chuyện ***`));
+  toast('Yappy Yappy', TL(`<b>${esc(GIRLS[g].name)}</b> closed the temp chat.`, `<b>${esc(GIRLS[g].name)}</b> đã đóng cửa sổ chat tạm.`));
+  await demoWalk('out');
+  demoCamNoise(true); await wait(REDUCED ? 100 : 500); demoCamNoise(false);
+  const sc = $('#dcam-scr'); if (sc) sc.classList.remove('live');
+  demoCamSay(TL('Patient disconnected.', 'Bệnh nhân đã ngắt kết nối.'));
+  await wait(900);
+  runDialogue(seq('session', 'boss', demoBossBye(g), 'DEMO_BOSS_OUT'));
+}
+async function demoBossLeaves() {
+  const sys = t => { const m = { who: 'sys', text: t, t: clockStr() }; S.logs.session.push(m); appendMsg('session', m); };
+  sys(TL('*** Boss left the chat ***', '*** Boss đã rời khỏi cuộc trò chuyện ***'));
+  await wait(1200);
+  DEND.busy = false;
+  await closeSession();
+  S.flags.bossFirstShift = true; S.dayOver = true;
+  toast('DIVE OS', TL('Work day over. <b>Start ▸ Shut down</b> to rest.', 'Hết giờ làm. <b>Start ▸ Shut down</b> để nghỉ.'), () => toggleStart(true));
+  checkpoint('pm'); refresh();
+}
+
+/* ---------------------------------------------------------
+   PROFILES = a file holder at the end of a hospital bed. Each patient's file sticks out with her face on the tab;
+   pull one out and it opens on its own.
+   --------------------------------------------------------- */
+const demoFiled = () => PLAYABLE.filter(g => S.filed && S.filed[g] && !(g === 'prim' && S.flags.prim_erased));
+function demoProfiles(opts = {}) {
+  S.flags.profNew = false; renderIcons();
+  const draw = b => {
+    const fs = demoFiled();
+    b.innerHTML = `<div class="dpf"><div class="dpf-bed"><i class="dpf-rail"></i><i class="dpf-post l"></i><i class="dpf-post r"></i>
+      <div class="dpf-holder"><div class="dpf-files">${fs.map((g, i) => `<button class="dpf-file${opts.drop === g ? ' drop' : ''}" data-g="${g}" style="--c:${DCOL(g)};--i:${i}" aria-label="${esc(GIRLS[g].name)} · ${TL('open file', 'mở hồ sơ')}"><span class="dpf-tab">${avHTML(g)}<b>${esc(GIRLS[g].name)}</b></span><span class="dpf-paper"><i></i><i></i><i></i></span></button>`).join('')}
+        ${fs.length ? '' : `<p class="dpf-none">${TL('No patient files yet.', 'Chưa có hồ sơ bệnh nhân nào.')}</p>`}</div>
+        <div class="dpf-front"><span>DIVE · ${TL('PATIENT FILES', 'HỒ SƠ BỆNH NHÂN')}</span></div><i class="dpf-clip l"></i><i class="dpf-clip r"></i></div></div></div>`;
+    $$('.dpf-file', b).forEach(f => f.onclick = () => demoPullFile(f.dataset.g, f));
+  };
+  openWin('profiles', { title: 'Profiles', icon: 'id', w: 520, h: 420, x: 220, y: 50, render: (b, rec) => { addUpd(rec, () => draw(b)); draw(b); } });
+}
+function demoPullFile(g, el) {
+  if (WINS['pfile:' + g]) { focusWin('pfile:' + g); return; }
+  SFX.click(); if (el) el.classList.add('out');
+  setTimeout(() => {
+    const A = ART[g] || {}, md = (S.metDay && S.metDay[g]) || GIRLS[g].from;
+    openWin('pfile:' + g, { title: `${GIRLS[g].id}.file`, icon: 'id', w: 360, h: 470, x: 300 + Math.random() * 60, y: 40, onClose: () => { const f = $(`.dpf-file[data-g="${g}"]`); if (f) f.classList.remove('out'); },
+      render: b => { b.innerHTML = `<div class="dpf-doc" style="--c:${DCOL(g)}"><i class="dpf-doc-clip"></i><div class="dpf-doc-head"><b>DIVE</b><span>${TL('PATIENT FILE', 'HỒ SƠ BỆNH NHÂN')} · ${esc(GIRLS[g].id)}</span></div>
+        <div class="dpf-doc-pic">${A.face ? `<img src="${A.face}" alt="">` : avHTML(g)}<span class="dpf-stamp">${TL('IN TREATMENT', 'ĐANG ĐIỀU TRỊ')}</span></div>
+        <dl><dt>${TL('Name', 'Tên')}</dt><dd>${esc(GIRLS[g].name)}</dd><dt>${TL('Met on', 'Gặp vào')}</dt><dd>${TL('Day', 'Ngày')} ${md}</dd>
+          <dt>${TL('Likes', 'Sở thích')}</dt><dd class="unk">?</dd><dt>${TL('Backstory', 'Quá khứ')}</dt><dd class="unk">?????</dd></dl></div>`; } });
+  }, REDUCED ? 0 : 420);
+}
+// her file flies into the holder at the end of a session
+async function demoFileIn(g) {
+  S.filed = S.filed || {}; const fresh = !S.filed[g]; S.filed[g] = true;
+  closeWin('profiles'); demoProfiles({ drop: fresh ? g : null });
+  await wait(REDUCED ? 100 : 500);
+  const tgt = $(`.dpf-file[data-g="${g}"]`);
+  if (tgt && fresh && !REDUCED) {
+    const r = tgt.getBoundingClientRect(), card = document.createElement('div'); card.className = 'dpf-fly'; card.style.setProperty('--c', DCOL(g));
+    card.innerHTML = `<span class="dpf-tab">${avHTML(g)}<b>${esc(GIRLS[g].name)}</b></span><span class="dpf-paper"><i></i><i></i><i></i></span>`;
+    Object.assign(card.style, { left: (innerWidth / 2 - r.width / 2) + 'px', top: (innerHeight / 2 - r.height) + 'px', width: r.width + 'px', height: r.height + 'px' });
+    document.body.appendChild(card); SFX.pop && SFX.pop();
+    await wait(600);
+    Object.assign(card.style, { left: r.left + 'px', top: (r.top - 30) + 'px', transform: 'rotate(0deg) scale(1)' });
+    await wait(700); card.remove();
+    tgt.classList.remove('drop'); tgt.classList.add('land'); SFX.item(); toast('Profiles', TL(`<b>${esc(GIRLS[g].name)}</b>'s file was added.`, `Đã thêm hồ sơ của <b>${esc(GIRLS[g].name)}</b>.`));
+  }
+  await wait(REDUCED ? 100 : 1400);
+  closeWin('profiles');
+}
+
+/* ---------------------------------------------------------
+   NIGHTS: HR mails Newsie on night 1, Prim mails Pixie (always, as if layer 1 came off); no sleep before Pixie
+   --------------------------------------------------------- */
+function demoNightMail() {
+  if (S.day === 1 && !S.flags.demoNewsMail) {
+    S.flags.demoNewsMail = true;
+    sendMail({ from: 'dive', subject: TL('HR · stay in the loop', 'Phòng Nhân sự · cập nhật tin tức'), body: TL(`Hi ${S.player ? S.player.name : 'Counsellor'},\n\nHR here. Counsellors who know what's going on outside do better work inside.\nPlease install Newsie.exe (attached) and keep up with the news.\n\n— DIVE Human Resources`, `Chào ${S.player ? S.player.name : 'bạn'},\n\nPhòng Nhân sự đây. Tư vấn viên nắm được chuyện bên ngoài thì làm việc bên trong tốt hơn.\nVui lòng cài Newsie.exe (đính kèm) để cập nhật tin tức.\n\n— Phòng Nhân sự DIVE`), atts: [{ kind: 'app', name: 'Newsie.exe' }] });
+  }
+  if (S.day === 1 && !S.flags.demoPixieMail) {
+    S.flags.demoPixieMail = true; const R = REWARD.prim[1], dv = docVars('prim');
+    setTimeout(() => sendMail({ from: 'prim', subject: TL(R.subject, R.subject_vi), body: tpl(TL(R.body, R.body_vi), dv), atts: (R.atts || []).map(a => ({ ...a })) }), 900);
+  }
+}
+const demoPixieOwed = () => DEMO && S.day === 1 && S.phase === 'night' && !(S.apps || []).includes('Pixie.exe');
+
+/* ---------------------------------------------------------
+   DAY 2 MORNING: Boss, then the earthquake
+   --------------------------------------------------------- */
+async function demoMorning2() {
+  if (WINS.music && WINS.music.el.hidden) { WINS.music.tray = false; WINS.music.el.hidden = false; renderTasks(); renderTrayApps(); }
+  if (S.apps.includes('MusicBox.exe') && !WINS.music) { openMusicBox(); MB.vibe = true; mbSave(); mbPlay((TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id); }
+  if (S.apps.includes('Pixie.exe') && typeof pixieOn === 'function' && !PIX.on) pixieOn();
+  if (S.flags.demoQuake) { demoD2Ready(); return; }   // reloaded after the quake
+  await wait(REDUCED ? 200 : 2200);
+  openYap('boss'); const yp = WINS.yap; if (yp) placeWin('yap', Math.round($('#desktop').clientWidth * .34), 40, 520, 440);
+  runDialogue(seq('boss', 'boss', [{ lines: [TL('Good morning, my favorite amnesiac!', 'Chào buổi sáng, bệnh nhân mất trí nhớ yêu thích của tôi!'), TL("Hope you got a good night's sleep last night.", 'Mong là tối qua cậu ngủ ngon.')] }], 'DEMO_QUAKE'));
+}
+function demoD2Ready() {
+  S.flags.demoD2Ready = true; S.flags.ping = 'brain'; refresh();
+  toast('Fix-it', TL('<b>Patient incoming.</b> Open Fix-it.', '<b>Bệnh nhân sắp đến.</b> Mở Fix-it nhé.'), () => openBrain());
+}
+async function demoBossTypingThenQuake() {
+  const els = appendMsg('boss', { who: 'boss', text: '…', t: clockStr() }); els.forEach(e => e.classList.add('typing'));
+  await wait(REDUCED ? 300 : 1700);
+  els.forEach(e => e.remove());
+  await demoQuake();
+}
+/* the quake: everything on the desktop shakes, then falls like real objects onto the taskbar */
+const QK = { on: false, items: [], raf: 0 };
+function qkFloor() { const r = $('#desktop').getBoundingClientRect(); return r; }
+async function demoQuake() {
+  if (QK.on) return; QK.on = true;
+  S.flags.demoQuake = true; S.quakes++;
+  try { if (MB.playing) mbPause(); } catch (e) { }
+  const app = $('#app'); app.classList.remove('qk-big'); void app.offsetWidth; app.classList.add('qk-big');
+  SFX.rumble(); setTimeout(() => SFX.rumble(), 1200); setTimeout(() => SFX.rumble(), 2300);
+  const D = qkFloor();
+  // the icons: physical stand-ins of each desktop icon (the real ones wait, hidden, in their places)
+  const lay = document.createElement('div'); lay.id = 'qk-layer'; document.body.appendChild(lay);
+  const icons = $$('#icons .dicon');
+  QK.items = icons.map(ic => {
+    const r = ic.getBoundingClientRect(), c = ic.cloneNode(true); c.classList.remove('ping', 'new'); c.classList.add('qk-ic'); c.removeAttribute('data-id'); c.dataset.qk = ic.dataset.id;
+    Object.assign(c.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); lay.appendChild(c);
+    return { kind: 'icon', el: c, id: ic.dataset.id, x: r.left, y: r.top, w: r.width, h: r.height, vx: 1.5 + Math.random() * 10, vy: -2 - Math.random() * 5, rot: 0, vr: (Math.random() - .5) * 18, rest: false };   // thrown off the shelf, scattering to the right
+  });
+  $('#icons').classList.add('qk-hide');
+  // the windows that are open fall too, each one landing with its title bar just above the taskbar, tilted
+  const wins = Object.entries(WINS).filter(([k, w]) => !w.el.hidden && k !== 'fixit').map(([k, w]) => ({ kind: 'win', id: k, el: w.el, x: w.el.offsetLeft, y: w.el.offsetTop, h: w.el.offsetHeight, vx: (Math.random() - .5) * 6, vy: -2, rot: 0, vr: (Math.random() - .5) * 6, rest: false, stop: D.height - 46 - Math.random() * 40, ang: (Math.random() < .5 ? -1 : 1) * (4 + Math.random() * 9) }));
+  wins.forEach(w => w.el.classList.add('qk-fallen'));
+  QK.items.push(...wins);
+  // Pixie: dizzy, spinning, down she goes
+  if (PIX.on && PIX.el) { PIX.mode = 'script'; PIX.qk = { vy: -4, vr: 18 }; PIX.el.classList.add('dizzy'); pixieSay('💫', 99999); }
+  const t0 = performance.now(); let last = t0;
+  await new Promise(res => {
+    const f = now => {
+      const t = now - t0, dt = Math.min(2, (now - last) / 16.7); last = now;
+      const shaking = t < 1300;
+      QK.items.forEach(it => {
+        if (shaking) {   // rattling in place
+          const j = 2 + t / 260;
+          if (it.kind === 'icon') it.el.style.transform = `translate(${(Math.random() - .5) * j * 2}px,${(Math.random() - .5) * j}px) rotate(${(Math.random() - .5) * j * 3}deg)`;
+          else it.el.style.transform = `translate(${(Math.random() - .5) * j * 1.6}px,${(Math.random() - .5) * j}px) rotate(${(Math.random() - .5) * j * .6}deg)`;
+          return;
+        }
+        if (it.rest) return;
+        it.vy += .55 * dt; it.x += it.vx * dt; it.y += it.vy * dt; it.rot += it.vr * dt;
+        if (it.kind === 'icon') {
+          const floor = D.height - it.h + 4;
+          if (it.x < 0) { it.x = 0; it.vx *= -.5; } if (it.x > D.width - it.w) { it.x = D.width - it.w; it.vx *= -.5; }
+          if (it.y >= floor) { it.y = floor; it.vx *= .9; if (Math.abs(it.vy) < 2.2 && Math.abs(it.vx) < 1.5) { it.rest = true; it.vy = 0; it.rot = Math.round(it.rot / 90) * 90 * (Math.random() < .6 ? 0 : 1) + (Math.random() - .5) * 30; } else if (Math.abs(it.vy) >= 2.2) { it.vy *= -.38; it.vr *= .6; } else { it.vy = 0; it.vr *= .8; } }
+          it.el.style.left = (D.left + it.x) + 'px'; it.el.style.top = (D.top + it.y) + 'px'; it.el.style.transform = `rotate(${it.rot}deg)`;
+        } else {
+          if (it.y >= it.stop) { it.y = it.stop; if (Math.abs(it.vy) < 2.5) { it.rest = true; it.rot = it.ang; } else { it.vy *= -.3; it.vr *= .5; } }
+          it.x = clamp(it.x, -it.el.offsetWidth * .4, D.width - it.el.offsetWidth * .6);
+          it.el.style.left = it.x + 'px'; it.el.style.top = it.y + 'px'; it.el.style.transform = `rotate(${it.rest ? it.ang : clamp(it.rot, -14, 14)}deg)`;
+        }
+      });
+      if (PIX.qk && PIX.el && !shaking) {   // Pixie spins down to the floor
+        const fl = D.bottom - 96; PIX.qk.vy += .5 * dt; PIX.y += PIX.qk.vy * dt; PIX.rot = (PIX.rot || 0) + PIX.qk.vr * dt;
+        if (PIX.y >= fl) { PIX.y = fl; PIX.qk.vy *= -.25; PIX.qk.vr *= .5; if (Math.abs(PIX.qk.vy) < 1) { PIX.qk.vy = 0; PIX.qk.vr = 0; PIX.rot = 90; } }
+      } else if (PIX.qk && PIX.el && shaking) { PIX.x += (Math.random() - .5) * 6; PIX.rot = (PIX.rot || 0) + 20; }
+      if (t < 4300) QK.raf = requestAnimationFrame(f); else res();
+    };
+    QK.raf = requestAnimationFrame(f);
+  });
+  app.classList.remove('qk-big');
+  QK.items.filter(it => it.kind === 'win').forEach(it => { it.el.style.transform = `rotate(${it.ang}deg)`; it.el.style.left = it.x + 'px'; it.el.style.top = it.stop + 'px'; });
+  QK.items.filter(it => it.kind === 'icon').forEach(it => { it.rest = true; it.y = Math.min(it.y, D.height - it.h + 4); it.el.style.top = (D.top + it.y) + 'px'; });
+  postNews(QUAKE_NEWS[0].replace('{t}', clockStr()));
+  S.flags.demoFallen = true;
+  await wait(REDUCED ? 200 : 1800);
+  demoPixieRecover();
+}
+// Pixie gets up, looks around, then tidies up: icons first, then she tries the windows
+async function demoPixieRecover() {
+  const P = PIX; if (!P.on || !P.el) { demoIconsHome(true); setTimeout(() => runDialogue(seq('boss', 'boss', demoQuakeTalk(), 'DEMO_D2_READY')), 1200); return; }
+  pixieSay('💫', 1); P.el.classList.remove('dizzy');
+  const D = qkFloor(), y0 = P.y, t0 = performance.now();
+  await qkTween(1600, k => { P.y = y0 - k * 220; P.x += Math.sin(k * 18) * 3; P.rot = 90 * (1 - k) + Math.sin(k * 20) * 18 * (1 - k); });   // wobbly flight up
+  P.rot = 0; P.qk = null;
+  for (const f of [-1, 1, -1]) { P.face = f; await wait(320); }
+  pixieSay('❗', 1400); SFX.pop && SFX.pop(); await wait(900);
+  // Boss writes again (whether or not you've found the chat yet)
+  setTimeout(() => runDialogue(seq('boss', 'boss', demoQuakeTalk(), 'DEMO_D2_READY')), 600);
+  await demoIconsHome(false);
+  await demoPixieWindows();
+}
+function qkTween(ms, fn) { return new Promise(res => { const t0 = performance.now(); const f = now => { const k = Math.min(1, (now - t0) / ms); fn(ease(k)); if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); }
+async function qkFlyTo(x, y, ms) { const P = PIX, x0 = P.x, y0 = P.y; P.face = x < x0 ? -1 : 1; await qkTween(ms || Math.max(350, Math.hypot(x - x0, y - y0) * 1.6), k => { P.x = x0 + (x - x0) * k; P.y = y0 + (y - y0) * k - Math.sin(k * Math.PI) * 30; }); }
+async function demoIconsHome(instant) {
+  const icons = QK.items.filter(it => it.kind === 'icon');
+  for (const it of icons) {
+    const real = $(`#icons .dicon[data-id="${it.id}"]`), r = real ? real.getBoundingClientRect() : { left: it.x, top: it.y };
+    if (!instant && PIX.on && PIX.el && !REDUCED) {
+      const cx = parseFloat(it.el.style.left), cy = parseFloat(it.el.style.top);
+      await qkFlyTo(cx - 30, cy - 70, null);
+      pixieSay(pickRnd(['hup!', '✨', 'mm!']), 700); pixieDust(PIX.x + 48, PIX.y + 70, 6, 40);
+      it.el.classList.add('carried');
+      const sx = cx, sy = cy, rot0 = parseFloat((/rotate\((-?[\d.]+)deg\)/.exec(it.el.style.transform) || [0, 0])[1]);
+      const x0 = PIX.x, y0 = PIX.y, tx = r.left - 30, ty = r.top - 70; PIX.face = tx < x0 ? -1 : 1;
+      await qkTween(Math.max(500, Math.hypot(tx - x0, ty - y0) * 1.4), k => { PIX.x = x0 + (tx - x0) * k; PIX.y = y0 + (ty - y0) * k - Math.sin(k * Math.PI) * 24; it.el.style.left = (sx + (r.left - sx) * k) + 'px'; it.el.style.top = (sy + (r.top - sy) * k) + 'px'; it.el.style.transform = `rotate(${rot0 * (1 - k) + Math.sin(k * 9) * 6 * (1 - k)}deg)`; });
+      it.el.style.transform = 'none'; it.el.classList.remove('carried'); SFX.tick(); pixieDust(r.left + 40, r.top + 30, 5, 30);
+    }
+    it.el.remove(); if (real) real.classList.add('qk-back');
+  }
+  $('#icons').classList.remove('qk-hide'); const l = $('#qk-layer'); if (l) l.remove();
+  QK.items = QK.items.filter(it => it.kind !== 'icon');
+}
+// the windows are too heavy for her: she tugs at each one until you drag it up (she helps while you drag)
+async function demoPixieWindows() {
+  const D = qkFloor();
+  const low = it => WINS[it.id] && WINS[it.id].el === it.el && it.el.isConnected && !it.el.hidden && it.el.offsetTop > D.height * .58;
+  for (const it of QK.items.filter(i => i.kind === 'win')) {
+    if (!low(it)) { it.el.classList.remove('qk-fallen'); continue; }
+    if (!PIX.on || !PIX.el) break;
+    const at = () => ({ x: it.el.offsetLeft + D.left + Math.min(it.el.offsetWidth - 120, it.el.offsetWidth * .55), y: it.el.offsetTop + D.top - 78 });
+    let p = at(); await qkFlyTo(p.x, p.y);
+    pixieSay(TL('so heavy…', 'nặng quá…'), 1500);
+    const t0 = performance.now(); let helped = false;
+    await new Promise(res => {
+      const f = now => {
+        if (!PIX.on || !PIX.el || !it.el.isConnected || it.el.hidden) return res();
+        p = at(); const t = now - t0, dragging = it.el.offsetTop < D.height * .9 - 30 && it.el.offsetTop < it.stop - 12;
+        if (dragging) helped = true;
+        PIX.x = p.x + (helped ? 0 : Math.sin(t / 70) * 2); PIX.y = p.y + (helped ? -6 : -Math.abs(Math.sin(t / 110)) * 14);
+        if (!helped) it.el.style.marginTop = (-Math.abs(Math.sin(t / 110)) * 3) + 'px';
+        if (!helped && (t / 3200 | 0) !== ((t - 17) / 3200 | 0)) pixieSay(pickRnd([TL('help? 🙏', 'giúp với? 🙏'), '💦', TL('nngh…', 'hự…'), TL('drag it with me!', 'kéo cùng mình đi!')]), 1600);
+        if (!low(it)) { it.el.style.marginTop = ''; return res(); }
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
+    it.el.classList.remove('qk-fallen'); it.el.style.marginTop = '';
+    if (PIX.on) { pixieSay('✨', 900); pixieDust(PIX.x + 48, PIX.y + 50, 10, 60); SFX.pop && SFX.pop(); await wait(700); }
+  }
+  QK.items = []; QK.on = false; S.flags.demoFallen = false;
+  if (PIX.on) { PIX.mode = 'fly'; PIX.until = 0; PIX.rot = 0; pixieSay('💖', 1400); }
+}
+
+/* ---------------------------------------------------------
+   HOOKS (only in the demo)
+   --------------------------------------------------------- */
+if (DEMO) {
+  openBrain = demoFixit;
+  openProfiles = demoProfiles;
+  const _openWorld = openWorld;
+  openWorld = function (g) { _openWorld(g); if (S.session && S.session.demo) demoWallMode(); };
+  sessionLevelWon = function () { };   // no patient lines while you work (Boss's tips still play)
+  sessionLayerOpened = async function (g, L) {
+    S.todayLayers++;
+    await breakLayerFx(g, L);
+    const R = REWARD[g] && REWARD[g][L];
+    if (R && !(g === 'prim' && L === 1)) { const dv = docVars(g); (S.mailQueue = S.mailQueue || []).push({ from: g, subject: TL(R.subject, R.subject_vi), body: tpl(TL(R.body, R.body_vi), dv), atts: (R.atts || []).map(a => ({ ...a })) }); }   // Prim's Pixie comes tonight anyway
+    save(); refresh();
+    setTimeout(() => demoSessionEnd('done'), REDUCED ? 300 : 2600);
+  };
+  overload = function () {
+    if (S.dayOver || S.phase !== 'day') return;
+    S.dayOver = true; S.mins = DAY_END;
+    const app = $('#app'); app.classList.remove('jolt'); void app.offsetWidth; app.classList.add('jolt'); setTimeout(() => app.classList.remove('jolt'), 700);
+    SFX.overload(); glitch('hard');
+    if (typeof owOverloaded === 'function') owOverloaded();
+    setTimeout(() => demoSessionEnd('tired'), REDUCED ? 200 : 1300);
+    refresh();
+  };
+  endSessionEarly = function () { if (S.session && !S.active) demoSessionEnd('early'); else if (S.session) { dropSessionTalk(); demoSessionEnd('early'); } };
+  const _startShutDown = startShutDown;
+  startShutDown = function () {
+    if (S.phase === 'day' && S.session && S.session.demo) { if (!DEND.busy) demoSessionEnd('early'); return; }
+    if (S.phase === 'night' && demoPixieOwed()) { shutRefuse(); return; }
+    return _startShutDown();
+  };
+  const _shutDown = shutDown;
+  shutDown = async function () { if (demoPixieOwed()) { shutRefuse(); return; } return _shutDown(); };
+  const _beginMorning = beginMorning;
+  beginMorning = async function () {
+    if (S.day !== 2) return _beginMorning();
+    S.phase = 'day'; S.mins = DAY_START; S.dayOver = false; S.todayLayers = 0; S.todayFixed = []; S.todayWorked = [];
+    S.night = { chats: 0, with: [], bossPending: false, bossDone: false };
+    checkpoint('am'); closeWorkWins(); applyAtmos(); refresh();
+    await lockScreen('Good morning');
+    demoMorning2();
+  };
+  // MusicBox opens straight away after login (no boot popup), so day 2 starts with it already on screen
+  autoMusicBox = function () { if (S.apps && S.apps.includes('MusicBox.exe') && !WINS.music) { openMusicBox(); if (MB.vibe && !MB.playing && !(S.day === 2 && S.flags.demoQuake)) mbPlay((TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id); } };
+  const _goNight = goNight;
+  goNight = async function () { await _goNight(); if (S.phase === 'night') demoNightMail(); };
+  newPatientsToday = function () { };   // the demo introduces Trix through the webcam
+}
+// demo triggers at the end of a scripted talk
+function demoTrigger(t) {
+  if (t === 'DEMO_DIVE_READY') demoDiveReady();
+  else if (t === 'DEMO_SES_OUT') demoGirlLeaves();
+  else if (t === 'DEMO_BOSS_OUT') demoBossLeaves();
+  else if (t === 'DEMO_QUAKE') demoBossTypingThenQuake();
+  else if (t === 'DEMO_D2_READY') demoD2Ready();
 }
