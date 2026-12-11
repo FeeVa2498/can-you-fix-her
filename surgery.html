@@ -5872,12 +5872,7 @@ function mbPlay(id) {
   if (T.file && T.loopEnd) mbPlayBuffer(T);
   else if (T.file) {
     const el = new Audio(T.file); el.loop = true; el.volume = MB.vol * .55 * (AU.on ? 1 : 0); MB.el = el; el.play().catch(() => { });
-  } else {
-    MB.bus.gain.setValueAtTime(MB.vol * .9, ctx.currentTime);
-    const B = 60 / T.bpm * 4; MB.next = ctx.currentTime + .02;
-    const sched = () => { while (MB.next < ctx.currentTime + 1.2) { try { T.bar(MB.next, MB.bar, B); } catch (e) { } MB.bar++; MB.next += B; } };
-    sched(); MB.timer = setInterval(sched, 300);
-  }
+  } else mbPlayLive(T);
   mbRender();
 }
 // a recorded track with an intro: decoded once, played through the track bus with sample-exact loop points.
@@ -5897,7 +5892,13 @@ function mbPlayBuffer(T) {
     const src = AU.ctx.createBufferSource(); src.buffer = buf; src.loop = true;
     src.loopStart = off + T.loopStart; src.loopEnd = Math.min(buf.duration, off + T.loopEnd);
     src.connect(bus); src.start(AU.ctx.currentTime + .02, off); MB.src = src;
-  }).catch(() => { });
+  }).catch(() => { if (MB.cur === id && MB.playing && MB.bus === bus && T.bar) mbPlayLive(T); });   // can't load the recording (e.g. opened as a local file): play the live version
+}
+function mbPlayLive(T) {
+  const ctx = AU.ctx; MB.bus.gain.setValueAtTime(MB.vol * .9, ctx.currentTime);
+  const B = 60 / T.bpm * 4; MB.next = ctx.currentTime + .02;
+  const sched = () => { while (MB.next < ctx.currentTime + 1.2) { try { T.bar(MB.next, MB.bar, B); } catch (e) { } MB.bar++; MB.next += B; } };
+  sched(); MB.timer = setInterval(sched, 300);
 }
 function mbPause() { MB.playing = false; mbStopTrack(); mbRender(); }
 function mbStep(d) { const L = mbTracks(), i = L.findIndex(t => t.id === MB.cur), n = L[(i + d + L.length) % L.length]; MB.vibe = false; mbSave(); MB.playing = false; mbPlay(n.id); }
