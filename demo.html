@@ -610,6 +610,9 @@ body.nocrt #crt{display:none}
 .ldbar{height:16px;border:2px solid var(--line);border-radius:8px;padding:2px;background:var(--paper)}
 .ldbar i{display:block;height:100%;width:0;border-radius:4px;background:repeating-linear-gradient(90deg,var(--pink) 0 8px,var(--sky) 8px 16px)}
 #blackout{position:fixed;inset:0;background:#000;z-index:400}
+/* Pixie lives on the desktop: hidden on the login / lock screen, she appears once you're logged in */
+#pixie{transition:opacity .45s}
+body:has(#lock) #pixie,body:has(#blackout) #pixie{opacity:0;pointer-events:none}
 #blackout.wake{animation:wake 3.2s ease-in forwards}
 #blackout.fadein{animation:bofade 2s cubic-bezier(.4,0,.6,1) forwards}
 @keyframes bofade{0%{opacity:0;background:#000}30%{opacity:.35}100%{opacity:1}}
@@ -3575,6 +3578,8 @@ function download(m, i = 0) {
     installApp(a.name).then(() => {
       if (!S.apps.includes(a.name)) { S.apps.push(a.name); S.appDay = S.appDay || {}; S.appDay[a.name] = S.day; }   /* install day (Newsie counts its issues from it) */ toast('Installed', `<b>${esc(a.name)}</b> is on your desktop.`); save(); refresh();
       if (a.name === 'MusicBox.exe') launchApp('MusicBox.exe', () => { MB.vibe = true; mbSave(); openMusicBox(); MB.vibe = true; mbSave(); mbPlay((TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id); });   // it boots first, then plays
+      else if (a.name === 'Pixie.exe') launchApp(a.name, () => { if (!PIX.on) pixieOn(); });   // every new app opens itself once it's installed
+      else if (typeof KIT_OPEN !== 'undefined' && KIT_OPEN[a.name]) launchApp(a.name, KIT_OPEN[a.name]);
     });
     SFX.item(); save(); return;
   }
