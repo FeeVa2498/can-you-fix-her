@@ -5,6 +5,8 @@ This is a playable prototype covering Day 0 through the end of the first two pat
 
 **Play:** https://feeva2498.github.io/can-you-fix-her/
 
+**Demo (2 days, for streamers):** https://feeva2498.github.io/can-you-fix-her/demo.html
+
 ## Writing dialogue
 
 All dialogue lives in one workbook, [`data/dialogue.xlsx`](data/dialogue.xlsx): the session chat, Boss's mornings and nights, the girls' night chats (with their unlock conditions), first messages and Boss's journal, plus writing space for emails, Act V and the personal log. See **[data/README.md](data/README.md)** (in Vietnamese) for the format.
