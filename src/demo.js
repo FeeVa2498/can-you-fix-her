@@ -380,7 +380,7 @@ function demoStartSession(g) {
   openYap('session');
   // the chat gets docked beside the webcam: straighten it if the quake left it tilted
   if (WINS.yap) { const y = WINS.yap.el; y.classList.remove('qk-fallen'); y.style.transform = ''; y.style.marginTop = '';
-    if (y.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) y.animate([{ transform: 'rotate(-3deg)' }, { transform: 'rotate(1deg)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); }
+    if (y.animate && !REDUCED) y.animate([{ transform: 'rotate(-3deg)' }, { transform: 'rotate(1deg)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); }
   const cam = WINS.feed && WINS.feed.el, dk = $('#desktop');
   if (cam) { const cw = Math.min(360, dk.clientWidth - cam.offsetLeft - cam.offsetWidth - 14); placeWin('yap', cam.offsetLeft + cam.offsetWidth + 6, cam.offsetTop, Math.max(300, cw), cam.offsetHeight); dockWins('feed', 'yap'); }
   refresh(); renderFeed();

@@ -199,13 +199,14 @@ function openSettings() {
             <div class="lang-row no-tr"><button class="btn${LANG !== 'vi' ? ' primary' : ''}" data-l="en" aria-pressed="${LANG !== 'vi'}">English</button><button class="btn${LANG === 'vi' ? ' primary' : ''}" data-l="vi" aria-pressed="${LANG === 'vi'}">Tiếng Việt</button></div>
             <p class="hint">New lines come in the new language. What's already on screen stays as it is.</p></fieldset>
           <fieldset class="sunk"><legend>Sound</legend><label><input type="checkbox" id="st-snd" ${AU.on ? 'checked' : ''}> Sound on</label></fieldset>
-          <fieldset class="sunk"><legend>Display</legend><label><input type="checkbox" id="st-crt" ${crt ? 'checked' : ''}> CRT scanlines</label></fieldset>
+          <fieldset class="sunk"><legend>Display</legend><label><input type="checkbox" id="st-crt" ${crt ? 'checked' : ''}> CRT scanlines</label><label><input type="checkbox" id="st-rm" ${REDUCED ? 'checked' : ''}> Reduce motion <small>(reload)</small></label></fieldset>
           ${S.flags && S.flags.wallpapers ? `<fieldset class="sunk"><legend>Wallpaper</legend><div class="st-walls">${WALLS.map(([n], i) => `<button class="st-wall${(S.wall || 0) === i ? ' on' : ''}" data-w="${i}" title="${esc(n)}">${i ? `<img src="${wallURL(i)}" alt="">` : '<span class="st-w0">DIVE OS</span>'}</button>`).join('')}</div></fieldset>` : ''}
           <fieldset class="sunk"><legend>Desktop apps</legend><p class="hint">Ticked apps sit on the desktop. Every installed app is in the Start menu.</p>
             <div class="st-apps">${apps.map(d => `<label><input type="checkbox" data-a="${d[0]}" ${D.hide.includes(d[0]) ? '' : 'checked'}> ${icon(d[2])}<span class="no-tr">${esc(d[1])}</span></label>`).join('')}
               <label><input type="checkbox" id="st-bin" ${D.bin ? 'checked' : ''}> ${icon('trash')}<span>Recycle Bin</span></label></div></fieldset></div>`;
         b.querySelectorAll('[data-l]').forEach(x => x.onclick = () => { SFX.click(); setLang(x.dataset.l); draw(); });
         b.querySelector('#st-snd').onchange = e => { if (e.target.checked !== AU.on) $('#soundbtn').click(); };
+        b.querySelector('#st-rm').onchange = e => { try { localStorage.setItem('cyfh_rm', e.target.checked ? '1' : '0'); } catch (er) { } toast('Settings', TL('Reload the page to apply.', 'Tải lại trang để áp dụng.')); };
         b.querySelector('#st-crt').onchange = e => { document.body.classList.toggle('nocrt', !e.target.checked); try { localStorage.setItem('cyfh_crt', e.target.checked ? '1' : '0'); } catch (er) { } };
         b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => { SFX.click(); S.wall = +x.dataset.w; save(); applyWall(); draw(); });
         b.querySelectorAll('[data-a]').forEach(x => x.onchange = () => { const k = x.dataset.a; D.hide = D.hide.filter(h => h !== k); if (!x.checked) D.hide.push(k); save(); renderIcons(); });

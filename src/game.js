@@ -9,7 +9,10 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// "Reduce motion" is the game's own setting (Start ▸ Settings ▸ Display), off by default. The OS preference is NOT used:
+// Windows with animations turned off (common for performance) made every cutscene skip ahead.
+const REDUCED = (() => { try { return localStorage.getItem('cyfh_rm') === '1'; } catch (e) { return false; } })();
+if (REDUCED) document.documentElement.classList.add('rm');
 const narrow = () => innerWidth <= 720;
 const pad2 = n => String(n).padStart(2, '0');
 

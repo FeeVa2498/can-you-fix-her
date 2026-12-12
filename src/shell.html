@@ -276,11 +276,8 @@ body.nocrt #crt{display:none}
 .glitch-hard .win{text-shadow:2px 0 var(--pink-deep),-2px 0 var(--sky-deep)}
 @keyframes gsoft{25%{transform:translate(3px,0);filter:hue-rotate(40deg) grayscale(var(--desat))}50%{transform:translate(-2px,1px)}75%{clip-path:inset(10% 0 30% 0)}}
 @keyframes ghard{10%{transform:translate(-8px,2px) skewX(4deg);filter:hue-rotate(90deg) saturate(3)}20%{clip-path:inset(30% 0 20% 0);transform:translate(10px,0)}35%{filter:invert(1)}50%{transform:translate(-4px,-3px);clip-path:inset(0 0 60% 0)}65%{filter:hue-rotate(-60deg) contrast(2)}80%{transform:translate(6px,2px);clip-path:inset(55% 0 0 0)}}
-@media (prefers-reduced-motion:reduce){
-  .glitch-soft #desktop,.glitch-hard #desktop{animation:none;filter:brightness(1.1) grayscale(var(--desat))}
-  .dicon.new svg,.dicon .badge,.task.flash,.cell.dynwarn::after,.cell.bad{animation:none}
-  .toast{animation:none}
-}
+html.rm .glitch-soft #desktop,html.rm .glitch-hard #desktop{animation:none;filter:brightness(1.1) grayscale(var(--desat))}html.rm .dicon.new svg,html.rm .dicon .badge,html.rm .task.flash,html.rm .cell.dynwarn::after,html.rm .cell.bad{animation:none}html.rm .toast{animation:none}
+
 
 /* ---------- narrow screens ---------- */
 @media (max-width:720px){
@@ -557,7 +554,7 @@ body.nocrt #crt{display:none}
 @keyframes quake{0%,100%{transform:none}10%{transform:translate(-7px,3px) rotate(-.4deg)}20%{transform:translate(8px,-4px)}30%{transform:translate(-6px,5px) rotate(.5deg)}40%{transform:translate(7px,2px)}50%{transform:translate(-5px,-5px)}60%{transform:translate(4px,4px) rotate(-.3deg)}70%{transform:translate(-3px,2px)}85%{transform:translate(2px,-1px)}}
 @keyframes quakewin{20%{margin-top:6px}40%{margin-top:-5px}60%{margin-top:3px}}
 #cracks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
-@media (prefers-reduced-motion:reduce){.quake #desktop,.quake .win{animation:none}}
+html.rm .quake #desktop,html.rm .quake .win{animation:none}
 
 /* journal */
 .notepad.journal{background:repeating-linear-gradient(180deg,#fffaf2 0 22px,#f1e3d6 22px 23px);color:#4a2d3a}
@@ -619,7 +616,7 @@ body:has(#lock) #pixie,body:has(#blackout) #pixie{opacity:0;pointer-events:none}
 .probstamp span{font-family:var(--mono);font-size:22px}
 @keyframes stamp{from{transform:translate(-50%,-50%) rotate(-6deg) scale(2.2);opacity:0}}
 @keyframes fadeout{80%{opacity:1}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.dicon.ping svg,#app.waking{animation:none}#blackout.wake{animation:wake 1s forwards}#blackout.fadein{animation:bofade .25s forwards}}
+html.rm .dicon.ping svg,html.rm #app.waking{animation:none}html.rm #blackout.wake{animation:wake 1s forwards}html.rm #blackout.fadein{animation:bofade .25s forwards}
 
 /* ================= v7 additions ================= */
 /* feed: emote balloon + body reactions */
@@ -675,7 +672,7 @@ body.tutorial #taskbar{filter:brightness(.35) saturate(.5);pointer-events:none}
   .yap .buddy .un{position:absolute;right:0;top:0}
 }
 @media (max-width:720px){ .yap{grid-template-rows:none} }
-@media (prefers-reduced-motion:reduce){.feed-stage .feed-body{animation:none!important}.tut-hl{animation:none}}
+html.rm .feed-stage .feed-body{animation:none!important}html.rm .tut-hl{animation:none}
 /* v8: login screen, typing composer */
 #lock{position:fixed;inset:0;z-index:350;display:flex;align-items:center;justify-content:center;
   background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.5),transparent 50%),linear-gradient(160deg,#f7c9e6,#cdb6f2 60%,#a991dc);
@@ -708,7 +705,7 @@ body.tutorial #taskbar{filter:brightness(.35) saturate(.5);pointer-events:none}
 @keyframes wdotbg{0%,100%{--y1:4px;--y2:4px;--y3:4px}15%{--y1:0px}30%{--y1:4px;--y2:0px}45%{--y2:4px;--y3:0px}60%{--y3:4px}}
 @keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
 small.dots{color:var(--pink-deep);font-style:italic}
-@media (prefers-reduced-motion:reduce){#lock,#lock.out{animation:none}#lock.out{opacity:0}.dots::after{animation:none;content:'…'}.wdots i,.composer .dots::after,small.dots::after{animation:none}}
+html.rm #lock,html.rm #lock.out{animation:none}html.rm #lock.out{opacity:0}html.rm .dots::after{animation:none;content:'…'}html.rm .wdots i,html.rm .composer .dots::after,html.rm small.dots::after{animation:none}
 /* ================= title + test chamber ================= */
 #title{position:fixed;inset:0;z-index:170;display:grid;place-items:center;padding:20px 16px;box-sizing:border-box;text-align:center;
   background:radial-gradient(#fff 1.4px,transparent 1.6px) 0 0/18px 18px,linear-gradient(160deg,var(--bg-a),var(--bg-b));animation:dayin .4s ease-out}
@@ -771,7 +768,7 @@ small.dots{color:var(--pink-deep);font-style:italic}
 #su-whisper{position:fixed;left:0;right:0;top:12%;text-align:center;z-index:181;pointer-events:none;font-family:'VT323',monospace;font-size:30px;color:var(--sky-deep);letter-spacing:.08em;text-shadow:2px 0 var(--pink-deep);opacity:0}
 #su-whisper.on{animation:suwh .9s steps(6) forwards}
 @keyframes suwh{0%{opacity:0}15%{opacity:1}30%{opacity:.2}45%{opacity:1}85%{opacity:1}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){#setup.su-glitch .win{animation:none}#su-whisper.on{animation:none;opacity:1}}
+html.rm #setup.su-glitch .win{animation:none}html.rm #su-whisper.on{animation:none;opacity:1}
 
 .chm{display:grid;grid-template-columns:170px minmax(0,1fr);gap:8px;height:100%}
 .chm-girls{display:flex;flex-direction:column;gap:4px;padding:6px;overflow:auto;background:var(--lav-hi)}
@@ -1020,7 +1017,7 @@ rect.pb-head{stroke:#fff;stroke-width:.03}
 .pbx-box .knot{fill:#1a1024}
 .pbx-box .num{fill:#1a1024;font-family:var(--mono);font-size:.36px;text-anchor:middle;dominant-baseline:central;font-weight:bold}
 .mini .pb-exit *,.mini .pbx-goal *{animation:none}
-@media (prefers-reduced-motion:reduce){.pb-exit *,.pbx-goal *{animation:none!important}}
+html.rm .pb-exit *,html.rm .pbx-goal *{animation:none!important}
 
 /* ---------- PROJECT3D.EXE: a Win98-era 3D program in pastel vaporwave ---------- */
 .pj3{gap:4px}
@@ -1066,7 +1063,7 @@ rect.pb-head{stroke:#fff;stroke-width:.03}
 .pj-status span{flex:1 1 auto;padding:0 6px;border:2px solid;border-color:var(--line-soft) #fff #fff var(--line-soft);background:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pj-status span:first-child{flex:2 1 auto;color:var(--ink)}
 .pj-status .bad{color:#d0305a}
-@media (prefers-reduced-motion:reduce){.pj3-flash{animation:none;opacity:0}}
+html.rm .pj3-flash{animation:none;opacity:0}
 .pb-plate{stroke-width:.06}
 .pb-gate{stroke-width:.16;stroke-linecap:round}
 .pb-gate.inv{stroke-dasharray:.08 .05}
@@ -1109,7 +1106,7 @@ rect.pb-head{stroke:#fff;stroke-width:.03}
 .mg-lock{flex:1;display:flex;align-items:center;gap:6px;color:var(--ink);font-size:16px}
 .mg-lock .bar{flex:1;height:12px;border:2px solid var(--line);border-radius:3px;background:var(--cream);overflow:hidden}
 .mg-lock .bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--pink) 0 8px,var(--sky) 8px 16px)}
-@media (prefers-reduced-motion:reduce){.mg *{animation:none!important}}
+html.rm .mg *{animation:none!important}
 
 /* her message between maps (story flow) */
 .pj-chat{position:absolute;right:10px;bottom:10px;width:min(300px,70%);max-height:70%;display:flex;flex-direction:column;background:var(--cream);border:2px solid var(--line);border-radius:10px;box-shadow:4px 4px 0 var(--shadow);font-family:var(--ui);color:var(--ink);z-index:3;animation:pcin .25s ease-out}
@@ -1196,7 +1193,7 @@ line.ed-hov{stroke-width:.14}
 .g-vel .pj-stage{background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.5),transparent 70%),repeating-radial-gradient(circle at 60% 40%,#ffe6c9 0 8px,#ffd8a8 8px 12px,#fff1de 12px 20px)}
 .g-myne .pj-stage{background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.5),transparent 70%),repeating-radial-gradient(circle at 50% 50%,#d6f5e6 0 8px,#bdebd5 8px 12px,#ecfbf3 12px 20px)}
 @media (max-width:720px){.chm{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.chm-girls{flex-direction:row;overflow-x:auto}.chm-girl small{display:none}}
-@media (prefers-reduced-motion:reduce){.bad,.mag-scan{animation:none}.lens{transition:none}}
+html.rm .bad,html.rm .mag-scan{animation:none}html.rm .lens{transition:none}
 
 /* ---------- story map (Fix-it) ---------- */
 .ow{display:flex;flex-direction:column;height:100%;gap:6px;background:#0d0714;margin:-6px;padding:6px;color:#f3e8ff}
@@ -1240,7 +1237,7 @@ line.ed-hov{stroke-width:.14}
 /* out of stamina: one hard jolt */
 .jolt #desktop{animation:jolt .65s cubic-bezier(.3,.7,.4,1)}
 @keyframes jolt{0%{transform:none;filter:none}8%{transform:translate(-14px,6px) scale(1.01);filter:brightness(2) contrast(1.6)}18%{transform:translate(12px,-5px)}30%{transform:translate(-8px,4px);filter:hue-rotate(40deg)}45%{transform:translate(5px,-2px)}65%{transform:translate(-2px,1px);filter:none}100%{transform:none}}
-@media (prefers-reduced-motion:reduce){.jolt #desktop{animation:none}}
+html.rm .jolt #desktop{animation:none}
 
 /* ---------- MusicBox.exe: a compact Y2K media-player skin ---------- */
 .win.skin{background:transparent;border:0;box-shadow:none;overflow:visible}
@@ -1281,7 +1278,7 @@ line.ed-hov{stroke-width:.14}
 @keyframes crtflick{0%,100%{opacity:1}48%{opacity:.94}49%{opacity:1}77%{opacity:.97}}
 body:not(.nocrt) #app{border-radius:28px/22px;overflow:hidden}
 html{background:#120818}
-@media (prefers-reduced-motion:reduce){#crt{animation:none}.mbx-mq span,.mbx-orb i{animation:none}}
+html.rm #crt{animation:none}html.rm .mbx-mq span,html.rm .mbx-orb i{animation:none}
 /* ---------- MusicBox.exe: bunny keychain skin (v118). Coordinates are the artist's mock at 1:1, scaled by --mbs ---------- */
 .win.bunny .titlebar{display:none}
 .mbz{position:absolute;left:0;top:0;width:645px;height:628px;transform:scale(var(--mbs,.6));transform-origin:0 0;pointer-events:none;user-select:none;-webkit-user-select:none}
@@ -1315,7 +1312,7 @@ html{background:#120818}
 .mbz-list{left:84px;top:467px;width:352px;height:43px;background:center/100% 100% no-repeat}
 .mbz-list select{appearance:none;-webkit-appearance:none;position:absolute;inset:0;width:100%;height:100%;padding:0 40px 0 12px;border:0;background:transparent;font:21px var(--mono);color:#3a2f78;cursor:pointer}
 .mbz-list img{position:absolute;right:10px;top:17px;pointer-events:none}
-@media (prefers-reduced-motion:reduce){.mbz-screen .mbx-mq span,.mbz.playing .mbz-hearts img{animation:none}}
+html.rm .mbz-screen .mbx-mq span,html.rm .mbz.playing .mbz-hearts img{animation:none}
 /* MusicBox boot splash: a small bunny that loads, then the real player opens */
 .boot-bunny .mbz-boot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:#f4ecff;font-size:24px}
 .boot-bunny .mbz-boot b{font:700 46px/1 var(--display);color:#8ff4ff;text-shadow:0 0 10px #4fd8ff}
@@ -1761,7 +1758,7 @@ img.ic-art{display:block;object-fit:contain;image-rendering:auto;flex:none}
 #srg-lab .sl-row b{min-width:92px}
 #srg-lab .btn{padding:3px 9px;font-size:13px}
 #srg-lab .sl-note{font-size:12px;opacity:.8;line-height:1.35}
-@media (prefers-reduced-motion:reduce){.srg-vital,.win.srg-shiver .feed-screen,.srg-boom i,.win.srg-wob{animation:none}}
+html.rm .srg-vital,html.rm .win.srg-shiver .feed-screen,html.rm .srg-boom i,html.rm .win.srg-wob{animation:none}
 
 /* ================= demo v147: webcam Fix-it, the dive, gameplay as wallpaper, Profiles holder, the quake ================= */
 /* the webcam */
@@ -1786,7 +1783,7 @@ img.ic-art{display:block;object-fit:contain;image-rendering:auto;flex:none}
 .dcam-diving i{width:60%;height:6px;margin-top:8px;border:1px solid #fff6;background:linear-gradient(90deg,#0000 0 30%,var(--c) 30% 45%,#0000 45%) 0 0/200% 100%;animation:ddbar 1.2s linear infinite}
 @keyframes ddbar{to{background-position:-200% 0}}
 .dcam.diving .dcam-diving{display:grid}
-@media (prefers-reduced-motion:reduce){.dcam-diving i{animation:none}}
+html.rm .dcam-diving i{animation:none}
 .dcam-girl{position:absolute;bottom:calc(var(--bot,-6%) - var(--sit,0) * 3%);height:calc(var(--h,1) * 100%);left:calc(var(--x,.5) * 100%);transform:translateX(-50%) translateX(calc(var(--wx,0) * 100cqw)) translateY(var(--wy,0)) rotate(var(--wr,0deg));transform-origin:50% 100%;container-type:normal}
 .dcam-scr{container-type:inline-size}
 .dcam-girl img,.dcam-girl canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
@@ -1924,7 +1921,7 @@ img.ic-art{display:block;object-fit:contain;image-rendering:auto;flex:none}
 .de-x2{position:absolute;left:0;top:0;opacity:0;color:#e0294f;font-family:var(--mono)}
 #demoend.de-glitch .de-x2{opacity:.8;transform:translate(60px,-3px)}
 @keyframes dejit{50%{transform:translate(1px,-1px) skewX(-6deg)}}
-@media (prefers-reduced-motion:reduce){.de-redact,#demoend.de-dark .de-box,.de-redact .de-x2,.qk-big #desktop,#demoend.de-glitch .de-box,.de-x,#pixie.dizzy canvas,.dcam-girl.idle img{animation:none}}
+html.rm .de-redact,html.rm #demoend.de-dark .de-box,html.rm .de-redact .de-x2,html.rm .qk-big #desktop,html.rm #demoend.de-glitch .de-box,html.rm .de-x,html.rm #pixie.dizzy canvas,html.rm .dcam-girl.idle img{animation:none}
 </style>
 <div id="app">
   <main id="desktop" aria-label="DIVE OS desktop">
