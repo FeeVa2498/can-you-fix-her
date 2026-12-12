@@ -2495,6 +2495,7 @@ async function main() {
   if (saved && saved.player) {
     // autosave: continue from the last checkpoint, no menus
     S = Object.assign(fresh(), saved); S.tq = null; S.tqNext = null;   // a timed question does not survive a reload
+    if (DEMO && !S.flags.demoNewsMail && S.apps.includes('Newsie.exe') && !(S.mail || []).some(m => (m.atts || []).some(x => x.name === 'Newsie.exe'))) S.apps = S.apps.filter(x => x !== 'Newsie.exe');   // older demo saves: Newsie only arrives with HR's mail on night 1
     if (!DEMO && !S.apps.includes('Newsie.exe')) { S.apps.unshift('Newsie.exe'); S.appDay = S.appDay || {}; if (S.appDay['Newsie.exe'] == null) S.appDay['Newsie.exe'] = S.day; }   // v140: Newsie ships with DIVE OS
     S.active = null; S.queue = []; S.dyn = {}; S.session = null;
     await bootOS();
