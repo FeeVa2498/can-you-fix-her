@@ -4485,6 +4485,54 @@ const NAME_EGGS = {
 };
 const NAME_ALIAS = { 'dive team': 'dive', 'dive games': 'dive', 'dive studio': 'dive', 'dive games studio': 'dive', 'dive game': 'dive', 'dive game studio': 'dive' };   // the studio, however it's typed
 function nameEgg(name) { const k = String(name || '').trim().toLowerCase().replace(/\s+/g, ' '); return NAME_EGGS[NAME_ALIAS[k] || k] || null; }   // any case, extra spaces ignored
+/* streamers who may play the demo: typing their name (any case, leetspeak, typos, swapped words, Vietnamese-style "nói lái")
+   brings up FeeVa saying thanks. Unlike the eggs above, the name is NOT refused: they can keep it. */
+const STREAMERS = [
+  { key: 'tobbine', names: ['TobbiNe', 'Tobbi Ne'], alias: ['tobbi', 'tobine', 'tobi', 'toby', 'tobby', 'tobbie'] },
+  { key: 'volcaly', names: ['Volcaly Deri'], alias: ['volcaly', 'volcali', 'vocaly', 'volcalyderi', 'deri'] },
+  { key: 'isora', names: ['Isora Feilianna'], alias: ['isora', 'feilianna', 'feiliana', 'isoraf'] },
+  { key: 'rosalia', names: ['Rosalia Eryndris'], alias: ['rosalia', 'eryndris', 'rosaliae', 'rosalya'] },
+  { key: 'tritien', names: ['Tri Tien', 'Tri Tiên'], alias: ['tritien', 'tiamo', 'tritienamo'] },
+  { key: 'leo', names: ['Leo Huxter'], alias: ['huxter', 'leohux', 'leo'] },
+  { key: 'mnhee', names: ['Mnhee'], alias: ['mnhee', 'mnhe', 'minhee', 'mnh'] },
+  { key: 'marcello', names: ['Marc3llo', 'Marcello'], alias: ['marcello', 'marcelo', 'marcel', 'marc'] },
+  { key: 'meowpan', names: ['MeowPan'], alias: ['meowpan', 'meopan', 'mewpan', 'meow', 'meowp'] },
+];
+const STREAMER_TEXT = () => TL('Thank you for supporting my game, have a great stream!', 'Cảm ơn bạn đã ủng hộ game mình, chúc buổi stream thành công nhé!');
+// letters only: no accents, no case, leetspeak undone (0→o, 3→e, 4→a, 1→i, 5→s, 7→t, 8→b, @→a, $→s), tags like [SEEDS] / Ch. dropped
+function nameNorm(t) {
+  return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd')
+    .replace(/[\[【(].*?[\]】)]/g, ' ').replace(/\bch\.?(?=\s|$)/g, ' ')
+    .replace(/[0134578@$|!]/g, c => ({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's', '|': 'l', '!': 'i' })[c])
+    .replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+const squash = w => w.replace(/(.)\1+/g, '$1');   // "tobbbiii" = "tobi"
+function lev1(a, b) {   // at most one typo (insert, delete, swap or replace)
+  if (a === b) return true; if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  if (a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1)) return true;
+  return a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
+}
+// a two-word name read backwards, or "nói lái": the words swap their first sounds or their endings (Tri Tiên → Tiên Tri, Ti Triên, Triên Ti)
+function laiForms(words) {
+  if (words.length !== 2) return [];
+  const sp = w => { const m = /^([^aeiouy]*)(.*)$/.exec(w); return [m[1], m[2]]; };
+  const [[o1, r1], [o2, r2]] = words.map(sp);
+  return [words[1] + words[0], o2 + r1 + o1 + r2, o1 + r2 + o2 + r1, o2 + r1, o1 + r2];
+}
+function streamerFor(name) {
+  const n = nameNorm(name); if (n.length < 3) return null;
+  const words = n.split(' '), whole = words.join(''), cand = new Set([whole, squash(whole), ...words, ...words.map(squash)]);
+  for (const st of STREAMERS) {
+    const forms = new Set(st.alias.map(squash));
+    for (const nm of st.names) { const w = nameNorm(nm).split(' '); forms.add(squash(w.join(''))); laiForms(w).forEach(f => forms.add(squash(f))); }
+    for (const c of cand) for (const f of forms) {
+      if (c === f) return st;
+      if (c.length >= 5 && f.length >= 5 && lev1(c, f)) return st;   // a typo in a longer name
+    }
+  }
+  return null;
+}
 function eggAvatar(k) { return k[0] === '@' ? avatarURL(TEAM_AV[k.slice(1)]) : portraitURL(k); }
 function setupScreen() {
   return new Promise(resolve => {
@@ -4517,7 +4565,18 @@ function setupScreen() {
     };
     $$('[data-pick]', el).forEach(s => s.addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; auInit(); SFX.pop(); const k = s.dataset.pick, n = +s.dataset.n; P[k] = (P[k] + +b.dataset.d + n) % n; if (k === 'outfit') P.oc = OUTFITS[P.outfit][1]; upd(); }));
     $$('.set[data-k]', el).forEach(s => s.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; auInit(); SFX.pop(); P[s.dataset.k] = +b.dataset.v; upd(); }));
-    $('#su-name', el).addEventListener('input', e => { P.name = e.target.value.replace(/[<>]/g, '').trim(); $('#su-egg', el).hidden = true; upd(); });
+    let lastStreamer = null;
+    $('#su-name', el).addEventListener('input', e => {
+      P.name = e.target.value.replace(/[<>]/g, '').trim(); upd();
+      const st = DEMO && !nameEgg(P.name) ? streamerFor(P.name) : null, box = $('#su-egg', el);
+      if (st && st.key !== lastStreamer) {   // a streamer: FeeVa says thanks (the name stays allowed)
+        box.innerHTML = `<div class="su-egg-avs"><img class="av" src="${eggAvatar('@feeva')}" alt=""></div><div class="su-egg-tx">${esc(STREAMER_TEXT())}</div>`;
+        box.classList.remove('out'); box.hidden = false; SFX.chime && SFX.chime();
+        clearTimeout(box._t1); clearTimeout(box._t2);
+        box._t1 = setTimeout(() => { box.classList.add('out'); box._t2 = setTimeout(() => { box.hidden = true; box.classList.remove('out'); }, 700); }, REDUCED ? 4500 : 5500);
+      } else if (!st) box.hidden = true;
+      lastStreamer = st ? st.key : null;
+    });
     $('#su-rand', el).onclick = () => { auInit(); SFX.pop(); const r = n => Math.random() * n | 0; P.hair = r(HAIRS.length); P.hc = r(PALETTE.length); P.eye = r(PALETTE.length); P.skin = r(SKIN.length); P.outfit = r(OUTFITS.length); P.oc = r(PALETTE.length); P.acc = r(ACCS.length); upd(); };
     const blinkIv = setInterval(() => { paint(true); setTimeout(() => paint(false), 140); }, 3200);
     // foreshadowing: once, silently, ~10 s in, the screen glitches (no text changes)
@@ -4547,7 +4606,7 @@ function setupScreen() {
       $('#su-no', m).onclick = () => { SFX.click(); m.remove(); };
       $('#su-yes', m).onclick = async () => {
         clearInterval(blinkIv); glTimers.forEach(clearTimeout); SFX.click();
-        P.name = P.name.slice(0, 12);
+        P.name = P.name.slice(0, 18);   // the field takes 18 (long streamer names fit)
         const player = { ...P, avatar: avatarURL(P) };
         m.innerHTML = `<div class="card bevel load" role="status"><p id="ld-t">Creating avatar…</p><div class="ldbar"><i id="ld-b"></i></div></div>`;
         const bar = $('#ld-b', m), txt = $('#ld-t', m);
