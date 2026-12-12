@@ -47,6 +47,10 @@ function demoEnd() {
         <li class="de-redact">${esc(redact)}<span class="de-x" data-t="████ ▓▓▓▓▓ ░░" aria-label="${TL('redacted', 'đã bị xoá')}">████ ▓▓▓▓▓ ░░</span><span class="de-x2" aria-hidden="true">Ǝ̷̢R̶̡ ̵̛O̸̧ ̷R̵I̶</span></li></ul></div>
     <div class="de-row"><button class="btn" id="de-again">${TL('Play the demo again', 'Chơi lại bản demo')}</button></div>
   </div>`;
+  // Boss's journal, bottom right: what she wrote down after each of the two nights (from your answers), or nothing
+  const jn = d => S.journal.filter(j => j.day === d && !j.ray && j.text).map(j => `<li>${esc(tpl(j.text, tplVars()))}</li>`).join('');
+  const page = d => `<div class="de-jpage"><b>${TL('Night', 'Đêm')} ${d}</b>${jn(d) ? `<ul>${jn(d)}</ul>` : `<p class="de-jempty">${TL('— empty —', '— trống —')}</p>`}</div>`;
+  el.insertAdjacentHTML('beforeend', `<aside class="de-journal" aria-label="${TL("Boss's journal", 'Nhật ký của Boss')}"><h2>${TL("Boss's journal", 'Nhật ký của Boss')}</h2>${page(1)}${page(2)}</aside>`);
   el.classList.add('no-tr');
   document.body.appendChild(el);
   $('#de-again', el).onclick = () => { SFX.click(); wipeSave(); location.reload(); };
@@ -102,15 +106,14 @@ function demoCutMap(M) {
 function demoIntro(g) {
   const me = S.player ? S.player.name : 'rookie';
   if (g === 'trix') return [
-    { lines: [L_('{neutral}hello. TRIX_02, present.', '{neutral}xin chào. TRIX_02, có mặt.', 0, g),
-      L_('{neutral}you must be the new counsellor. boss mentioned you. three times. in one sentence.', '{neutral}chắc {doc} là tư vấn viên mới. boss có nhắc tới {doc}. ba lần. trong một câu.', 0, g),
-      L_('Trix! Be gentle. The rookie had a rough morning.', 'Trix! Nhẹ nhàng thôi. Sáng nay tân binh của chúng ta hơi bị sốc.', 'boss')],
+    { lines: [L_("{neutral}i'm here.", '{neutral}tôi tới rồi.', 0, g),
+      L_('Go easy on this one, okay, Trix?', 'Nhẹ tay với người này nhé, Trix?', 'boss')],
       choices: [
         { t: TL("Hi, Trix. ...You're not going to say anything about what just happened?", 'Chào Trix. ...Cô không định nói gì về chuyện vừa xảy ra à?'), r: [L_('{neutral}oh, that?', '{neutral}à, vụ đó hả?', 0, g)] },
         { t: TL('So we\'re all just ignoring the earthquake? Cool. Love the vibe here.', 'Vậy là cả nhà mình lơ luôn vụ động đất à? Hay. Không khí ở đây tuyệt thật.'), r: [L_('{neutral}the vibe was about a 5 on the richter scale. but yes.', '{neutral}không khí khoảng 5 độ richter. nhưng đúng vậy.', 0, g)] }] },
     { lines: [L_('{neutral}just another day here in this facility.', '{neutral}chỉ là một ngày bình thường ở cơ sở này thôi.', 0, g), L_("{happy}you'll get used to it.", '{happy}rồi {doc} sẽ quen thôi.', 0, g),
       L_('Told you she\'s a pro. Same drill as yesterday, rookie.', 'Đã bảo cô ấy chuyên nghiệp mà. Làm y như hôm qua nhé, tân binh.', 'boss'),
-      L_('{neutral}try not to waste my stamina. i keep count.', '{neutral}đừng phí thể lực của tôi. tôi có đếm đấy.', 0, g),
+      L_("{neutral}let's just get this over with.", '{neutral}làm cho xong đi.', 0, g),
       L_("When you're ready, hit DIVE.", 'Khi nào sẵn sàng thì bấm DIVE.', 'boss')] },
   ];
   return [
@@ -124,10 +127,17 @@ function demoIntro(g) {
         { t: TL('Hi, Prim. Nice to meet you. Take your time.', 'Chào Prim. Rất vui được gặp cô. Cứ từ từ thôi.'), r: [L_('{shy}...nice to meet you too, {doc}. ^^', '{shy}...tôi cũng rất vui được gặp {doc}. ^^', 0, g)] },
         { t: TL('Overslept? Same. I think I overslept my entire memory.', 'Ngủ quên á? Tôi cũng thế. Hình như tôi ngủ quên luôn cả trí nhớ.'), r: [L_('{surprised}...', '{surprised}...', 0, g), L_('{happy}heh.', '{happy}hì.', 0, g), L_("Ha! See, Prim? They're funny. Sometimes. xD", 'Ha! Thấy chưa Prim? Người này vui tính đấy. Thỉnh thoảng thôi. xD', 'boss')] }] },
     { lines: [L_('Okay. Quick rundown, since your memory is on vacation. :P', 'Rồi. Tóm tắt nhanh, vì trí nhớ của cậu đang đi nghỉ phép. :P', 'boss'),
-      L_('That DIVE button links your head to hers. You go inside her mind.', 'Nút DIVE kia nối đầu cậu với đầu cô ấy. Cậu sẽ đi vào bên trong tâm trí cô ấy.', 'boss'),
+      L_('Our DIVE technology is pretty advanced by now.', 'Công nghệ DIVE của tụi mình giờ cũng tiên tiến lắm rồi.', 'boss'),
+      L_('You can literally "dive" into the subject\'s conscious mind to remove the anomalies.', 'Cậu có thể "lặn" thẳng vào tâm trí của đối tượng để gỡ bỏ các điểm dị thường.', 'boss'),
+      L_("And boy oh boy, are there a lot of anomalies in there, I'm telling you.", 'Mà trời ơi, trong đó dị thường nhiều lắm, tôi nói thật đấy.', 'boss'),
       L_("In there you'll find glowing anomalies. Fix one, get a key. Enough keys open the next layer of her.", 'Trong đó có những điểm dị thường phát sáng. Sửa một cái, nhận một chìa. Đủ chìa thì mở được tầng tiếp theo.', 'boss'),
-      L_("Every move you make costs her stamina. When it runs out, today's session is over.", 'Mỗi bước cậu đi đều tốn thể lực của cô ấy. Hết thể lực là hết phiên hôm nay.', 'boss'),
-      L_("I'll be in your ear for the tricky parts.", 'Mấy chỗ khó tôi sẽ nhắc cậu.', 'boss')],
+      L_('But be careful, everything has its cost.', 'Nhưng cẩn thận, cái gì cũng có cái giá của nó.', 'boss'),
+      L_("When you're using DIVE, both your mind and the subject's are strained.", 'Khi dùng DIVE, cả tâm trí cậu lẫn của đối tượng đều bị căng thẳng.', 'boss'),
+      L_("You can't be in there forever.", 'Cậu không thể ở trong đó mãi được.', 'boss'),
+      L_('The more you poke around in there, the more tired you both get.', 'Cậu càng lục lọi trong đó lâu thì cả hai càng mệt.', 'boss'),
+      L_('So make it count.', 'Nên hãy tận dụng cho đáng.', 'boss'),
+      L_("I'll guide you along the way, since you're an amnesiac and all at the moment.", 'Tôi sẽ hướng dẫn cậu dọc đường, vì hiện giờ cậu đang mất trí nhớ các thứ mà.', 'boss'),
+      L_('Damn jet lag.', 'Cái jet lag chết tiệt.', 'boss')],
       choices: [
         { t: TL('Inside her mind? Is that... safe for her?', 'Vào trong tâm trí cô ấy? Như vậy có... an toàn cho cô ấy không?'), r: [L_("Safe-ish! She's done this before. Right, Prim?", 'Tương đối an toàn! Cô ấy quen rồi. Đúng không Prim?', 'boss'), L_('{neutral}...many times.', '{neutral}...nhiều lần rồi.', 0, g)] },
         { t: TL('Cool. Cool cool cool. Totally normal first day at work. ^^;', 'Ok. Ok ok ok. Ngày đi làm đầu tiên hoàn toàn bình thường. ^^;'), r: [L_("That's the spirit!", 'Tinh thần đấy!', 'boss'), L_("{shy}...i'll try to sit still. (..)", '{shy}...tôi sẽ cố ngồi yên. (..)', 0, g)] }] },
@@ -141,29 +151,84 @@ function demoOutro(g, why) {
     trix: { tired: ['{wince}cognitive load exceeded. we stop here. not a suggestion.', '{wince}quá tải nhận thức. dừng ở đây. không phải gợi ý đâu.'],
       done: ['{surprised}a layer came off. noted.', '{surprised}một tầng vừa bong ra. đã ghi nhận.'], early: ['{neutral}ending early. efficient. i approve.', '{neutral}kết thúc sớm. hiệu quả. tôi duyệt.'] },
   }[g][why] || ['{neutral}...', '{neutral}...'];
-  const bye = g === 'trix'
-    ? [['{neutral}thank you for the session, {doc}.', '{neutral}cảm ơn {doc} vì buổi hôm nay.'], ["{neutral}your pathing was 71% optimal. that's a compliment.", '{neutral}đường đi của {doc} tối ưu 71%. đó là lời khen.'], ['{neutral}logging off.', '{neutral}đăng xuất.']]
-    : [['{shy}thank you for today, {doc}.', '{shy}cảm ơn {doc} vì hôm nay.'], ['{happy}it was... less scary than i thought.', '{happy}nó... không đáng sợ như tôi nghĩ.'], ['{shy}see you tomorrow. bye bye. (^^)/', '{shy}mai gặp lại nhé. tạm biệt. (^^)/']];
+  if (g === 'trix') return [{ lines: [['{neutral}hmmm.', '{neutral}hmmm.'], ['{neutral}interesting.', '{neutral}thú vị đấy.'], ["{neutral}let's call it a day here.", '{neutral}hôm nay dừng ở đây thôi.'], ['{neutral}goodbye.', '{neutral}tạm biệt.']].map(([en, vi]) => L_(en, vi, 0, g)) }];
+  const bye = [['{shy}thank you for today, {doc}.', '{shy}cảm ơn {doc} vì hôm nay.'], ['{happy}it was... less scary than i thought.', '{happy}nó... không đáng sợ như tôi nghĩ.'], ['{shy}see you tomorrow. bye bye. (^^)/', '{shy}mai gặp lại nhé. tạm biệt. (^^)/']];
   return [{ lines: [first, ...bye].map(([en, vi]) => L_(en, vi, 0, g)) }];
 }
 function demoBossBye(g) {
   if (g === 'trix') return [
-    { lines: [L_('Two sessions, zero casualties. Look at you go.', 'Hai phiên, không thương vong. Giỏi ghê chưa.', 'boss'),
-      L_('Rest up. Your brain survived an earthquake AND Trix today.', 'Nghỉ đi. Hôm nay não cậu sống sót qua cả động đất LẪN Trix rồi đấy.', 'boss'), L_('Shut down when you\'re ready.', 'Khi nào xong thì tắt máy nhé.', 'boss')],
+    { lines: [L_('She was friendlier today, I see.', 'Hôm nay cô ấy thân thiện hơn rồi đấy.', 'boss'),
+      L_('Anyway, two sessions with zero casualties.', 'Dù sao thì, hai phiên mà không có thương vong.', 'boss'),
+      L_("That's a success in my book.", 'Với tôi thế là thành công rồi.', 'boss')],
       choices: [
-        { t: TL('Start button, bottom left. I remember this time.', 'Nút Start, góc dưới bên trái. Lần này tôi nhớ rồi.'), r: [L_('Gold star! \\(^o^)/', 'Cho một sao vàng! \\(^o^)/', 'boss')] },
-        { t: TL('Is the Start button still there, or did the quake knock it over too?', 'Nút Start còn ở đó không, hay động đất làm đổ nó luôn rồi?'), r: [L_("Ha. It's bolted down. Unlike us.", 'Ha. Nó được bắt vít chặt. Không như tụi mình.', 'boss')] }] },
-    { lines: [L_('Night, rookie!', 'Ngủ ngon, tân binh!', 'boss')] },
+        { t: TL('Thank... you? I guess.', 'Cảm... ơn? Chắc vậy.'), r: [L_('Great!', 'Tốt!', 'boss')] },
+        { t: TL('Friendlier? She said "goodbye" like a vending machine.', 'Thân thiện hơn á? Cô ấy nói "tạm biệt" như cái máy bán hàng tự động.'), r: [L_("Trust me, for Trix that's practically a hug. xD", 'Tin tôi đi, với Trix thế là gần như ôm cậu rồi đấy. xD', 'boss')] }] },
+    { lines: [L_('Get some rest, rookie.', 'Nghỉ ngơi đi, tân binh.', 'boss'), L_('Same time tomorrow, okay?', 'Mai giờ này nhé?', 'boss')] },
   ];
   return [
     { lines: [L_("Not bad for an amnesiac's first day.", 'Ngày đầu tiên của một người mất trí nhớ mà vậy là không tệ đâu.', 'boss'),
-      L_('Now go get some rest. This tech puts a strain on the brain. Both brains: the one fixing and the one being fixed.', 'Giờ thì đi nghỉ đi. Công nghệ này gây áp lực lên não. Cả hai bộ não: người sửa lẫn người được sửa.', 'boss'),
       L_("When you're ready, just shut down the computer and go to bed.", 'Khi nào xong thì cứ tắt máy rồi đi ngủ.', 'boss')],
       choices: [
         { t: TL('Shut... down?', 'Tắt... máy á?'), r: [] },
         { t: TL('Ah yes. The computer. The thing I definitely remember how to use.', 'À vâng. Cái máy tính. Thứ mà tôi chắc chắn vẫn nhớ cách dùng.'), r: [] }] },
     { lines: [L_("Don't tell me that temporary amnesia also made you forget the GIANT Start button in the bottom left corner of your screen. -_-", 'Đừng nói với tôi là cái chứng mất trí nhớ tạm thời kia làm cậu quên luôn cả cái nút Start TO ĐÙNG ở góc dưới bên trái màn hình nhé. -_-', 'boss'),
       L_('Night, rookie!', 'Ngủ ngon, tân binh!', 'boss')] },
+  ];
+}
+// the demo's own night chats (day 1 Prim, day 2 Trix). Funny options get a small reaction and rejoin the same conversation.
+function demoNightPrim1() {
+  const g = 'prim', P = (en, vi) => L_(en, vi, 0, g), C = (en, vi, r = []) => ({ t: TL(en, vi), r });
+  return [
+    { lines: [P('{shy}hey, {doc}. are you awake? (._.)', '{shy}{doc} ơi. {doc} còn thức không? (._.)'),
+      P("{neutral}we didn't really get a chance to get to know each other this morning.", '{neutral}sáng nay mình chưa có dịp làm quen với nhau.'),
+      P('{shy}we went straight into the session without a proper introduction.', '{shy}vào thẳng phiên luôn mà chưa giới thiệu cho đàng hoàng.'),
+      P("{happy}so... i'm prim. again. nice to meet you. ^^", '{happy}nên là... tôi là prim. lần nữa. rất vui được gặp {doc}. ^^')],
+      choices: [C("Hi, Prim. Hope I wasn't too lousy today. It was my first day, after all.", 'Chào Prim. Mong là hôm nay tôi không tệ quá. Dù sao cũng là ngày đầu tiên mà.'),
+        C("Nice to meet you again, Prim. I'd introduce myself too, but honestly, I'm still working on that part.", 'Rất vui được gặp lại, Prim. Tôi cũng muốn tự giới thiệu lắm, nhưng thật ra tôi vẫn đang tìm hiểu xem mình là ai.',
+          [P('{surprised}...oh. (._.)', '{surprised}...ồ. (._.)'), P("{happy}heh. that's okay.", '{happy}hì. không sao đâu.')])] },
+    { lines: [P('{happy}trust me, {doc}.', '{happy}tin tôi đi, {doc}.'), P('{happy}you were MUCH better than you think.', '{happy}{doc} làm tốt hơn {doc} nghĩ NHIỀU lắm.'),
+      P('{shy}you should give yourself more credit. ^^', '{shy}{doc} nên tin vào bản thân hơn một chút. ^^')],
+      choices: [C("That's very kind of you to say. Thank you.", 'Cô nói vậy tốt bụng quá. Cảm ơn nhé.'),
+        C('Careful, I might actually start believing you.', 'Cẩn thận, tôi tin thật đấy.', [P('{happy}you should. ^^', '{happy}{doc} nên tin mà. ^^')])] },
+    { lines: [P("{neutral}but it's weird, though.", '{neutral}nhưng mà lạ lắm.')],
+      choices: [C('What is?', 'Lạ gì cơ?'),
+        C('What, me being competent? Yeah, that surprised me too.', 'Gì cơ, tôi làm được việc á? Ừ, tôi cũng bất ngờ.', [P('{happy}heh. no, not that.', '{happy}hì. không, không phải chuyện đó.')])] },
+    { lines: [P('{neutral}boss really liked the previous counsellor.', '{neutral}boss quý tư vấn viên trước lắm.'), P('{shy}i mean...', '{shy}ý tôi là...'),
+      P('{shy}we all did.', '{shy}tụi tôi ai cũng quý.'), P('{wince}i wonder why they suddenly left...', '{wince}không biết sao tự nhiên họ lại rời đi...')],
+      choices: [C('They... left?', 'Họ... rời đi?')] },
+    { lines: [P("{neutral}that's what boss told us.", '{neutral}boss bảo tụi tôi vậy.'), P('{wince}that they just... disappeared one day.', '{wince}rằng một ngày họ cứ thế... biến mất.'),
+      P('{neutral}boss was pretty close to them.', '{neutral}boss thân với họ lắm.'), P('{wince}i wonder why they never told her why...', '{wince}không hiểu sao họ không nói cho boss biết lý do...')],
+      choices: [C("I'm sure you'll find out soon enough.", 'Tôi chắc rồi cô sẽ sớm biết thôi.', [P('{shy}hope so, {doc}.', '{shy}mong là vậy, {doc}.')]),
+        C('Maybe they finally read the fine print on the dental plan.', 'Có khi họ cuối cùng cũng đọc kỹ điều khoản gói nha khoa rồi.',
+          [P('{happy}heh. maybe. ^^', '{happy}hì. có thể lắm. ^^'), P("{shy}i hope it's something that simple.", '{shy}mong là chỉ đơn giản vậy thôi.')])] },
+    { lines: [P("{neutral}it's late now.", '{neutral}muộn rồi.'), P('{shy}i should go.', '{shy}tôi phải đi đây.'),
+      P('{shy}you should get some rest too, {doc}.', '{shy}{doc} cũng nên nghỉ ngơi đi.')],
+      choices: [C('Good night, Prim.', 'Ngủ ngon, Prim.'),
+        C('Good night, Prim. Try to actually sleep this time.', 'Ngủ ngon, Prim. Lần này ngủ thật đấy nhé.', [P("{shy}...i'll try. (._.)", '{shy}...tôi sẽ cố. (._.)')])] },
+    { lines: [P('{shy}see you around.', '{shy}hẹn gặp lại nhé.'), P("{neutral}oh, and don't forget to try out the app i emailed you.", '{neutral}à, đừng quên thử cái app tôi gửi qua mail nhé.'),
+      P('{happy}pretty cute app, if you ask me. (^^)/', '{happy}app dễ thương lắm, theo tôi thấy là vậy. (^^)/')] },
+  ];
+}
+function demoNightTrix2() {   // Trix is stoic: no emoticons
+  const g = 'trix', T = (en, vi) => L_(en, vi, 0, g), C = (en, vi, r = []) => ({ t: TL(en, vi), r });
+  return [
+    { lines: [T('{neutral}...', '{neutral}...')], choices: [C('...Yes?', '...Sao thế?')] },
+    { lines: [T('{neutral}...', '{neutral}...')], choices: [C("Aren't you going to say anything?", 'Cô không định nói gì à?')] },
+    { lines: [T("{neutral}wait. i'm trying to focus.", '{neutral}đợi đã. tôi đang tập trung.')], choices: [C('...On what?', '...Vào cái gì?')] },
+    { lines: [T('{neutral}on you. what else?', '{neutral}vào {doc}. còn gì nữa.')], choices: [C('Why me??', 'Sao lại là tôi??')] },
+    { lines: [T("{neutral}i'm analysing your behaviour and reactions.", '{neutral}tôi đang phân tích hành vi và phản ứng của {doc}.'),
+      T("{neutral}it's something i do when i meet new people.", '{neutral}tôi hay làm vậy khi gặp người mới.')],
+      choices: [C('...The previous counsellor must have been under a lot of pressure, I presume.', '...Tôi đoán tư vấn viên trước chắc chịu áp lực lắm.')] },
+    { lines: [T('{neutral}they were surprisingly cooperative.', '{neutral}họ hợp tác đến bất ngờ.'), T('{neutral}...and understanding, at that.', '{neutral}...và cũng rất thấu hiểu nữa.')],
+      choices: [C('You guys seem to get along with them.', 'Có vẻ mọi người hợp với họ lắm.')] },
+    { lines: [T('{neutral}you have no idea.', '{neutral}{doc} không tưởng tượng được đâu.'), T('{neutral}they were VERY patient with us.', '{neutral}họ RẤT kiên nhẫn với tụi tôi.')],
+      choices: [C('I... see.', 'Tôi... hiểu rồi.')] },
+    { lines: [T('{neutral}all right.', '{neutral}được rồi.'), T('{neutral}i got what i came for.', '{neutral}tôi có được thứ tôi cần rồi.'),
+      T('{neutral}you can go to bed now, {doc}.', '{neutral}{doc} đi ngủ được rồi.')], choices: [C('What about you?', 'Còn cô thì sao?')] },
+    { lines: [T("{neutral}oh, it's my gaming time now.", '{neutral}à, giờ là giờ chơi game của tôi.')],
+      choices: [C('Oh, that explains the look. You must be a pretty famous streamer or something.', 'À, hèn gì trông vậy. Chắc cô là streamer nổi tiếng lắm nhỉ.')] },
+    { lines: [T("{neutral}oh boy, you couldn't be more wrong.", '{neutral}trời ạ, {doc} sai bét rồi.')], choices: [C('Huh?', 'Hả?')] },
+    { lines: [T("{neutral}maybe you'll find out in due time.", '{neutral}có lẽ rồi {doc} sẽ biết thôi.'), T('{neutral}bye for now, {doc}.', '{neutral}tạm biệt nhé, {doc}.')] },
   ];
 }
 // day 2, after the earthquake
@@ -731,6 +796,11 @@ async function demoQuake() {
   if (QK.on) return; QK.on = true;
   S.flags.demoQuake = true; S.quakes++;
   try { if (MB.playing) mbPause(); } catch (e) { }
+  // once MusicBox is back up (dragged by the player, or with Pixie), it plays again
+  setTimeout(() => { const iv = setInterval(() => {
+    const w = WINS.music; if (!w) return clearInterval(iv);   // closed instead: it stays quiet
+    if (!w.el.hidden && w.el.offsetTop <= qkFloor().height * .58) { clearInterval(iv); if (!MB.playing) { MB.vibe = true; mbSave(); mbPlay((TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id); } }
+  }, 250); }, REDUCED ? 500 : 4600);
   const app = $('#app'); app.classList.remove('qk-big'); void app.offsetWidth; app.classList.add('qk-big');
   SFX.rumble(); setTimeout(() => SFX.rumble(), 1200); setTimeout(() => SFX.rumble(), 2300);
   const D = qkFloor();
@@ -898,6 +968,16 @@ async function demoPixieWindows() {
    HOOKS (only in the demo)
    --------------------------------------------------------- */
 if (DEMO) {
+  const _startNightChat = startNightChat;
+  startNightChat = function (g) {
+    const custom = g === 'prim' && S.day === 1 ? demoNightPrim1 : g === 'trix' && S.day === 2 ? demoNightTrix2 : null;
+    if (!custom) return _startNightChat(g);
+    if (!canNightChat(g)) return;
+    const c = nightConvo(g);
+    S.night.chats++; S.night.with.push(g); if (c && c.id) { S.g[g].ntDone.push(c.id); S.g[g].nt = S.g[g].ntDone.length; }
+    S.unread[g] = 0;
+    runDialogue(seq(g, g, custom(), 'NONE')); renderBuddies(); renderIcons();
+  };
   briefDialogue = function () {
     const steps = morningSteps(1), devil = TL('Speak of the devil.', 'Nhắc tào tháo là tào tháo tới.');
     const txt = l => (typeof l === 'string' ? l : Array.isArray(l) ? l[1] : (l && (l.text || l.t)) || '').replace(/^\{\w+\}/, '').trim();

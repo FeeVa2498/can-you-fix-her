@@ -1877,6 +1877,16 @@ img.ic-art{display:block;object-fit:contain;image-rendering:auto;flex:none}
 @keyframes pxdizzy{to{transform:rotate(360deg)}}
 /* the demo's last card glitches every 5 s */
 #demoend.de-glitch .de-box{animation:deglitch .5s steps(6)}
+/* Boss's journal on the end card */
+.de-journal{position:absolute;right:22px;bottom:22px;width:min(330px,34vw);max-height:58vh;overflow:auto;padding:14px 16px 12px 30px;color:#3a2a4a;
+  background:repeating-linear-gradient(#fffaf0 0 23px,#d9cbe8 23px 24px),#fffaf0;border:2px solid var(--line);border-radius:4px 10px 10px 4px;
+  box-shadow:5px 6px 0 var(--shadow);transform:rotate(-1.5deg);font-family:'Pixelify Sans','Handjet',monospace;font-size:14px;line-height:24px}
+.de-journal::before{content:'';position:absolute;left:14px;top:0;bottom:0;border-left:2px solid #f2a7c4}
+.de-journal h2{margin:0 0 6px;font-size:17px;letter-spacing:.04em;color:var(--pink-deep)}
+.de-jpage{margin-bottom:8px}.de-jpage b{display:block;font-size:14px;color:#6a4e86}
+.de-jpage ul{margin:0;padding-left:14px}.de-jpage li{margin:0}
+.de-jempty{margin:0;color:#9b8fa8;font-style:italic}
+#demoend.de-big .de-journal{animation:deface 1.4s steps(12)}
 /* the one big glitch (10 s in): the whole screen tears and shifts colour, the faces break apart */
 #demoend.de-big{animation:debig 1.4s steps(14)}
 #demoend.de-big::after{content:'';position:absolute;inset:0;pointer-events:none;mix-blend-mode:difference;
