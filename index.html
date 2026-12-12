@@ -11374,10 +11374,10 @@ async function demoQuake() {
         if (it.kind === 'icon') {
           const floor = D.height - it.h + 4;
           if (it.x < 0) { it.x = 0; it.vx *= -.5; } if (it.x > D.width - it.w) { it.x = D.width - it.w; it.vx *= -.5; }
-          if (it.y >= floor) { it.y = floor; it.vx *= .9; if (Math.abs(it.vy) < 2.2 && Math.abs(it.vx) < 1.5) { it.rest = true; it.vy = 0; it.rot = Math.round(it.rot / 90) * 90 * (Math.random() < .6 ? 0 : 1) + (Math.random() - .5) * 30; } else if (Math.abs(it.vy) >= 2.2) { it.vy *= -.38; it.vr *= .6; } else { it.vy = 0; it.vr *= .8; } }
+          if (it.y >= floor) { if (it.vy > 2.2) sfxCrash('icon', Math.min(1, it.vy / 12)); it.y = floor; it.vx *= .9; if (Math.abs(it.vy) < 2.2 && Math.abs(it.vx) < 1.5) { it.rest = true; it.vy = 0; it.rot = Math.round(it.rot / 90) * 90 * (Math.random() < .6 ? 0 : 1) + (Math.random() - .5) * 30; } else if (Math.abs(it.vy) >= 2.2) { it.vy *= -.38; it.vr *= .6; } else { it.vy = 0; it.vr *= .8; } }
           it.el.style.left = (D.left + it.x) + 'px'; it.el.style.top = (D.top + it.y) + 'px'; it.el.style.transform = `rotate(${it.rot}deg)`;
         } else {
-          if (it.y >= it.stop) { it.y = it.stop; if (Math.abs(it.vy) < 2.5) { it.rest = true; it.rot = it.ang; } else { it.vy *= -.3; it.vr *= .5; } }
+          if (it.y >= it.stop) { if (it.vy > 2.5) sfxCrash('win', Math.min(1, it.vy / 14)); it.y = it.stop; if (Math.abs(it.vy) < 2.5) { it.rest = true; it.rot = it.ang; } else { it.vy *= -.3; it.vr *= .5; } }
           it.x = clamp(it.x, -it.el.offsetWidth * .4, D.width - it.el.offsetWidth * .6);
           it.el.style.left = it.x + 'px'; it.el.style.top = it.y + 'px'; it.el.style.transform = `rotate(${it.rest ? it.ang : clamp(it.rot, -14, 14)}deg)`;
         }
@@ -11417,6 +11417,48 @@ async function qkFlyTo(x, y, ms) { const P = PIX, x0 = P.x, y0 = P.y; P.face = x
 // one icon at a time: she flies over, grabs it, lifts it slowly, carries it home and sets it down. Only then does that
 // icon count as back (it shows in its real place); the others stay where they fell until she gets to them.
 // a tiny fairy straining: a small voiced "nnngh" that trembles and rises, then a couple of sweat drops
+// things hitting the floor: icons clack like little plastic cases; windows land with a heavy thud, a crunch and a rattle
+let crashAt = 0;
+function sfxCrash(kind, force = 1) {
+  const ctx = AU.ctx; if (!ctx || !AU.on) return;
+  const now = ctx.currentTime; if (kind === 'icon' && now - crashAt < .045) return; crashAt = now;
+  const t = now + .005, out = ctx.createGain(); out.gain.value = .5 + force * .5; out.connect(AU.master);
+  const nb = s => { const n = Math.floor(ctx.sampleRate * s), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return b; };
+  if (kind === 'icon') {
+    const f = 900 + Math.random() * 900, o = ctx.createOscillator(), g = ctx.createGain();   // a hollow plastic clack
+    o.type = 'square'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .45, t + .06);
+    g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.0001, t + .08); o.connect(g); g.connect(out); o.start(t); o.stop(t + .1);
+    const ns = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain(); ns.buffer = nb(.06);
+    bp.type = 'bandpass'; bp.frequency.value = 2500 + Math.random() * 2000; bp.Q.value = 2; ng.gain.setValueAtTime(.12, t); ng.gain.exponentialRampToValueAtTime(.0001, t + .05);
+    ns.connect(bp); bp.connect(ng); ng.connect(out); ns.start(t); ns.stop(t + .07);
+    return;
+  }
+  const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(38, t + .25);   // the thud
+  g.gain.setValueAtTime(.45, t); g.gain.exponentialRampToValueAtTime(.0001, t + .35); o.connect(g); g.connect(out); o.start(t); o.stop(t + .4);
+  const ns = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), ng = ctx.createGain(); ns.buffer = nb(.5);   // the crunch
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(5000, t); lp.frequency.exponentialRampToValueAtTime(600, t + .35); ng.gain.setValueAtTime(.3, t); ng.gain.exponentialRampToValueAtTime(.0001, t + .45);
+  ns.connect(lp); lp.connect(ng); ng.connect(out); ns.start(t); ns.stop(t + .5);
+  for (let i = 0; i < 6; i++) {   // bits rattling after it
+    const tt = t + .06 + i * (.04 + Math.random() * .05), c = ctx.createOscillator(), cg = ctx.createGain(), f = 1400 + Math.random() * 2400;
+    c.type = 'triangle'; c.frequency.setValueAtTime(f, tt); c.frequency.exponentialRampToValueAtTime(f * .6, tt + .04);
+    cg.gain.setValueAtTime(.05 * (1 - i / 7), tt); cg.gain.exponentialRampToValueAtTime(.0001, tt + .05); c.connect(cg); cg.connect(out); c.start(tt); c.stop(tt + .06);
+  }
+}
+// Pixie lifting something: a soft magic whoosh rising, with a sparkle on top (heavier = lower and slower)
+function sfxLift(dur = .6, heavy = false) {
+  const ctx = AU.ctx; if (!ctx || !AU.on) return;
+  const t = ctx.currentTime + .01, out = ctx.createGain(); out.gain.value = 1; out.connect(AU.master);
+  const n = Math.floor(ctx.sampleRate * (dur + .1)), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const ns = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain(); ns.buffer = b;
+  bp.type = 'bandpass'; bp.Q.value = 4; bp.frequency.setValueAtTime(heavy ? 300 : 600, t); bp.frequency.exponentialRampToValueAtTime(heavy ? 1800 : 4000, t + dur);
+  ng.gain.setValueAtTime(.0001, t); ng.gain.exponentialRampToValueAtTime(.12, t + dur * .6); ng.gain.exponentialRampToValueAtTime(.0001, t + dur + .05);
+  ns.connect(bp); bp.connect(ng); ng.connect(out); ns.start(t); ns.stop(t + dur + .1);
+  const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine';   // a little rising "fwee"
+  o.frequency.setValueAtTime(heavy ? 330 : 523, t); o.frequency.exponentialRampToValueAtTime(heavy ? 660 : 1568, t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.05, t + .05); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + .05);
+  [0, .07, .14].forEach((dt, i) => { const c = ctx.createOscillator(), cg = ctx.createGain(), tt = t + dur * .75 + dt; c.frequency.value = [2093, 2637, 3136][i];   // sparkle
+    cg.gain.setValueAtTime(.0001, tt); cg.gain.linearRampToValueAtTime(.03, tt + .005); cg.gain.exponentialRampToValueAtTime(.0001, tt + .25); c.connect(cg); cg.connect(out); c.start(tt); c.stop(tt + .3); });
+}
 function sfxStrain() {
   const ctx = AU.ctx; if (!ctx || !AU.on) return;
   const t = ctx.currentTime + .02, dur = .75, out = ctx.createGain(); out.gain.value = 1; out.connect(AU.master);
@@ -11446,7 +11488,7 @@ async function demoIconsHome(instant) {
       await qkFlyTo(cx - 30, cy - 96, null);                                    // over it
       await qkTween(380, k => { PIX.y = cy - 96 + 26 * k; });                    // down to grab
       pixieSay(pickRnd(['hup!', 'mm!', TL('got it', 'được rồi')]), 800); pixieDust(PIX.x + 48, PIX.y + 70, 6, 40); SFX.tick();
-      it.el.classList.add('carried'); await wait(260);
+      it.el.classList.add('carried'); await wait(260); sfxLift(.65);
       const rot0 = parseFloat((/rotate\((-?[\d.]+)deg\)/.exec(it.el.style.transform) || [0, 0])[1]);
       await qkTween(650, k => {                                                  // lift, a little wobbly
         PIX.y = cy - 70 - 36 * k; it.el.style.top = (cy - 36 * k) + 'px';
@@ -11495,7 +11537,7 @@ async function demoPixieWindows() {
       };
       requestAnimationFrame(f);
     });
-    it.el.classList.remove('qk-fallen'); it.el.style.marginTop = '';
+    it.el.classList.remove('qk-fallen'); it.el.style.marginTop = ''; sfxLift(.5, true);
     if (PIX.on) { pixieSay('\\(^o^)/', 900); pixieDust(PIX.x + 48, PIX.y + 50, 10, 60); SFX.pop && SFX.pop(); await wait(700); }
   }
   QK.items = []; QK.on = false; S.flags.demoFallen = false;
