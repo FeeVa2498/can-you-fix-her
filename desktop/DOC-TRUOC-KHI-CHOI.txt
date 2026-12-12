@@ -1,0 +1,22 @@
+CAN YOU FIX HER? - BAN DEMO (Windows)
+=====================================
+
+Cach choi:
+  1. Giai nen toan bo file zip ra mot thu muc (dung chay thang trong file zip).
+  2. Mo file "CanYouFixHer-Demo.exe".
+  3. Neu Windows hien "Windows protected your PC": bam "More info" -> "Run anyway".
+     (Game chua co chu ky so nen Windows canh bao, khong phai virus.)
+
+Phim tat:
+  F11  : bat / tat toan man hinh
+  Esc  : thoat toan man hinh
+
+Ban luu (save) tu dong, tat game mo lai se choi tiep.
+Choi lai tu dau: trong game, Start > New game.
+
+Gop y sau khi choi giup team nhe! Cam on ban da choi thu <3
+
+---------------------------------------------
+How to play: unzip everything, run CanYouFixHer-Demo.exe.
+If Windows SmartScreen appears: "More info" -> "Run anyway" (the app is not code-signed yet).
+F11 toggles fullscreen. Progress saves automatically.
