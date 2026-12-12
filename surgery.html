@@ -11391,9 +11391,23 @@ async function demoBossTypingThenQuake() {
 /* the quake: everything on the desktop shakes, then falls like real objects onto the taskbar */
 const QK = { on: false, items: [], raf: 0 };
 function qkFloor() { const r = $('#desktop').getBoundingClientRect(); return r; }
+// the wallpaper splits: a new crack is drawn in fast, with a glassy snap
+function demoCrackNow() {
+  if (QK.cracked) return; QK.cracked = true; S.quakes++;
+  drawCracks(); setDegrade && setDegrade();
+  const svg = $('#cracks'), pl = svg && svg.querySelector('polyline:last-child');
+  if (pl && pl.animate && !REDUCED) { const L = 400; pl.style.strokeDasharray = L; pl.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1)' }).onfinish = () => { pl.style.strokeDasharray = ''; }; }
+  const ctx = AU.ctx; if (ctx && AU.on) {   // a glassy snap
+    const t = ctx.currentTime + .005, out = ctx.createGain(); out.gain.value = 1; out.connect(AU.master);
+    const n = Math.floor(ctx.sampleRate * .35), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    const ns = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain(); ns.buffer = b; hp.type = 'highpass'; hp.frequency.value = 2200; g.gain.value = .35;
+    ns.connect(hp); hp.connect(g); g.connect(out); ns.start(t);
+    [3100, 4400, 5900].forEach((f, i) => { const o = ctx.createOscillator(), og = ctx.createGain(), tt = t + i * .025; o.frequency.value = f; og.gain.setValueAtTime(.05, tt); og.gain.exponentialRampToValueAtTime(.0001, tt + .25); o.connect(og); og.connect(out); o.start(tt); o.stop(tt + .3); });
+  }
+}
 async function demoQuake() {
-  if (QK.on) return; QK.on = true;
-  S.flags.demoQuake = true; S.quakes++;
+  if (QK.on) return; QK.on = true; QK.cracked = false;
+  S.flags.demoQuake = true;   // S.quakes goes up when things hit the floor: that's when the wallpaper cracks
   try { if (MB.playing) mbPause(); } catch (e) { }
   // once MusicBox is back up (dragged by the player, or with Pixie), it plays again
   setTimeout(() => { const iv = setInterval(() => {
@@ -11423,6 +11437,7 @@ async function demoQuake() {
     const f = now => {
       const t = now - t0, dt = Math.min(2, (now - last) / 16.7); last = now;
       const shaking = t < 1300;
+      if (!shaking && !QK.cracked && t > 1650) demoCrackNow();   // the first things land: the wallpaper cracks
       QK.items.forEach(it => {
         if (shaking) {   // rattling in place
           const j = 2 + t / 260;
