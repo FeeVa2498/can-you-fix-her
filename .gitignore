@@ -1,2 +1,6 @@
 __pycache__/
 .build_check.js
+desktop/steam/content/*
+!desktop/steam/content/.gitkeep
+desktop/steam/output/*
+!desktop/steam/output/.gitkeep
