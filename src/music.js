@@ -25,8 +25,16 @@ function mbNote(f, t, dur, vol, type = 'triangle', o = {}) {
 }
 function mbHat(t, vol = .02, hp = 7000, dur = .03) { noiseHit(t, dur, hp, vol, MB.bus); }
 function mbKick(t, vol = .25) { const ctx = AU.ctx, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + .18); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g); g.connect(MB.bus); o.start(t); o.stop(t + .35); }
+// live fallback for the recorded Holiday-style tracks: 7th-chord stabs, a bass figure and hats over a list of chords
+function jazzBar(chs, o = {}) {
+  return (t, k, B) => { const ch = chs[k % chs.length], s = B / 8, kit = o.kit ?? 1;
+    [0, 3, 6].forEach(i => ch.slice(1).forEach(m => mbNote(mt(m + (m < 60 ? 12 : 0)), t + i * s, s * .8, .022, o.wave || 'triangle', { r: .08 })));
+    const r = ch[0] >= 50 ? ch[0] - 12 : ch[0];
+    mbNote(mt(r), t, s * 2.5, .08, 'triangle'); mbNote(mt(r + 7), t + s * 3, s * 1.5, .06, 'triangle'); mbNote(mt(r), t + s * 4, s * 2, .07, 'triangle');
+    for (let i = 0; i < 8; i++) mbHat(t + i * s, (i % 2 ? .008 : .014) * kit, 6000); };
+}
 const TRACKS = [
-  { id: 'lull', title: 'Desktop Lull', by: 'DIVE OS', bpm: 72, vibe: 'desktop',
+  { id: 'lull', title: 'Desktop Lull', by: 'DIVE OS', bpm: 72,
     bar(t, k, B) { const ch = [[60, 64, 67, 71], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65]][k % 4];
       ch.forEach((m, i) => mbNote(mt(m), t + i * .03, B, .045, 'triangle', { a: .4, r: 1.2, det: (Math.random() - .5) * 8 }));
       mbNote(mt(ch[0] - 24), t, B * .9, .09, 'sine', { a: .05 });
@@ -37,14 +45,15 @@ const TRACKS = [
       mbNote(mt(ch[0] - 12), t, s * 3, .07, 'square', { r: .1 }); mbNote(mt(ch[0] - 12), t + 4 * s, s * 3, .06, 'square', { r: .1 });
       if (k % 2) mbNote(mt(ch[2] + 24), t + 6 * s, s * 2, .02, 'triangle'); } },
   { id: 'projector', title: 'Projector Dream', by: 'DIVE·PROJ', file: 'audio/projector_bgm.mp3', vibe: 'level' },
-  { id: 'night', title: 'Night Messages', by: 'DIVE OS', bpm: 64, vibe: 'night',
+  { id: 'night', title: 'Night Messages', by: 'DIVE OS', bpm: 64,
     bar(t, k, B) { const ch = [[62, 65, 69, 72, 76], [55, 59, 62, 65, 69], [60, 64, 67, 71, 74], [57, 60, 64, 67, 71]][k % 4], s = B / 8;
       ch.forEach((m, i) => { mbNote(mt(m), t + i * .04, B * .7, .03, 'sine', { a: .02, r: 1.4 }); mbNote(mt(m) * 2.005, t + i * .04, .4, .006, 'sine'); });
       mbNote(mt(ch[0] - 24), t, s * 3, .1, 'sine'); mbNote(mt(ch[0] - 24), t + s * 5, s * 2, .07, 'sine');
       [2, 6].forEach(i => mbHat(t + i * s, .015, 3500, .08)); if (Math.random() < .6) mbNote(mt(ch[4] + 12), t + s * 5.5, .5, .02, 'triangle'); } },
-  { id: 'holiday', title: 'Holiday', by: 'r.admin', bpm: 120, vibe: 'boss',
-    // demo: the arranged version with a lead (4 bars of backing, then the whistle). The intro plays once, bars 4–28 loop.
-    ...(DEMO ? { file: 'audio/holiday.mp3', loopStart: 8, loopEnd: 56, gain: .5 } : {}),
+  // the daytime track: idle on the desktop and every chat in the day. The arranged recording (4 bars of backing, then the
+  // whistle) plays the intro once and loops bars 4–28; the live version below is the fallback if the file can't load.
+  { id: 'holiday', title: 'Holiday', by: 'r.admin', bpm: 120, vibe: ['desktop', 'boss'],
+    file: 'audio/holiday.mp3', loopStart: 8, loopEnd: 56, gain: .5,
     bar(t, k, B) { const ch = [[62, 65, 69, 72], [55, 59, 62, 65], [60, 64, 67, 71], [57, 61, 64, 67]][k % 4], s = B / 8;
       [0, 3, 6].forEach(i => ch.slice(1).forEach(m => mbNote(mt(m), t + i * s, s * .8, .022, 'triangle', { r: .08 })));
       mbNote(mt(ch[0] - 12), t, s * 2.5, .08, 'triangle'); mbNote(mt(ch[0] - 5), t + s * 3, s * 1.5, .06, 'triangle'); mbNote(mt(ch[0] - 12), t + s * 4, s * 2, .07, 'triangle');
@@ -74,9 +83,23 @@ const TRACKS = [
       [0, 2, 4, 6].forEach(i => mbNote(mt(ch[i % 3] + 12), t + i * s, s * 1.5, .03, minor ? 'triangle' : 'square', { r: .1 }));
       for (let i = 0; i < 8; i++) if (!minor || i % 2 === 0) mbHat(t + i * s, i % 2 ? .01 : .02, 2500, .05);
       mbKick(t, .14); mbNote(mt(ch[0] - 12), t, s * 3, .05, 'triangle'); } },
+  // the night track: idle and chats after the shift (same feel as Holiday, slower, vibraphone lead)
+  { id: 'nightshift', title: 'Night Shift', by: 'DIVE OS', bpm: 92, vibe: 'night', file: 'audio/night_shift.mp3', loopStart: 10.4348, loopEnd: 73.0435, gain: .5,
+    bar: jazzBar([[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59], [46, 50, 53, 57], [45, 48, 52, 55], [43, 46, 50, 53], [48, 52, 55, 58], [53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59], [46, 50, 53, 57], [45, 48, 52, 55], [43, 46, 50, 53], [48, 52, 55, 58], [46, 50, 53, 57], [48, 52, 55, 58], [45, 48, 52, 55], [50, 53, 57, 60], [43, 46, 50, 53], [48, 52, 55, 58], [53, 57, 60, 64], [48, 52, 55, 58]], { kit: .55 }) },
+  /* one theme per girl, in the Holiday style. Never picked by Vibe: listed in the playlist once you've met her, for you to find. */
+  { id: 'theme_prim', title: "Prim's Theme", by: 'DIVE OS', bpm: 100, theme: 'prim', file: 'audio/theme_prim.mp3', loopStart: 9.6, loopEnd: 67.2, gain: .5,
+    bar: jazzBar([[55, 59, 62, 66], [52, 55, 59, 62], [57, 60, 64, 67], [50, 54, 57, 60], [55, 59, 62, 66], [52, 55, 59, 62], [57, 60, 64, 67], [50, 54, 57, 60], [55, 59, 62, 66], [52, 55, 59, 62], [57, 60, 64, 67], [50, 54, 57, 60], [55, 59, 62, 66], [52, 55, 59, 62], [57, 60, 64, 67], [50, 54, 57, 60], [48, 52, 55, 59], [47, 50, 54, 57], [52, 55, 59, 62], [45, 49, 52, 55], [57, 60, 64, 67], [50, 54, 57, 60], [55, 59, 62, 66], [50, 54, 57, 60]], { kit: .6, wave: 'sine' }) },
+  { id: 'theme_trix', title: "Trix's Theme", by: 'DIVE OS', bpm: 128, theme: 'trix', file: 'audio/theme_trix.mp3', loopStart: 7.5, loopEnd: 52.5, gain: .5,
+    bar: jazzBar([[50, 53, 57, 60], [46, 50, 53, 57], [43, 46, 50, 53], [45, 49, 52, 55], [50, 53, 57, 60], [46, 50, 53, 57], [43, 46, 50, 53], [45, 49, 52, 55], [50, 53, 57, 60], [46, 50, 53, 57], [43, 46, 50, 53], [45, 49, 52, 55], [50, 53, 57, 60], [46, 50, 53, 57], [43, 46, 50, 53], [45, 49, 52, 55], [41, 45, 48, 52], [48, 52, 55, 58], [46, 50, 53, 57], [45, 49, 52, 55], [50, 53, 57, 60], [43, 46, 50, 53], [40, 43, 46, 50], [45, 49, 52, 55]], { kit: .8, wave: 'square' }) },
+  { id: 'theme_paige', title: "Paige's Theme", by: 'DIVE OS', bpm: 108, theme: 'paige', file: 'audio/theme_paige.mp3', loopStart: 8.8889, loopEnd: 62.2222, gain: .5,
+    bar: jazzBar([[57, 60, 64, 67], [50, 53, 57, 60], [52, 56, 59, 62], [57, 60, 64, 67], [53, 57, 60, 64], [50, 53, 57, 60], [52, 56, 59, 62], [52, 56, 59, 62], [57, 60, 64, 67], [50, 53, 57, 60], [52, 56, 59, 62], [57, 60, 64, 67], [53, 57, 60, 64], [50, 53, 57, 60], [52, 56, 59, 62], [52, 56, 59, 62], [50, 53, 57, 60], [55, 59, 62, 65], [48, 52, 55, 59], [53, 57, 60, 64], [47, 50, 53, 57], [52, 56, 59, 62], [57, 60, 64, 67], [52, 56, 59, 62]], { kit: .7 }) },
+  { id: 'theme_vel', title: "Vel's Theme", by: 'DIVE OS', bpm: 124, theme: 'vel', file: 'audio/theme_vel.mp3', loopStart: 7.7419, loopEnd: 54.1935, gain: .5,
+    bar: jazzBar([[58, 62, 65, 69], [55, 58, 62, 65], [48, 51, 55, 58], [53, 57, 60, 63], [58, 62, 65, 69], [55, 58, 62, 65], [48, 51, 55, 58], [53, 57, 60, 63], [58, 62, 65, 69], [55, 58, 62, 65], [48, 51, 55, 58], [53, 57, 60, 63], [58, 62, 65, 69], [55, 58, 62, 65], [48, 51, 55, 58], [53, 57, 60, 63], [51, 55, 58, 62], [50, 54, 57, 60], [55, 58, 62, 65], [48, 52, 55, 58], [48, 51, 55, 58], [53, 57, 60, 63], [58, 62, 65, 69], [53, 57, 60, 63]], { kit: .9 }) },
 ];
 // Prim's themes show up in the playlist the day after the Showcase
-const mbTracks = () => TRACKS.filter(t => !t.prim || S.day > SHOWCASE_DAY);
+const mbTracks = () => TRACKS.filter(t => (!t.prim || S.day > SHOWCASE_DAY) && (!t.theme || (S.met && S.met[t.theme])));
+// Vibe mode's pick for what's on screen right now (a track's vibe can be one context or a list)
+const mbVibeTrack = () => { const c = mbContext(); return TRACKS.find(t => [].concat(t.vibe || []).includes(c)) || TRACKS[0]; };
 /* ---------------- the player ---------------- */
 const MB = { cur: null, playing: false, vibe: true, vol: .7, bus: null, an: null, timer: 0, bar: 0, next: 0, el: null, ctxT: null };
 const mbInstalled = () => S.apps && S.apps.includes('MusicBox.exe');
@@ -148,7 +171,7 @@ function mbContext() {
 }
 setInterval(() => {
   if (!mbInstalled() || !MB.vibe || !MB.playing) return;
-  const want = TRACKS.find(t => t.vibe === mbContext()); if (want && want.id !== MB.cur) { MB.playing = false; mbPlay(want.id); }
+  const want = mbVibeTrack(); if (want && want.id !== MB.cur) { MB.playing = false; mbPlay(want.id); }
 }, 1200);
 function mbSetVol(v) { MB.vol = v; mbSave(); if (MB.el) MB.el.volume = v * .55 * (AU.on ? 1 : 0); else if (MB.bus && MB.playing) { const T = TRACKS.find(t => t.id === MB.cur); MB.bus.gain.setTargetAtTime(v * (T && T.loopEnd ? (T.gain || .5) : .9), AU.ctx.currentTime, .1); } }
 
@@ -170,10 +193,10 @@ function openMusicBoxClassic() {
       </div>
       <select id="mb-list" class="mbx-list" aria-label="Playlist">${mbTracks().map(t => `<option value="${t.id}">${esc(t.title)} — ${esc(t.by)}</option>`).join('')}</select>
     </div>`;
-    $('#mb-play', b).onclick = () => { SFX.click(); if (MB.playing) mbPause(); else mbPlay(MB.vibe ? (TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id : (MB.cur || 'lull')); };
+    $('#mb-play', b).onclick = () => { SFX.click(); if (MB.playing) mbPause(); else mbPlay(MB.vibe ? mbVibeTrack().id : (MB.cur || 'lull')); };
     $('#mb-prev', b).onclick = () => { SFX.click(); mbStep(-1); };
     $('#mb-next', b).onclick = () => { SFX.click(); mbStep(1); };
-    $('#mb-vibe', b).onclick = () => { SFX.click(); MB.vibe = !MB.vibe; mbSave(); if (MB.vibe && !MB.playing) mbPlay((TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id); mbRender(); };
+    $('#mb-vibe', b).onclick = () => { SFX.click(); MB.vibe = !MB.vibe; mbSave(); if (MB.vibe && !MB.playing) mbPlay(mbVibeTrack().id); mbRender(); };
     $('#mb-vol', b).value = MB.vol; $('#mb-vol', b).oninput = e => mbSetVol(+e.target.value);
     $('#mb-list', b).onchange = e => { MB.vibe = false; mbSave(); MB.playing = false; mbPlay(e.target.value); };
     mbRender(); mbVis();
@@ -212,10 +235,10 @@ function openMusicBox() {
     const el = rec.el;
     $('#mb-mini', b).onclick = () => el.querySelector('.titlebar [data-a=min]').click();
     $('#mb-x', b).onclick = () => el.querySelector('.titlebar [data-a=close]').click();
-    $('#mb-play', b).onclick = () => { SFX.click(); if (MB.playing) mbPause(); else mbPlay(MB.vibe ? (TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id : (MB.cur || 'lull')); };
+    $('#mb-play', b).onclick = () => { SFX.click(); if (MB.playing) mbPause(); else mbPlay(MB.vibe ? mbVibeTrack().id : (MB.cur || 'lull')); };
     $('#mb-prev', b).onclick = () => { SFX.click(); mbStep(-1); };
     $('#mb-next', b).onclick = () => { SFX.click(); mbStep(1); };
-    $('#mb-vibe', b).onclick = () => { SFX.click(); MB.vibe = !MB.vibe; mbSave(); if (MB.vibe && !MB.playing) mbPlay((TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id); mbRender(); };
+    $('#mb-vibe', b).onclick = () => { SFX.click(); MB.vibe = !MB.vibe; mbSave(); if (MB.vibe && !MB.playing) mbPlay(mbVibeTrack().id); mbRender(); };
     const vol = $('#mb-vol', b), knob = () => b.querySelector('.mbz-vol').style.setProperty('--v', vol.value);
     vol.value = MB.vol; knob(); vol.oninput = e => { mbSetVol(+e.target.value); knob(); };
     $('#mb-list', b).onchange = e => { MB.vibe = false; mbSave(); MB.playing = false; mbPlay(e.target.value); };

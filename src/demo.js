@@ -772,7 +772,7 @@ const demoPixieOwed = () => DEMO && S.day === 1 && S.phase === 'night' && !(S.ap
    --------------------------------------------------------- */
 async function demoMorning2() {
   if (WINS.music && WINS.music.el.hidden) { WINS.music.tray = false; WINS.music.el.hidden = false; renderTasks(); renderTrayApps(); }
-  if (S.apps.includes('MusicBox.exe') && !WINS.music) { openMusicBox(); MB.vibe = true; mbSave(); mbPlay((TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id); }
+  if (S.apps.includes('MusicBox.exe') && !WINS.music) { openMusicBox(); MB.vibe = true; mbSave(); mbPlay(mbVibeTrack().id); }
   if (S.apps.includes('Pixie.exe') && typeof pixieOn === 'function' && !PIX.on) pixieOn();
   if (S.flags.demoQuake) { demoD2Ready(); return; }   // reloaded after the quake
   await wait(REDUCED ? 200 : 2200);
@@ -813,7 +813,7 @@ async function demoQuake() {
   // once MusicBox is back up (dragged by the player, or with Pixie), it plays again
   setTimeout(() => { const iv = setInterval(() => {
     const w = WINS.music; if (!w) return clearInterval(iv);   // closed instead: it stays quiet
-    if (!w.el.hidden && w.el.offsetTop <= qkFloor().height * .58) { clearInterval(iv); if (!MB.playing) { MB.vibe = true; mbSave(); mbPlay((TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id); } }
+    if (!w.el.hidden && w.el.offsetTop <= qkFloor().height * .58) { clearInterval(iv); if (!MB.playing) { MB.vibe = true; mbSave(); mbPlay(mbVibeTrack().id); } }
   }, 250); }, REDUCED ? 500 : 4600);
   const app = $('#app'); app.classList.remove('qk-big'); void app.offsetWidth; app.classList.add('qk-big');
   SFX.rumble(); setTimeout(() => SFX.rumble(), 1200); setTimeout(() => SFX.rumble(), 2300);
@@ -1088,7 +1088,7 @@ if (DEMO) {
     demoMorning2();
   };
   // MusicBox opens straight away after login (no boot popup), so day 2 starts with it already on screen
-  autoMusicBox = function () { if (S.apps && S.apps.includes('MusicBox.exe') && !WINS.music) { openMusicBox(); if (WINS.music && S.day !== 2) { WINS.music.el.hidden = true; renderTasks(); } if (MB.vibe && !MB.playing && !(S.day === 2 && S.flags.demoQuake)) mbPlay((TRACKS.find(t => t.vibe === mbContext()) || TRACKS[0]).id); } };
+  autoMusicBox = function () { if (S.apps && S.apps.includes('MusicBox.exe') && !WINS.music) { openMusicBox(); if (WINS.music && S.day !== 2) { WINS.music.el.hidden = true; renderTasks(); } if (MB.vibe && !MB.playing && !(S.day === 2 && S.flags.demoQuake)) mbPlay(mbVibeTrack().id); } };
   const _goNight = goNight;
   goNight = async function () { await _goNight(); if (S.phase === 'night') demoNightMail(); };
   newPatientsToday = function () { };   // the demo introduces Trix through the webcam
