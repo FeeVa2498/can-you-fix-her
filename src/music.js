@@ -43,13 +43,6 @@ const TRACKS = [
       ch.forEach((m, i) => { mbNote(mt(m), t + i * .04, B * .7, .03, 'sine', { a: .02, r: 1.4 }); mbNote(mt(m) * 2.005, t + i * .04, .4, .006, 'sine'); });
       mbNote(mt(ch[0] - 24), t, s * 3, .1, 'sine'); mbNote(mt(ch[0] - 24), t + s * 5, s * 2, .07, 'sine');
       [2, 6].forEach(i => mbHat(t + i * s, .015, 3500, .08)); if (Math.random() < .6) mbNote(mt(ch[4] + 12), t + s * 5.5, .5, .02, 'triangle'); } },
-  // the same night track with a new lead, arranged like Holiday (4 bars of backing, then the whistle; bars 4–28 loop).
-  // Not picked by Vibe: it's in the playlist as an option.
-  { id: 'nightlead', title: 'Night Shift (lead ver.)', by: 'DIVE OS', bpm: 64, file: 'audio/night_shift_lead.mp3', loopStart: 15, loopEnd: 105, gain: .5,
-    bar(t, k, B) { const ch = [[62, 65, 69, 72, 76], [55, 59, 62, 65, 69], [60, 64, 67, 71, 74], [57, 60, 64, 67, 71]][k % 4], s = B / 8;
-      ch.forEach((m, i) => { mbNote(mt(m), t + i * .04, B * .7, .03, 'sine', { a: .02, r: 1.4 }); mbNote(mt(m) * 2.005, t + i * .04, .4, .006, 'sine'); });
-      mbNote(mt(ch[0] - 24), t, s * 3, .1, 'sine'); mbNote(mt(ch[0] - 24), t + s * 5, s * 2, .07, 'sine');
-      [2, 6].forEach(i => mbHat(t + i * s, .015, 3500, .08)); if (Math.random() < .6) mbNote(mt(ch[4] + 12), t + s * 5.5, .5, .02, 'triangle'); } },
   // the daytime track: idle on the desktop and every chat in the day. The arranged recording (4 bars of backing, then the
   // whistle) plays the intro once and loops bars 4–28; the live version below is the fallback if the file can't load.
   { id: 'holiday', title: 'Holiday', by: 'r.admin', bpm: 120, vibe: ['desktop', 'boss'],
