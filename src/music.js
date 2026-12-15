@@ -25,14 +25,6 @@ function mbNote(f, t, dur, vol, type = 'triangle', o = {}) {
 }
 function mbHat(t, vol = .02, hp = 7000, dur = .03) { noiseHit(t, dur, hp, vol, MB.bus); }
 function mbKick(t, vol = .25) { const ctx = AU.ctx, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + .18); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g); g.connect(MB.bus); o.start(t); o.stop(t + .35); }
-// live fallback for the recorded Holiday-style tracks: 7th-chord stabs, a bass figure and hats over a list of chords
-function jazzBar(chs, o = {}) {
-  return (t, k, B) => { const ch = chs[k % chs.length], s = B / 8, kit = o.kit ?? 1;
-    [0, 3, 6].forEach(i => ch.slice(1).forEach(m => mbNote(mt(m + (m < 60 ? 12 : 0)), t + i * s, s * .8, .022, o.wave || 'triangle', { r: .08 })));
-    const r = ch[0] >= 50 ? ch[0] - 12 : ch[0];
-    mbNote(mt(r), t, s * 2.5, .08, 'triangle'); mbNote(mt(r + 7), t + s * 3, s * 1.5, .06, 'triangle'); mbNote(mt(r), t + s * 4, s * 2, .07, 'triangle');
-    for (let i = 0; i < 8; i++) mbHat(t + i * s, (i % 2 ? .008 : .014) * kit, 6000); };
-}
 const TRACKS = [
   { id: 'lull', title: 'Desktop Lull', by: 'DIVE OS', bpm: 72,
     bar(t, k, B) { const ch = [[60, 64, 67, 71], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65]][k % 4];
@@ -45,7 +37,15 @@ const TRACKS = [
       mbNote(mt(ch[0] - 12), t, s * 3, .07, 'square', { r: .1 }); mbNote(mt(ch[0] - 12), t + 4 * s, s * 3, .06, 'square', { r: .1 });
       if (k % 2) mbNote(mt(ch[2] + 24), t + 6 * s, s * 2, .02, 'triangle'); } },
   { id: 'projector', title: 'Projector Dream', by: 'DIVE·PROJ', file: 'audio/projector_bgm.mp3', vibe: 'level' },
-  { id: 'night', title: 'Night Messages', by: 'DIVE OS', bpm: 64,
+  // the night track: idle and chats after the shift
+  { id: 'night', title: 'Night Shift', by: 'DIVE OS', bpm: 64, vibe: 'night',
+    bar(t, k, B) { const ch = [[62, 65, 69, 72, 76], [55, 59, 62, 65, 69], [60, 64, 67, 71, 74], [57, 60, 64, 67, 71]][k % 4], s = B / 8;
+      ch.forEach((m, i) => { mbNote(mt(m), t + i * .04, B * .7, .03, 'sine', { a: .02, r: 1.4 }); mbNote(mt(m) * 2.005, t + i * .04, .4, .006, 'sine'); });
+      mbNote(mt(ch[0] - 24), t, s * 3, .1, 'sine'); mbNote(mt(ch[0] - 24), t + s * 5, s * 2, .07, 'sine');
+      [2, 6].forEach(i => mbHat(t + i * s, .015, 3500, .08)); if (Math.random() < .6) mbNote(mt(ch[4] + 12), t + s * 5.5, .5, .02, 'triangle'); } },
+  // the same night track with a new lead, arranged like Holiday (4 bars of backing, then the whistle; bars 4–28 loop).
+  // Not picked by Vibe: it's in the playlist as an option.
+  { id: 'nightlead', title: 'Night Shift (lead ver.)', by: 'DIVE OS', bpm: 64, file: 'audio/night_shift_lead.mp3', loopStart: 15, loopEnd: 105, gain: .5,
     bar(t, k, B) { const ch = [[62, 65, 69, 72, 76], [55, 59, 62, 65, 69], [60, 64, 67, 71, 74], [57, 60, 64, 67, 71]][k % 4], s = B / 8;
       ch.forEach((m, i) => { mbNote(mt(m), t + i * .04, B * .7, .03, 'sine', { a: .02, r: 1.4 }); mbNote(mt(m) * 2.005, t + i * .04, .4, .006, 'sine'); });
       mbNote(mt(ch[0] - 24), t, s * 3, .1, 'sine'); mbNote(mt(ch[0] - 24), t + s * 5, s * 2, .07, 'sine');
@@ -83,21 +83,9 @@ const TRACKS = [
       [0, 2, 4, 6].forEach(i => mbNote(mt(ch[i % 3] + 12), t + i * s, s * 1.5, .03, minor ? 'triangle' : 'square', { r: .1 }));
       for (let i = 0; i < 8; i++) if (!minor || i % 2 === 0) mbHat(t + i * s, i % 2 ? .01 : .02, 2500, .05);
       mbKick(t, .14); mbNote(mt(ch[0] - 12), t, s * 3, .05, 'triangle'); } },
-  // the night track: idle and chats after the shift (same feel as Holiday, slower, vibraphone lead)
-  { id: 'nightshift', title: 'Night Shift', by: 'DIVE OS', bpm: 92, vibe: 'night', file: 'audio/night_shift.mp3', loopStart: 10.4348, loopEnd: 73.0435, gain: .5,
-    bar: jazzBar([[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59], [46, 50, 53, 57], [45, 48, 52, 55], [43, 46, 50, 53], [48, 52, 55, 58], [53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59], [46, 50, 53, 57], [45, 48, 52, 55], [43, 46, 50, 53], [48, 52, 55, 58], [46, 50, 53, 57], [48, 52, 55, 58], [45, 48, 52, 55], [50, 53, 57, 60], [43, 46, 50, 53], [48, 52, 55, 58], [53, 57, 60, 64], [48, 52, 55, 58]], { kit: .55 }) },
-  /* one theme per girl, in the Holiday style. Never picked by Vibe: listed in the playlist once you've met her, for you to find. */
-  { id: 'theme_prim', title: "Prim's Theme", by: 'DIVE OS', bpm: 100, theme: 'prim', file: 'audio/theme_prim.mp3', loopStart: 9.6, loopEnd: 67.2, gain: .5,
-    bar: jazzBar([[55, 59, 62, 66], [52, 55, 59, 62], [57, 60, 64, 67], [50, 54, 57, 60], [55, 59, 62, 66], [52, 55, 59, 62], [57, 60, 64, 67], [50, 54, 57, 60], [55, 59, 62, 66], [52, 55, 59, 62], [57, 60, 64, 67], [50, 54, 57, 60], [55, 59, 62, 66], [52, 55, 59, 62], [57, 60, 64, 67], [50, 54, 57, 60], [48, 52, 55, 59], [47, 50, 54, 57], [52, 55, 59, 62], [45, 49, 52, 55], [57, 60, 64, 67], [50, 54, 57, 60], [55, 59, 62, 66], [50, 54, 57, 60]], { kit: .6, wave: 'sine' }) },
-  { id: 'theme_trix', title: "Trix's Theme", by: 'DIVE OS', bpm: 128, theme: 'trix', file: 'audio/theme_trix.mp3', loopStart: 7.5, loopEnd: 52.5, gain: .5,
-    bar: jazzBar([[50, 53, 57, 60], [46, 50, 53, 57], [43, 46, 50, 53], [45, 49, 52, 55], [50, 53, 57, 60], [46, 50, 53, 57], [43, 46, 50, 53], [45, 49, 52, 55], [50, 53, 57, 60], [46, 50, 53, 57], [43, 46, 50, 53], [45, 49, 52, 55], [50, 53, 57, 60], [46, 50, 53, 57], [43, 46, 50, 53], [45, 49, 52, 55], [41, 45, 48, 52], [48, 52, 55, 58], [46, 50, 53, 57], [45, 49, 52, 55], [50, 53, 57, 60], [43, 46, 50, 53], [40, 43, 46, 50], [45, 49, 52, 55]], { kit: .8, wave: 'square' }) },
-  { id: 'theme_paige', title: "Paige's Theme", by: 'DIVE OS', bpm: 108, theme: 'paige', file: 'audio/theme_paige.mp3', loopStart: 8.8889, loopEnd: 62.2222, gain: .5,
-    bar: jazzBar([[57, 60, 64, 67], [50, 53, 57, 60], [52, 56, 59, 62], [57, 60, 64, 67], [53, 57, 60, 64], [50, 53, 57, 60], [52, 56, 59, 62], [52, 56, 59, 62], [57, 60, 64, 67], [50, 53, 57, 60], [52, 56, 59, 62], [57, 60, 64, 67], [53, 57, 60, 64], [50, 53, 57, 60], [52, 56, 59, 62], [52, 56, 59, 62], [50, 53, 57, 60], [55, 59, 62, 65], [48, 52, 55, 59], [53, 57, 60, 64], [47, 50, 53, 57], [52, 56, 59, 62], [57, 60, 64, 67], [52, 56, 59, 62]], { kit: .7 }) },
-  { id: 'theme_vel', title: "Vel's Theme", by: 'DIVE OS', bpm: 124, theme: 'vel', file: 'audio/theme_vel.mp3', loopStart: 7.7419, loopEnd: 54.1935, gain: .5,
-    bar: jazzBar([[58, 62, 65, 69], [55, 58, 62, 65], [48, 51, 55, 58], [53, 57, 60, 63], [58, 62, 65, 69], [55, 58, 62, 65], [48, 51, 55, 58], [53, 57, 60, 63], [58, 62, 65, 69], [55, 58, 62, 65], [48, 51, 55, 58], [53, 57, 60, 63], [58, 62, 65, 69], [55, 58, 62, 65], [48, 51, 55, 58], [53, 57, 60, 63], [51, 55, 58, 62], [50, 54, 57, 60], [55, 58, 62, 65], [48, 52, 55, 58], [48, 51, 55, 58], [53, 57, 60, 63], [58, 62, 65, 69], [53, 57, 60, 63]], { kit: .9 }) },
 ];
 // Prim's themes show up in the playlist the day after the Showcase
-const mbTracks = () => TRACKS.filter(t => (!t.prim || S.day > SHOWCASE_DAY) && (!t.theme || (S.met && S.met[t.theme])));
+const mbTracks = () => TRACKS.filter(t => !t.prim || S.day > SHOWCASE_DAY);
 // Vibe mode's pick for what's on screen right now (a track's vibe can be one context or a list)
 const mbVibeTrack = () => { const c = mbContext(); return TRACKS.find(t => [].concat(t.vibe || []).includes(c)) || TRACKS[0]; };
 /* ---------------- the player ---------------- */
