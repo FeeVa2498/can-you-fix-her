@@ -339,7 +339,7 @@ function drawFace(R, ln, ec, mo, emo, blink) {
   }
 }
 function drawAvatar(cv, p, blink, emo = 'neutral') {
-  if (p && p.v2) return drawChibi2(cv, p, blink);   // made with creator v2 (src/avatar2.js)
+  if (p && p.v2) p = av2ToV1(p);   // an early creator-v2 test save: draw it in the original style
   const x = cv.getContext('2d'); x.clearRect(0, 0, 32, 32);
   const R = (c, a, b, w, h) => { x.fillStyle = c; x.fillRect(a, b, w, h); };
   const hc = p.hcol || HAIRC[p.hc][1], sk = p.scol || SKIN[p.skin][1], ec = p.ecol || EYEC[p.eye][1], oc = p.ocol || PALETTE[p.oc ?? OUTFITS[p.outfit][1]][1], ln = '#4a2d6e', mo = '#c2507a', dk = shade(hc);

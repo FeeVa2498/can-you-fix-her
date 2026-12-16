@@ -2535,7 +2535,7 @@ function drawFace(R, ln, ec, mo, emo, blink) {
   }
 }
 function drawAvatar(cv, p, blink, emo = 'neutral') {
-  if (p && p.v2) return drawChibi2(cv, p, blink);   // made with creator v2 (src/avatar2.js)
+  if (p && p.v2) p = av2ToV1(p);   // an early creator-v2 test save: draw it in the original style
   const x = cv.getContext('2d'); x.clearRect(0, 0, 32, 32);
   const R = (c, a, b, w, h) => { x.fillStyle = c; x.fillRect(a, b, w, h); };
   const hc = p.hcol || HAIRC[p.hc][1], sk = p.scol || SKIN[p.skin][1], ec = p.ecol || EYEC[p.eye][1], oc = p.ocol || PALETTE[p.oc ?? OUTFITS[p.outfit][1]][1], ln = '#4a2d6e', mo = '#c2507a', dk = shade(hc);
@@ -4808,45 +4808,12 @@ function drawPortrait2(cv, p, blink) {
   if (p.outfit === 3) { R(C.ol, 29, 66, 1, 1); R(C.ol, 29, 71, 1, 1); R(C.ol, 29, 76, 1, 1); }
   const v = cv.getContext('2d'); v.imageSmoothingEnabled = false; v.clearRect(0, 0, cv.width, cv.height); v.drawImage(c, 0, 0, cv.width, cv.height);
 }
-// the in-game sprite: a chibi, 32 × 32
-function drawChibi2(cv, p, blink) {
-  const C = av2Cols(p), x = cv.getContext('2d'); x.clearRect(0, 0, 32, 32);
-  const R = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
-  if (p.hair === 0 || p.hair === 4) { R(C.hc, 6, 8, 20, 20); R(C.hd, 7, 25, 18, 3); }
-  if (p.hair === 1) { R(C.hc, 6, 8, 20, 13); R(C.hd, 7, 20, 18, 1); }
-  if (p.hair === 2) { R(C.hc, 6, 8, 20, 10); R(C.hc, 2, 10, 5, 14); R(C.hc, 25, 10, 5, 14); R(C.hd, 3, 21, 3, 3); R(C.hd, 26, 21, 3, 3); R(C.ac, 5, 10, 2, 2); R(C.ac, 25, 10, 2, 2); }
-  if (p.hair === 3) { R(C.hc, 6, 8, 20, 11); R(C.hc, 24, 6, 5, 15); R(C.hd, 25, 19, 3, 2); R(C.ac, 23, 7, 2, 2); }
-  // body
-  const o = p.outfit;
-  R(C.sk, 14, 21, 4, 2);
-  if (o === 0) { R(C.wh, 9, 23, 14, 9); R(C.oc, 9, 23, 14, 2); R(C.oc, 11, 25, 2, 1); R(C.oc, 19, 25, 2, 1); R(C.ac, 15, 25, 2, 3); }
-  if (o === 1) { R(C.oc, 9, 23, 14, 9); R(C.wh, 11, 23, 4, 2); R(C.wh, 17, 23, 4, 2); R(C.ac, 15, 24, 2, 2); }
-  if (o === 2) { R(C.oc, 9, 23, 14, 9); R(C.od, 11, 22, 10, 2); R(C.wh, 13, 24, 1, 3); R(C.wh, 18, 24, 1, 3); }
-  if (o === 3) { R(C.oc, 9, 23, 14, 9); R(C.wh, 14, 23, 4, 9); R(C.ol, 15, 26, 1, 1); R(C.ol, 15, 29, 1, 1); }
-  // head: big and round
-  R(C.sk, 9, 9, 14, 12); R(C.sk, 10, 21, 12, 1); R(C.sk, 8, 12, 1, 5); R(C.sk, 23, 12, 1, 5);
-  if (p.acc === 4) { R(C.hc, 7, 2, 4, 4); R(C.hc, 21, 2, 4, 4); R(C.pk, 8, 3, 2, 2); R(C.pk, 22, 3, 2, 2); }
-  R(C.hc, 8, 5, 16, 5); R(C.hc, 9, 4, 14, 1); R(C.hc, 7, 8, 2, 10); R(C.hc, 23, 8, 2, 10);
-  if (p.hair === 4) { R(C.hc, 7, 8, 2, 15); R(C.hc, 23, 8, 2, 15); }
-  if (p.bangs === 0) { R(C.hc, 9, 9, 14, 2); [9, 13, 17, 21].forEach(a => R(C.hc, a, 11, 2, 1)); }
-  if (p.bangs === 1) { R(C.hc, 9, 9, 14, 1); R(C.hc, 9, 10, 10, 1); R(C.hc, 9, 11, 5, 1); }
-  if (p.bangs === 2) { R(C.hc, 9, 9, 5, 2); R(C.hc, 18, 9, 5, 2); R(C.hc, 9, 11, 2, 1); R(C.hc, 21, 11, 2, 1); }
-  R(C.hl, 11, 6, 3, 1); R(C.hl, 18, 6, 3, 1);
-  // tall eyes, no mouth, rosy cheeks (eyes as the patient sprites)
-  if (blink) { R(C.ln, 11, 15, 3, 1); R(C.ln, 18, 15, 3, 1); }
-  else [11, 18].forEach(a => { R(C.ln, a, 12, 3, 1); R(C.ed, a, 13, 3, 1); R(C.ec, a, 14, 3, 2); R(C.el, a, 16, 3, 1); R('#fff', a + 1, 13, 1, 1); R('#fff', a + 2, 14, 1, 1); });
-  R(C.pk, 9, 17, 2, 1); R(C.pk, 21, 17, 2, 1);
-  if (p.acc === 1) { R('#ffd86e', 20, 7, 3, 1); R('#ffd86e', 21, 8, 3, 1); }
-  if (p.acc === 2) { R(C.ac, 18, 2, 3, 3); R(C.ac, 22, 2, 3, 3); R(C.od, 21, 3, 1, 1); }
-  if (p.acc === 3) { R(C.ln, 8, 4, 16, 1); R(C.ln, 5, 9, 3, 6); R(C.ln, 24, 9, 3, 6); R(C.pk, 6, 10, 1, 4); R(C.pk, 25, 10, 1, 4); }
-  if (p.acc === 5) { R('#ffd86e', 11, 7, 1, 3); R('#ffd86e', 10, 8, 3, 1); }
-  const img = x.getImageData(0, 0, 32, 32), d = img.data, out = [];
-  for (let y = 0; y < 32; y++) for (let xx = 0; xx < 32; xx++) {
-    const i = (y * 32 + xx) * 4; if (d[i + 3]) continue;
-    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const X = xx + a, Y = y + b; return X >= 0 && Y >= 0 && X < 32 && Y < 32 && d[(Y * 32 + X) * 4 + 3]; })) out.push(i);
-  }
-  out.forEach(i => { d[i] = 58; d[i + 1] = 35; d[i + 2] = 64; d[i + 3] = 255; });
-  x.putImageData(img, 0, 0);
+// the in-game avatar is the original (v1) 32 px style: map the v2 choices onto it
+function av2ToV1(p) {
+  const acc = [0, 3, 7, 4, 6, 3][p.acc], v = { hair: [2, 7, 6, 3, 5][p.hair], hc: p.hc, eye: p.eye, skin: p.skin, outfit: [4, 2, 0, 1][p.outfit], oc: p.oc, acc };
+  if (p.outfit === 1) v.odet = 'blouse';
+  if (acc === 7) v.extra = ['bow'];
+  return v;
 }
 const av2White = src => { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); return c; };
 function sfxMorph() {
@@ -4860,7 +4827,7 @@ function sfxMorph() {
 // the morph, in the preview frame itself: the bust turns to white light, slowly shrinks into the chibi, and the colour comes back
 async function av2Morph(cv, P) {
   const big = document.createElement('canvas'); big.width = 64; big.height = 80; drawPortrait2(big, P, false);
-  const small = document.createElement('canvas'); small.width = small.height = 32; drawChibi2(small, P, false);
+  const small = document.createElement('canvas'); small.width = small.height = 32; drawAvatar(small, av2ToV1(P), false);
   const bigW = av2White(big), smallW = av2White(small), x = cv.getContext('2d'), CW = cv.width, CH = cv.height;
   // c = 0: standing on the bottom of the frame (the bust), 1: centred (the chibi); the bust drifts to the centre as it shrinks
   const put = (src, sc, a = 1, c = src === small || src === smallW ? 1 : 0) => { const w = src.width * sc, h = src.height * sc; x.globalAlpha = a; x.imageSmoothingEnabled = false; x.drawImage(src, Math.round((CW - w) / 2), Math.round((CH - h) * (1 - c / 2)), Math.round(w), Math.round(h)); x.globalAlpha = 1; };
@@ -4955,7 +4922,7 @@ function setupScreenV2(opts = {}) {
         clearInterval(blinkIv); glTimers.forEach(clearTimeout); SFX.click();
         P.name = P.name.slice(0, 18);
         m.remove(); el.classList.add('av2-busy'); const small = await av2Morph(cv, P);
-        const player = { ...P, avatar: small.toDataURL() };
+        const player = { ...av2ToV1(P), name: P.name, design2: { ...P }, avatar: small.toDataURL() };   // plays as a v1 avatar; the v2 choices are kept
         m.innerHTML = `<div class="card bevel load" role="status"><p id="ld-t">Creating avatar…</p><div class="ldbar"><i id="ld-b"></i></div></div>`;
         $('.win', el).appendChild(m);
         const bar = $('#ld-b', m), txt = $('#ld-t', m);
