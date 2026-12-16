@@ -2352,12 +2352,12 @@ function streamerFor(name) {
   return null;
 }
 function eggAvatar(k) { return k[0] === '@' ? avatarURL(TEAM_AV[k.slice(1)]) : portraitURL(k); }
-function setupScreen() {
+function setupScreen(skin = '') {   // skin 'w98': creator v3, the same creator in a plain, practical Windows-98-like look
   return new Promise(resolve => {
     const P = { name: '', hair: 0, hc: 0, eye: 11, skin: 1, outfit: 0, oc: 7, acc: 0 };
     const sw = (k, list) => `<div class="set sws" data-k="${k}">${list.map((h, i) => `<button class="sw" data-v="${i}" style="background:${h[1]}" aria-label="${h[0]}" title="${h[0]}"></button>`).join('')}</div>`;
     const pick = (k, n, label) => `<div class="set pick" data-pick="${k}" data-n="${n}"><button class="btn arr" data-d="-1" aria-label="Previous ${label}">◀</button><span class="pk" id="pk-${k}" aria-live="polite"></span><button class="btn arr" data-d="1" aria-label="Next ${label}">▶</button></div>`;
-    const el = document.createElement('div'); el.id = 'setup';
+    const el = document.createElement('div'); el.id = 'setup'; if (skin) el.classList.add(skin);
     el.innerHTML = `<section class="win" role="dialog" aria-label="Choose desired appearance"><div class="titlebar" style="cursor:default">${icon('soul')}<span class="tt">Choose desired appearance</span><button class="btn tbtn" disabled aria-label="Minimize">_</button><button class="btn tbtn" disabled aria-label="Close">×</button></div>
      <div class="win-body" style="overflow:visible"><div class="su">
       <div class="su-prev bevel"><canvas id="su-cv" width="32" height="32" aria-label="Avatar preview"></canvas><div class="nm" id="su-nm"></div><button class="btn" id="su-rand">Randomize</button></div>
@@ -2512,7 +2512,7 @@ async function main() {
     if (S.at === 'night') { S.phase = 'day'; S.session = null; await goNight(); return; }
     await beginMorning(); return;
   }
-  const player = await (AV2() ? setupScreenV2() : setupScreen());
+  const av = AVV(), player = await (av === 2 ? setupScreenV2() : setupScreen(av === 3 ? 'w98' : ''));
   S = fresh(); S.player = player; day1Start();
   await wakeUp(); day1Arrive();
 }

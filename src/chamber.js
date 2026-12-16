@@ -80,7 +80,7 @@ function renderChamber(b) {
         <label><input type="checkbox" id="co-debug" ${CH.opt.debug ? 'checked' : ''}> Designer info (solution count, notes, show answer)</label>
         <label><input type="checkbox" id="co-story" ${CH.opt.story ? 'checked' : ''}> Story flow preview (her message between maps, like the real game)</label>
         <div class="chm-mem">${Object.entries(CH_MEM).map(([k, m]) => `<label title="${esc(m.desc)}"><input type="checkbox" data-mem="${k}" ${CH.opt.mem[k] ? 'checked' : ''}> ${icon(m.ic)} ${m.name}</label>`).join('')}</div>
-        <div class="chm-av2"><label><input type="checkbox" id="co-av2" ${AV2() ? 'checked' : ''}> Avatar creator v2 (new art style) when a new game starts</label><button class="btn" id="co-av2-try">▶ Try creator v2</button><button class="btn" id="co-av1-try">▶ Try the original</button></div>
+        <div class="chm-av2"><label>Avatar creator for new games <select id="co-av2">${['Original', 'v2 · anime bust + shrink', 'v3 · Windows 98 look'].map((t, i) => `<option value="${i + 1}" ${AVV() === i + 1 ? 'selected' : ''}>${t}</option>`).join('')}</select></label><button class="btn" id="co-av1-try">▶ Try the original</button><button class="btn" id="co-av2-try">▶ Try v2</button><button class="btn" id="co-av3-try">▶ Try v3</button></div>
         <div class="chm-btns"><button class="btn primary" id="co-editor">✎ Level editor</button><button class="btn primary" id="co-kit">🧰 Designer kit</button><button class="btn" id="co-reset">Clear progress</button><button class="btn" id="co-title">◂ Exit test chamber</button></div>
       </div>
     </div></div>`;
@@ -89,9 +89,10 @@ function renderChamber(b) {
   $('#co-debug', b).onchange = e => { CH.opt.debug = e.target.checked; chSave(); };
   $('#co-story', b).onchange = e => { CH.opt.story = e.target.checked; chSave(); };
   $$('[data-mem]', b).forEach(x => x.onchange = () => { CH.opt.mem[x.dataset.mem] = x.checked; chSave(); });
-  $('#co-av2', b).onchange = e => { try { localStorage.setItem('cyfh_av2', e.target.checked ? '1' : '0'); } catch (er) { } };
-  $('#co-av2-try', b).onclick = () => { SFX.click(); avCreatorPreview(true); };
-  $('#co-av1-try', b).onclick = () => { SFX.click(); avCreatorPreview(false); };
+  $('#co-av2', b).onchange = e => { try { localStorage.setItem('cyfh_av2', { 1: '0', 2: '1', 3: '3' }[e.target.value]); } catch (er) { } };
+  $('#co-av3-try', b).onclick = () => { SFX.click(); avCreatorPreview(3); };
+  $('#co-av2-try', b).onclick = () => { SFX.click(); avCreatorPreview(2); };
+  $('#co-av1-try', b).onclick = () => { SFX.click(); avCreatorPreview(1); };
  $('#co-editor', b).onclick = () => { SFX.click(); openEditor(); };
   $('#co-kit', b).onclick = () => { SFX.click(); openKit(); };
   $$('[data-p]', b).forEach(x => x.oncontextmenu = e => { e.preventDefault(); openEditor(x.dataset.p); });

@@ -4,7 +4,10 @@
    The original creator (setupScreen) is kept. v2 is used for new games only when it's switched on in the Test chamber
    (localStorage cyfh_av2 = '1') or the page is opened with ?av2.
    ========================================================= */
-const AV2 = () => { try { return localStorage.getItem('cyfh_av2') === '1' || /[?&]av2\b/.test(location.search); } catch (e) { return false; } };
+// which creator a new game uses: 1 original, 2 v2 (anime bust + shrink), 3 v3 (the original in a Windows-98-like look).
+// Set in the Test chamber (localStorage cyfh_av2 = '1' for v2, '3' for v3) or forced with ?av2 / ?av3.
+const AVV = () => { try { if (/[?&]av3\b/.test(location.search)) return 3; if (/[?&]av2\b/.test(location.search)) return 2; const v = localStorage.getItem('cyfh_av2'); return v === '1' ? 2 : v === '3' ? 3 : 1; } catch (e) { return 1; } };
+const AV2 = () => AVV() === 2;
 const HAIR2 = ['Long', 'Bob', 'Twin tails', 'Ponytail', 'Hime'];
 const BANGS2 = ['Blunt', 'Side-swept', 'Parted'];
 const OUTFIT2 = [['Sailor', 13], ['Blouse', 12], ['Hoodie', 7], ['Cardigan', 1]];
@@ -224,10 +227,11 @@ function setupScreenV2(opts = {}) {
   });
 }
 // Test chamber: run either creator on its own and show what it made, without starting a game
-async function avCreatorPreview(v2) {
-  const player = await (v2 ? setupScreenV2({ preview: true }) : setupScreen());
+async function avCreatorPreview(v) {
+  if (v === true) v = 2; else if (v === false) v = 1;
+  const player = await (v === 2 ? setupScreenV2({ preview: true }) : setupScreen(v === 3 ? 'w98' : ''));
   const bo = $('#blackout'); if (bo) bo.remove();
   const box = document.createElement('div'); box.className = 'su-egg av2-result';
-  box.innerHTML = `<div class="su-egg-avs"><img class="av" src="${player.avatar}" alt=""></div><div class="su-egg-tx">${esc(player.name)} · ${v2 ? 'creator v2' : 'original creator'}</div>`;
+  box.innerHTML = `<div class="su-egg-avs"><img class="av" src="${player.avatar}" alt=""></div><div class="su-egg-tx">${esc(player.name)} · ${['original creator', 'creator v2', 'creator v3'][v - 1]}</div>`;
   document.body.appendChild(box); setTimeout(() => { box.classList.add('out'); setTimeout(() => box.remove(), 700); }, 4000);
 }

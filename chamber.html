@@ -1935,6 +1935,36 @@ html.rm .de-redact,html.rm #demoend.de-dark .de-box,html.rm .de-redact .de-x2,ht
 .chm-av2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
 .av2-result{z-index:400}
 html.rm #setup.av2 .su-prev canvas{transition:none}
+
+/* avatar creator v3: the original creator dressed as a plain Windows-98-like program (the real-world machine Boss uses) */
+#setup.w98{background:#008080;font-family:Tahoma,'MS Sans Serif','Microsoft Sans Serif',Arial,sans-serif;font-size:12px;color:#000}
+#setup.w98 *{font-family:inherit}
+#setup.w98 .win{background:#c0c0c0;border:0;border-radius:0;padding:3px;box-shadow:inset -1px -1px #0a0a0a,inset 1px 1px #dfdfdf,inset -2px -2px #808080,inset 2px 2px #fff,0 0 0 0 transparent;overflow:visible}
+#setup.w98 .titlebar{background:linear-gradient(90deg,#000080,#1084d0);height:20px;padding:0 2px 0 4px;border-radius:0;font-weight:700;font-size:12px;letter-spacing:0;text-shadow:none;border:0}
+#setup.w98 .titlebar svg,#setup.w98 .titlebar img{width:16px;height:16px;filter:grayscale(1) brightness(1.6)}
+#setup.w98 .tbtn,#setup.w98 .tbtn:disabled{width:16px;height:14px;min-height:0;padding:0;line-height:1;border-radius:0;font-size:11px;font-weight:700;color:#000;text-shadow:none;align-items:center;background:#c0c0c0;box-shadow:inset -1px -1px #0a0a0a,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf;border:0;margin-left:2px}
+#setup.w98 .win-body{background:#c0c0c0;padding:8px}
+#setup.w98 .btn{background:#c0c0c0;color:#000;border:0;border-radius:0;padding:4px 14px;min-height:23px;font-size:12px;box-shadow:inset -1px -1px #0a0a0a,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf;transform:none;text-shadow:none}
+#setup.w98 .btn:active:not(:disabled){box-shadow:inset 1px 1px #0a0a0a,inset -1px -1px #fff,inset 2px 2px #808080,inset -2px -2px #dfdfdf;transform:none}
+#setup.w98 .btn.primary{outline:1px solid #000;outline-offset:0}
+#setup.w98 .btn:disabled{color:#808080;text-shadow:1px 1px #fff}
+#setup.w98 .btn:focus-visible{outline:1px dotted #000;outline-offset:-4px}
+#setup.w98 .bevel{background:#c0c0c0;border:0;border-radius:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #0a0a0a,inset -2px -2px #dfdfdf}
+#setup.w98 .su-prev canvas{background:#fff;border:0;border-radius:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;outline:1px solid #808080}
+#setup.w98 .su-prev .nm{font-size:13px;font-weight:700;color:#000}
+#setup.w98 .su-row>span{font-size:12px;color:#000;text-transform:none;letter-spacing:0}
+#setup.w98 input{background:#fff;color:#000;border:0;border-radius:0;padding:3px 4px;font-size:12px;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #0a0a0a,inset -2px -2px #dfdfdf;outline:0}
+#setup.w98 .sw{border:0;border-radius:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #0a0a0a}
+#setup.w98 .sw[aria-pressed=true]{outline:1px dotted #000;outline-offset:2px;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #0a0a0a,0 0 0 1px #000}
+#setup.w98 .pick .pk{font-size:12px;background:#fff;padding:3px 6px;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
+#setup.w98 .su-foot{border-top:0;box-shadow:0 -1px #808080,0 -2px #fff;margin-top:10px;padding-top:8px}
+#setup.w98 .su-sync,#setup.w98 .su-sync.su-beta{font-size:11px;color:#404040;opacity:1}
+#setup.w98 .su-modal{background:rgba(0,0,0,0)}
+#setup.w98 .su-modal .card{background:#c0c0c0;border:0;border-radius:0;box-shadow:inset -1px -1px #0a0a0a,inset 1px 1px #dfdfdf,inset -2px -2px #808080,inset 2px 2px #fff,4px 4px 0 rgba(0,0,0,.25)}
+#setup.w98 .su-modal p{font-size:12px}
+#setup.w98 .su-modal .card.load p{font-family:inherit;font-size:13px}
+#setup.w98 .ldbar{border:0;border-radius:0;background:#fff;padding:2px;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
+#setup.w98 .ldbar i{border-radius:0;background:repeating-linear-gradient(90deg,#000080 0 9px,transparent 9px 11px)}
 </style>
 </head>
 <body>
@@ -4544,12 +4574,12 @@ function streamerFor(name) {
   return null;
 }
 function eggAvatar(k) { return k[0] === '@' ? avatarURL(TEAM_AV[k.slice(1)]) : portraitURL(k); }
-function setupScreen() {
+function setupScreen(skin = '') {   // skin 'w98': creator v3, the same creator in a plain, practical Windows-98-like look
   return new Promise(resolve => {
     const P = { name: '', hair: 0, hc: 0, eye: 11, skin: 1, outfit: 0, oc: 7, acc: 0 };
     const sw = (k, list) => `<div class="set sws" data-k="${k}">${list.map((h, i) => `<button class="sw" data-v="${i}" style="background:${h[1]}" aria-label="${h[0]}" title="${h[0]}"></button>`).join('')}</div>`;
     const pick = (k, n, label) => `<div class="set pick" data-pick="${k}" data-n="${n}"><button class="btn arr" data-d="-1" aria-label="Previous ${label}">◀</button><span class="pk" id="pk-${k}" aria-live="polite"></span><button class="btn arr" data-d="1" aria-label="Next ${label}">▶</button></div>`;
-    const el = document.createElement('div'); el.id = 'setup';
+    const el = document.createElement('div'); el.id = 'setup'; if (skin) el.classList.add(skin);
     el.innerHTML = `<section class="win" role="dialog" aria-label="Choose desired appearance"><div class="titlebar" style="cursor:default">${icon('soul')}<span class="tt">Choose desired appearance</span><button class="btn tbtn" disabled aria-label="Minimize">_</button><button class="btn tbtn" disabled aria-label="Close">×</button></div>
      <div class="win-body" style="overflow:visible"><div class="su">
       <div class="su-prev bevel"><canvas id="su-cv" width="32" height="32" aria-label="Avatar preview"></canvas><div class="nm" id="su-nm"></div><button class="btn" id="su-rand">Randomize</button></div>
@@ -4704,7 +4734,7 @@ async function main() {
     if (S.at === 'night') { S.phase = 'day'; S.session = null; await goNight(); return; }
     await beginMorning(); return;
   }
-  const player = await (AV2() ? setupScreenV2() : setupScreen());
+  const av = AVV(), player = await (av === 2 ? setupScreenV2() : setupScreen(av === 3 ? 'w98' : ''));
   S = fresh(); S.player = player; day1Start();
   await wakeUp(); day1Arrive();
 }
@@ -4715,7 +4745,10 @@ async function main() {
    The original creator (setupScreen) is kept. v2 is used for new games only when it's switched on in the Test chamber
    (localStorage cyfh_av2 = '1') or the page is opened with ?av2.
    ========================================================= */
-const AV2 = () => { try { return localStorage.getItem('cyfh_av2') === '1' || /[?&]av2\b/.test(location.search); } catch (e) { return false; } };
+// which creator a new game uses: 1 original, 2 v2 (anime bust + shrink), 3 v3 (the original in a Windows-98-like look).
+// Set in the Test chamber (localStorage cyfh_av2 = '1' for v2, '3' for v3) or forced with ?av2 / ?av3.
+const AVV = () => { try { if (/[?&]av3\b/.test(location.search)) return 3; if (/[?&]av2\b/.test(location.search)) return 2; const v = localStorage.getItem('cyfh_av2'); return v === '1' ? 2 : v === '3' ? 3 : 1; } catch (e) { return 1; } };
+const AV2 = () => AVV() === 2;
 const HAIR2 = ['Long', 'Bob', 'Twin tails', 'Ponytail', 'Hime'];
 const BANGS2 = ['Blunt', 'Side-swept', 'Parted'];
 const OUTFIT2 = [['Sailor', 13], ['Blouse', 12], ['Hoodie', 7], ['Cardigan', 1]];
@@ -4935,11 +4968,12 @@ function setupScreenV2(opts = {}) {
   });
 }
 // Test chamber: run either creator on its own and show what it made, without starting a game
-async function avCreatorPreview(v2) {
-  const player = await (v2 ? setupScreenV2({ preview: true }) : setupScreen());
+async function avCreatorPreview(v) {
+  if (v === true) v = 2; else if (v === false) v = 1;
+  const player = await (v === 2 ? setupScreenV2({ preview: true }) : setupScreen(v === 3 ? 'w98' : ''));
   const bo = $('#blackout'); if (bo) bo.remove();
   const box = document.createElement('div'); box.className = 'su-egg av2-result';
-  box.innerHTML = `<div class="su-egg-avs"><img class="av" src="${player.avatar}" alt=""></div><div class="su-egg-tx">${esc(player.name)} · ${v2 ? 'creator v2' : 'original creator'}</div>`;
+  box.innerHTML = `<div class="su-egg-avs"><img class="av" src="${player.avatar}" alt=""></div><div class="su-egg-tx">${esc(player.name)} · ${['original creator', 'creator v2', 'creator v3'][v - 1]}</div>`;
   document.body.appendChild(box); setTimeout(() => { box.classList.add('out'); setTimeout(() => box.remove(), 700); }, 4000);
 }
 
@@ -6514,7 +6548,7 @@ function renderChamber(b) {
         <label><input type="checkbox" id="co-debug" ${CH.opt.debug ? 'checked' : ''}> Designer info (solution count, notes, show answer)</label>
         <label><input type="checkbox" id="co-story" ${CH.opt.story ? 'checked' : ''}> Story flow preview (her message between maps, like the real game)</label>
         <div class="chm-mem">${Object.entries(CH_MEM).map(([k, m]) => `<label title="${esc(m.desc)}"><input type="checkbox" data-mem="${k}" ${CH.opt.mem[k] ? 'checked' : ''}> ${icon(m.ic)} ${m.name}</label>`).join('')}</div>
-        <div class="chm-av2"><label><input type="checkbox" id="co-av2" ${AV2() ? 'checked' : ''}> Avatar creator v2 (new art style) when a new game starts</label><button class="btn" id="co-av2-try">▶ Try creator v2</button><button class="btn" id="co-av1-try">▶ Try the original</button></div>
+        <div class="chm-av2"><label>Avatar creator for new games <select id="co-av2">${['Original', 'v2 · anime bust + shrink', 'v3 · Windows 98 look'].map((t, i) => `<option value="${i + 1}" ${AVV() === i + 1 ? 'selected' : ''}>${t}</option>`).join('')}</select></label><button class="btn" id="co-av1-try">▶ Try the original</button><button class="btn" id="co-av2-try">▶ Try v2</button><button class="btn" id="co-av3-try">▶ Try v3</button></div>
         <div class="chm-btns"><button class="btn primary" id="co-editor">✎ Level editor</button><button class="btn primary" id="co-kit">🧰 Designer kit</button><button class="btn" id="co-reset">Clear progress</button><button class="btn" id="co-title">◂ Exit test chamber</button></div>
       </div>
     </div></div>`;
@@ -6523,9 +6557,10 @@ function renderChamber(b) {
   $('#co-debug', b).onchange = e => { CH.opt.debug = e.target.checked; chSave(); };
   $('#co-story', b).onchange = e => { CH.opt.story = e.target.checked; chSave(); };
   $$('[data-mem]', b).forEach(x => x.onchange = () => { CH.opt.mem[x.dataset.mem] = x.checked; chSave(); });
-  $('#co-av2', b).onchange = e => { try { localStorage.setItem('cyfh_av2', e.target.checked ? '1' : '0'); } catch (er) { } };
-  $('#co-av2-try', b).onclick = () => { SFX.click(); avCreatorPreview(true); };
-  $('#co-av1-try', b).onclick = () => { SFX.click(); avCreatorPreview(false); };
+  $('#co-av2', b).onchange = e => { try { localStorage.setItem('cyfh_av2', { 1: '0', 2: '1', 3: '3' }[e.target.value]); } catch (er) { } };
+  $('#co-av3-try', b).onclick = () => { SFX.click(); avCreatorPreview(3); };
+  $('#co-av2-try', b).onclick = () => { SFX.click(); avCreatorPreview(2); };
+  $('#co-av1-try', b).onclick = () => { SFX.click(); avCreatorPreview(1); };
  $('#co-editor', b).onclick = () => { SFX.click(); openEditor(); };
   $('#co-kit', b).onclick = () => { SFX.click(); openKit(); };
   $$('[data-p]', b).forEach(x => x.oncontextmenu = e => { e.preventDefault(); openEditor(x.dataset.p); });
