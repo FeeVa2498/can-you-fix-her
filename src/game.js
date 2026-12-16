@@ -339,6 +339,7 @@ function drawFace(R, ln, ec, mo, emo, blink) {
   }
 }
 function drawAvatar(cv, p, blink, emo = 'neutral') {
+  if (p && p.v2) return drawChibi2(cv, p, blink);   // made with creator v2 (src/avatar2.js)
   const x = cv.getContext('2d'); x.clearRect(0, 0, 32, 32);
   const R = (c, a, b, w, h) => { x.fillStyle = c; x.fillRect(a, b, w, h); };
   const hc = p.hcol || HAIRC[p.hc][1], sk = p.scol || SKIN[p.skin][1], ec = p.ecol || EYEC[p.eye][1], oc = p.ocol || PALETTE[p.oc ?? OUTFITS[p.outfit][1]][1], ln = '#4a2d6e', mo = '#c2507a', dk = shade(hc);
@@ -2511,7 +2512,7 @@ async function main() {
     if (S.at === 'night') { S.phase = 'day'; S.session = null; await goNight(); return; }
     await beginMorning(); return;
   }
-  const player = await setupScreen();
+  const player = await (AV2() ? setupScreenV2() : setupScreen());
   S = fresh(); S.player = player; day1Start();
   await wakeUp(); day1Arrive();
 }
