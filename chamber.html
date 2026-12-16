@@ -1929,10 +1929,6 @@ html.rm .dcam-diving i{animation:none}
 html.rm .de-redact,html.rm #demoend.de-dark .de-box,html.rm .de-redact .de-x2,html.rm .qk-big #desktop,html.rm #demoend.de-glitch .de-box,html.rm .de-x,html.rm #pixie.dizzy canvas,html.rm .dcam-girl.idle img{animation:none}
 
 /* avatar creator v2 (src/avatar2.js) */
-#setup.av2 .su-prev canvas{width:256px;height:320px;border-radius:14px}
-#setup.av2 .win{width:min(900px,100%)}
-#setup.av2 .su{grid-template-columns:290px minmax(0,1fr)}
-@media (max-width:820px){#setup.av2 .su{grid-template-columns:minmax(0,1fr)}}
 #setup.av2 .su-prev canvas{transition:filter .6s}
 #setup.av2 .su-prev canvas.av2-lit{filter:drop-shadow(0 0 8px #fff) drop-shadow(0 0 22px #ffc9ea)}
 #setup.av2.av2-busy .su-opts,#setup.av2.av2-busy #su-rand,#setup.av2.av2-busy #su-ok{pointer-events:none;opacity:.55}
@@ -4747,7 +4743,7 @@ function av2Pixelize(c, cols) {
   const L = hx('#3a2340'); out.forEach(i => { d[i] = L[0]; d[i + 1] = L[1]; d[i + 2] = L[2]; d[i + 3] = 255; });
   x.putImageData(img, 0, 0);
 }
-// the big bust: 64 × 80, shown at 4×
+// the bust: drawn 64 × 80, shown cropped to 64 × 64 at 3× (192 px, like the original preview)
 function drawPortrait2(cv, p, blink) {
   const C = av2Cols(p), W = 64, H = 80, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d'), F = (col, f) => { x.fillStyle = col; x.beginPath(); f(); x.fill(); };
@@ -4806,7 +4802,8 @@ function drawPortrait2(cv, p, blink) {
   if (p.acc === 5) { R('#ffd86e', 21, 18, 3, 1); R('#ffd86e', 22, 17, 1, 3); R('#fff5c0', 22, 18, 1, 1); }
   if (p.outfit === 2) { R(C.wh, 29, 61, 1, 6); R(C.wh, 35, 61, 1, 6); }
   if (p.outfit === 3) { R(C.ol, 29, 66, 1, 1); R(C.ol, 29, 71, 1, 1); R(C.ol, 29, 76, 1, 1); }
-  const v = cv.getContext('2d'); v.imageSmoothingEnabled = false; v.clearRect(0, 0, cv.width, cv.height); v.drawImage(c, 0, 0, cv.width, cv.height);
+  // shown as a 64 × 64 square (rows 6–70), the same frame as the original creator
+  const v = cv.getContext('2d'); v.imageSmoothingEnabled = false; v.clearRect(0, 0, cv.width, cv.height); v.drawImage(c, 0, 6, 64, 64, 0, 0, cv.width, cv.height);
 }
 // the in-game avatar is the original (v1) 32 px style: map the v2 choices onto it
 function av2ToV1(p) {
@@ -4819,31 +4816,30 @@ const av2White = src => { const c = document.createElement('canvas'); c.width = 
 function sfxMorph() {
   const ctx = AU.ctx; if (!ctx || !AU.on) return;
   const t0 = ctx.currentTime + .02, out = ctx.createGain(); out.gain.value = 1; out.connect(AU.master); out.connect(auVerb());
-  const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(220, t0); o.frequency.exponentialRampToValueAtTime(1320, t0 + 3.4);
+  const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(220, t0); o.frequency.exponentialRampToValueAtTime(1320, t0 + 3.2);
   g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.045, t0 + .6); g.gain.exponentialRampToValueAtTime(.0001, t0 + 3.6); o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + 3.7);
-  [72, 76, 79, 84].forEach((m, i) => { const t = t0 + 3.6 + i * .07, b = ctx.createOscillator(), bg = ctx.createGain(); b.type = 'sine'; b.frequency.value = mtof(m);
+  [72, 76, 79, 84].forEach((m, i) => { const t = t0 + 3.2 + i * .07, b = ctx.createOscillator(), bg = ctx.createGain(); b.type = 'sine'; b.frequency.value = mtof(m);
     bg.gain.setValueAtTime(0, t); bg.gain.linearRampToValueAtTime(.05, t + .01); bg.gain.exponentialRampToValueAtTime(.0001, t + 1.2); b.connect(bg); bg.connect(out); b.start(t); b.stop(t + 1.3); });
 }
 // the morph, in the preview frame itself: the bust turns to white light, slowly shrinks into the chibi, and the colour comes back
 async function av2Morph(cv, P) {
-  const big = document.createElement('canvas'); big.width = 64; big.height = 80; drawPortrait2(big, P, false);
+  const big = document.createElement('canvas'); big.width = big.height = 64; drawPortrait2(big, P, false);
   const small = document.createElement('canvas'); small.width = small.height = 32; drawAvatar(small, av2ToV1(P), false);
-  const bigW = av2White(big), smallW = av2White(small), x = cv.getContext('2d'), CW = cv.width, CH = cv.height;
-  // c = 0: standing on the bottom of the frame (the bust), 1: centred (the chibi); the bust drifts to the centre as it shrinks
-  const put = (src, sc, a = 1, c = src === small || src === smallW ? 1 : 0) => { const w = src.width * sc, h = src.height * sc; x.globalAlpha = a; x.imageSmoothingEnabled = false; x.drawImage(src, Math.round((CW - w) / 2), Math.round((CH - h) * (1 - c / 2)), Math.round(w), Math.round(h)); x.globalAlpha = 1; };
+  const bigW = av2White(big), smallW = av2White(small), x = cv.getContext('2d'), CW = cv.width;
+  const S0 = CW / 64, S1 = CW / 32, HX = 32, HY = 26;                     // the bust's face centre sits where the avatar's face is
+  const putBig = (src, sc, a = 1) => { x.globalAlpha = a; x.imageSmoothingEnabled = false; x.drawImage(src, Math.round(CW / 2 - HX * sc), Math.round(HY * S0 - HY * sc), Math.round(64 * sc), Math.round(64 * sc)); x.globalAlpha = 1; };
+  const putSmall = (src, a = 1) => { x.globalAlpha = a; x.imageSmoothingEnabled = false; x.drawImage(src, 0, 0, CW, CW); x.globalAlpha = 1; };
   const frames = async (ms, f) => { const t0 = performance.now(); for (;;) { const k = Math.min(1, (performance.now() - t0) / ms); f(k); if (k >= 1) break; await new Promise(r => requestAnimationFrame(r)); } };
   const ease = k => k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
   sfxMorph(); cv.classList.add('av2-lit');
-  if (REDUCED) { x.clearRect(0, 0, CW, CH); put(small, Math.floor(Math.min(CW, CH) / 32)); cv.classList.remove('av2-lit'); await wait(400); return small; }
-  await frames(700, k => { x.clearRect(0, 0, CW, CH); put(big, 4); put(bigW, 4, k); });                     // 1. turn to light
-  await frames(2200, k => {                                                                                  // 2. shrink, slowly
-    const e = ease(k), sc = 4 - 2.4 * e; x.clearRect(0, 0, CW, CH);
-    if (k < .75) put(bigW, sc, 1, e); else { const f = (k - .75) / .25; put(bigW, sc, 1 - f, e); put(smallW, 4, f); }
+  if (REDUCED) { x.clearRect(0, 0, CW, CW); putSmall(small); cv.classList.remove('av2-lit'); await wait(400); return small; }
+  await frames(800, k => { x.clearRect(0, 0, CW, CW); putBig(big, S0); putBig(bigW, S0, k); });              // 1. turn to light
+  await frames(2400, k => {                                                                                   // 2. shrink slowly into the avatar's frame
+    const sc = S0 - (S0 - S0 * .8) * ease(k); x.clearRect(0, 0, CW, CW);
+    if (k < .6) putBig(bigW, sc); else { const f = (k - .6) / .4; putBig(bigW, sc, 1 - f); putSmall(smallW, f); }
   });
-  const FULL = Math.floor(Math.min(CW, CH) / 32);                                                           // the chibi fills the frame (8× here)
-  await frames(700, k => { x.clearRect(0, 0, CW, CH); put(smallW, 4 + (FULL - 4) * ease(k)); });            // 3. it grows back to fill the frame
   cv.classList.remove('av2-lit');
-  await frames(700, k => { x.clearRect(0, 0, CW, CH); put(small, FULL); put(smallW, FULL, 1 - k); });      // 4. the colour comes back
+  await frames(800, k => { x.clearRect(0, 0, CW, CW); putSmall(small); putSmall(smallW, 1 - k); });          // 3. the colour comes back
   await wait(600);
   return small;
 }
@@ -4855,7 +4851,7 @@ function setupScreenV2(opts = {}) {
     const el = document.createElement('div'); el.id = 'setup'; el.className = 'av2';
     el.innerHTML = `<section class="win" role="dialog" aria-label="Choose desired appearance"><div class="titlebar" style="cursor:default">${icon('soul')}<span class="tt">Choose desired appearance</span><button class="btn tbtn" disabled aria-label="Minimize">_</button><button class="btn tbtn" disabled aria-label="Close">×</button></div>
      <div class="win-body" style="overflow:visible"><div class="su">
-      <div class="su-prev bevel"><canvas id="su-cv" width="256" height="320" aria-label="Avatar preview"></canvas><div class="nm" id="su-nm"></div><button class="btn" id="su-rand">Randomize</button></div>
+      <div class="su-prev bevel"><canvas id="su-cv" width="192" height="192" aria-label="Avatar preview"></canvas><div class="nm" id="su-nm"></div><button class="btn" id="su-rand">Randomize</button></div>
       <div class="su-opts">
        <div class="su-row"><span>Name</span><div class="set"><input id="su-name" maxlength="18" value="" placeholder="type your name" autocomplete="off" required aria-required="true"></div></div>
        <div class="su-row"><span>Hair</span>${pick('hair', HAIR2.length, 'hair')}</div>
