@@ -137,39 +137,30 @@ const av2White = src => { const c = document.createElement('canvas'); c.width = 
 function sfxMorph() {
   const ctx = AU.ctx; if (!ctx || !AU.on) return;
   const t0 = ctx.currentTime + .02, out = ctx.createGain(); out.gain.value = 1; out.connect(AU.master); out.connect(auVerb());
-  const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(220, t0); o.frequency.exponentialRampToValueAtTime(1760, t0 + 1.8);
-  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.05, t0 + .3); g.gain.exponentialRampToValueAtTime(.0001, t0 + 2); o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + 2.1);
-  [0, .18, .34, .48, .6, .7, .79, .87, .94, 1, 1.05, 1.1].forEach((dt, i) => {   // flicker blips, faster and faster
-    const t = t0 + .5 + dt, b = ctx.createOscillator(), bg = ctx.createGain(); b.type = 'square'; b.frequency.value = i % 2 ? 1320 : 990;
-    bg.gain.setValueAtTime(.02, t); bg.gain.exponentialRampToValueAtTime(.0001, t + .05); b.connect(bg); bg.connect(out); b.start(t); b.stop(t + .06);
-  });
-  [72, 76, 79, 84].forEach((m, i) => { const t = t0 + 1.75 + i * .07, b = ctx.createOscillator(), bg = ctx.createGain(); b.type = 'sine'; b.frequency.value = mtof(m);
+  const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(220, t0); o.frequency.exponentialRampToValueAtTime(1320, t0 + 2.8);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.045, t0 + .6); g.gain.exponentialRampToValueAtTime(.0001, t0 + 3); o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + 3.1);
+  [72, 76, 79, 84].forEach((m, i) => { const t = t0 + 2.9 + i * .07, b = ctx.createOscillator(), bg = ctx.createGain(); b.type = 'sine'; b.frequency.value = mtof(m);
     bg.gain.setValueAtTime(0, t); bg.gain.linearRampToValueAtTime(.05, t + .01); bg.gain.exponentialRampToValueAtTime(.0001, t + 1.2); b.connect(bg); bg.connect(out); b.start(t); b.stop(t + 1.3); });
 }
-// the morph: portrait → white light → flickering shrink → white chibi → colour
-async function av2Morph(stage, P) {
+// the morph, in the preview frame itself: the bust turns to white light, slowly shrinks into the chibi, and the colour comes back
+async function av2Morph(cv, P) {
   const big = document.createElement('canvas'); big.width = 64; big.height = 80; drawPortrait2(big, P, false);
   const small = document.createElement('canvas'); small.width = small.height = 32; drawChibi2(small, P, false);
-  const bigW = av2White(big), smallW = av2White(small);
-  stage.innerHTML = '<div class="av2-glow"></div><canvas class="av2-fig" width="64" height="80"></canvas>';
-  const fig = $('.av2-fig', stage), fx = fig.getContext('2d'); fx.imageSmoothingEnabled = false;
-  const show = (src, w, h) => { fig.width = src.width; fig.height = src.height; fx.imageSmoothingEnabled = false; fx.drawImage(src, 0, 0); fig.style.width = w + 'px'; fig.style.height = h + 'px'; };
-  show(big, 256, 320); await wait(REDUCED ? 100 : 350); sfxMorph();
-  if (REDUCED) { show(smallW, 160, 160); await wait(300); show(small, 160, 160); await wait(500); return small; }
-  // 1. turn to light
-  stage.classList.add('lit');
-  for (let i = 0; i <= 10; i++) { fx.clearRect(0, 0, 64, 80); fx.globalAlpha = 1; fx.drawImage(big, 0, 0); fx.globalAlpha = i / 10; fx.drawImage(bigW, 0, 0); fx.globalAlpha = 1; await wait(45); }
-  // 2. flicker between the two shapes, the big one shrinking, faster and faster
-  const gaps = [180, 160, 140, 120, 100, 85, 70, 60, 50, 45, 40, 40];
-  for (let i = 0; i < gaps.length; i++) {
-    const k = 1 - i / gaps.length * .55;
-    if (i % 2 === 0) show(bigW, 256 * k, 320 * k); else show(smallW, 160, 160);
-    await wait(gaps[i]);
-  }
-  // 3. settle as the small one, a pop, then the colour comes back
-  show(smallW, 160, 160); fig.classList.add('pop'); stage.classList.add('burst'); await wait(380);
-  for (let i = 10; i >= 0; i--) { fx.clearRect(0, 0, 32, 32); fx.globalAlpha = 1; fx.drawImage(small, 0, 0); fx.globalAlpha = i / 10; fx.drawImage(smallW, 0, 0); fx.globalAlpha = 1; await wait(50); }
-  stage.classList.remove('lit'); await wait(700);
+  const bigW = av2White(big), smallW = av2White(small), x = cv.getContext('2d'), CW = cv.width, CH = cv.height;
+  // c = 0: standing on the bottom of the frame (the bust), 1: centred (the chibi); the bust drifts to the centre as it shrinks
+  const put = (src, sc, a = 1, c = src === small || src === smallW ? 1 : 0) => { const w = src.width * sc, h = src.height * sc; x.globalAlpha = a; x.imageSmoothingEnabled = false; x.drawImage(src, Math.round((CW - w) / 2), Math.round((CH - h) * (1 - c / 2)), Math.round(w), Math.round(h)); x.globalAlpha = 1; };
+  const frames = async (ms, f) => { const t0 = performance.now(); for (;;) { const k = Math.min(1, (performance.now() - t0) / ms); f(k); if (k >= 1) break; await new Promise(r => requestAnimationFrame(r)); } };
+  const ease = k => k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+  sfxMorph(); cv.classList.add('av2-lit');
+  if (REDUCED) { x.clearRect(0, 0, CW, CH); put(small, 4); cv.classList.remove('av2-lit'); await wait(400); return small; }
+  await frames(700, k => { x.clearRect(0, 0, CW, CH); put(big, 4); put(bigW, 4, k); });                     // 1. turn to light
+  await frames(2200, k => {                                                                                  // 2. shrink, slowly
+    const e = ease(k), sc = 4 - 2.4 * e; x.clearRect(0, 0, CW, CH);
+    if (k < .75) put(bigW, sc, 1, e); else { const f = (k - .75) / .25; put(bigW, sc, 1 - f, e); put(smallW, 4, f); }
+  });
+  cv.classList.remove('av2-lit');
+  await frames(700, k => { x.clearRect(0, 0, CW, CH); put(small, 4); put(smallW, 4, 1 - k); });            // 3. the colour comes back
+  await wait(600);
   return small;
 }
 function setupScreenV2(opts = {}) {
@@ -246,10 +237,10 @@ function setupScreenV2(opts = {}) {
       $('#su-yes', m).onclick = async () => {
         clearInterval(blinkIv); glTimers.forEach(clearTimeout); SFX.click();
         P.name = P.name.slice(0, 18);
-        m.className = 'su-modal av2-stage'; const small = await av2Morph(m, P);
+        m.remove(); el.classList.add('av2-busy'); const small = await av2Morph(cv, P);
         const player = { ...P, avatar: small.toDataURL() };
-        m.className = 'su-modal';
         m.innerHTML = `<div class="card bevel load" role="status"><p id="ld-t">Creating avatar…</p><div class="ldbar"><i id="ld-b"></i></div></div>`;
+        $('.win', el).appendChild(m);
         const bar = $('#ld-b', m), txt = $('#ld-t', m);
         for (let i = 0; i <= 100; i += 4) { bar.style.width = i + '%'; await wait(REDUCED ? 5 : 45); }
         txt.textContent = 'Overriding memor…'; bar.style.width = '0%';

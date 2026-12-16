@@ -1928,17 +1928,12 @@ html.rm .de-redact,html.rm #demoend.de-dark .de-box,html.rm .de-redact .de-x2,ht
 #setup.av2 .win{width:min(900px,100%)}
 #setup.av2 .su{grid-template-columns:290px minmax(0,1fr)}
 @media (max-width:820px){#setup.av2 .su{grid-template-columns:minmax(0,1fr)}}
-.av2-stage{background:radial-gradient(circle at 50% 45%,#3a2552,#140a1e 75%);overflow:hidden}
-.av2-stage .av2-fig{position:relative;z-index:2;image-rendering:pixelated;transition:width .08s steps(2),height .08s steps(2)}
-.av2-stage .av2-glow{position:absolute;left:50%;top:50%;width:60%;aspect-ratio:1;transform:translate(-50%,-50%) scale(.4);border-radius:50%;background:radial-gradient(circle,#fff 0,rgba(255,220,245,.6) 35%,transparent 70%);opacity:0;transition:opacity .5s,transform .6s}
-.av2-stage.lit .av2-glow{opacity:1;transform:translate(-50%,-50%) scale(1)}
-.av2-stage.lit .av2-fig{filter:drop-shadow(0 0 10px #fff) drop-shadow(0 0 26px #ffc9ea)}
-.av2-stage.burst .av2-glow{transform:translate(-50%,-50%) scale(1.6);opacity:.85}
-.av2-fig.pop{animation:av2Pop .38s cubic-bezier(.2,1.6,.4,1)}
-@keyframes av2Pop{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+#setup.av2 .su-prev canvas{transition:filter .6s}
+#setup.av2 .su-prev canvas.av2-lit{filter:drop-shadow(0 0 8px #fff) drop-shadow(0 0 22px #ffc9ea)}
+#setup.av2.av2-busy .su-opts,#setup.av2.av2-busy #su-rand,#setup.av2.av2-busy #su-ok{pointer-events:none;opacity:.55}
 .chm-av2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
 .av2-result{z-index:400}
-html.rm .av2-stage .av2-fig,html.rm .av2-stage .av2-glow{transition:none}html.rm .av2-fig.pop{animation:none}
+html.rm #setup.av2 .su-prev canvas{transition:none}
 </style>
 <div id="app">
   <main id="desktop" aria-label="DIVE OS desktop">
