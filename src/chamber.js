@@ -66,6 +66,7 @@ function openChamber() {
   openWin('chamber', { title: 'Test chamber', icon: 'puzzle', w: 640, h: 500, x: 120, y: 20, render: (b, rec) => { addUpd(rec, () => renderChamber(b)); renderChamber(b); } });
 }
 function panelsOf(g) {   // the story calls this with a girl id; the chamber's lab tabs use their own key
+  if (typeof PANELS_LAB !== 'undefined' && !PANELS.some(p => p.lab)) PANELS_LAB.forEach(q => PANELS.push(JSON.parse(JSON.stringify(q))));   // a list loaded from elsewhere lost them: add them back
   const L = CH_GIRLS.find(x => x.g === g && x.lab);
   return L ? PANELS.filter(p => p.lab === L.lab) : PANELS.filter(p => p.girl === g && !p.ray && !p.lab);
 }

@@ -27,7 +27,8 @@ function edPersist() {
    then see the same edits. Elsewhere (GitHub Pages, a local file) only this browser keeps them. */
 const EDB = { db: null, sent: {}, sentOrder: '' };
 function edMerge(builtin, docs, meta) {
-  const out = JSON.parse(JSON.stringify(builtin)), byId = new Map(out.map(p => [p.id, p]));
+  // the test chamber's lab levels (src/lab_panels.js) ride along with the built-in set, so saved edits never drop them
+  const out = JSON.parse(JSON.stringify(builtin.concat(typeof PANELS_LAB !== 'undefined' ? PANELS_LAB.filter(q => !builtin.some(p => p.id === q.id)) : []))), byId = new Map(out.map(p => [p.id, p]));
   docs.forEach(p => { if (byId.has(p.id)) Object.assign(byId.get(p.id), p); else { out.push(p); byId.set(p.id, p); } });
   if (meta) {
     const del = new Set(meta.removed || []);
