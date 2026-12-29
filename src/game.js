@@ -53,7 +53,7 @@ function fresh() {
   const g = {}; ORDER.forEach(k => g[k] = { layer: 0, dmg: 0, lvl: 0, ex: 0, sessions: 0, doneDay: 0, gone: false, nt: 0 });
   return {
     player: null, day: 1, phase: 'day', mins: 9 * 60, g, dayOver: false,
-    inv: [], apps: DEMO ? [] : ['Newsie.exe'], appDay: DEMO ? {} : { 'Newsie.exe': 1 }, /* the demo gets Newsie from HR's mail on night 1 */ mementos: [], know: [], flags: {}, seen: {},
+    inv: [], apps: [], appDay: {}, /* Newsie comes with HR's mail on night 1 (the demo's day 1, now in every build) */ mementos: [], know: [], flags: {}, seen: {},
     jt: { warm: 0, cold: 0, missed: 0 }, desk: { hide: [], bin: false }, wall: 0, binPass: String(1000 + Math.floor(Math.random() * 9000)),
     logs: { boss: [], session: [], prim: [], trix: [], paige: [], vel: [], news: [] }, unread: { boss: 0, prim: 0, trix: 0, paige: 0, vel: 0, news: 0 },
     active: null, queue: [], dyn: {}, session: null, route: [],
@@ -456,7 +456,7 @@ function renderView(key) {
   const ch = v.ch, head = $('.chat-head', v.root);
   if (ch === 'session') {
     const g = tmpG();
-    head.innerHTML = g && DEMO ? `<span class="grp-av">${avHTML(g)}${avHTML('boss')}${avHTML('me')}</span><div class="who"><b>${TL('Group', 'Nhóm')} · ${esc(GIRLS[g].name)}, Boss, ${TL('you', 'bạn')}</b><span>session_${g}.tmp · ${TL('temporary · deleted at shutdown', 'tạm thời · xoá khi tắt máy')}</span></div>`
+    head.innerHTML = g && D12() ? `<span class="grp-av">${avHTML(g)}${avHTML('boss')}${avHTML('me')}</span><div class="who"><b>${TL('Group', 'Nhóm')} · ${esc(GIRLS[g].name)}, Boss, ${TL('you', 'bạn')}</b><span>session_${g}.tmp · ${TL('temporary · deleted at shutdown', 'tạm thời · xoá khi tắt máy')}</span></div>`
       : g ? `${avHTML(g)}<div class="who"><b>${esc(GIRLS[g].name)}</b><span>session_${g}.tmp · temporary · deleted at shutdown</span></div>` : '<div class="who"><b>session.tmp</b><span>no active session</span></div>';
   } else head.innerHTML = `${avHTML(ch)}<div class="who"><b>${esc(WHO[ch].name)}</b><span>${esc(chStatus(ch))}</span></div>`;
   const log = $('.chat-log', v.root);
@@ -550,7 +550,7 @@ async function say(ch, n, tok) {
   if (ch === 'session' && PORTRAIT[sp] && n.emotion) setFeedEmo(n.emotion);
   S.logs[ch].push(m);
   if (ch === 'session' && GIRLS[sp] && liveViews(ch).length) SFX.chime();
-  if (DEMO && S.flags.demoFallen && ch === 'boss' && sp === 'boss') { SFX.chime(); toast('Yappy Yappy · Boss', esc(n.text), () => focusWin('yap')); }   // the chat fell onto the taskbar: Boss's lines also pop up   // she wrote in the temp chat: a message sound, so you notice while playing
+  if (S.flags.demoFallen && ch === 'boss' && sp === 'boss') { SFX.chime(); toast('Yappy Yappy · Boss', esc(n.text), () => focusWin('yap')); }   // the chat fell onto the taskbar: Boss's lines also pop up   // she wrote in the temp chat: a message sound, so you notice while playing
   if (liveViews(ch).length) {
     const els = appendMsg(ch, { ...m, text: '' });
     await Promise.all(els.map(el => typeInto(el.querySelector('.tx') || el, n.text)));
@@ -693,7 +693,7 @@ function handleEnd(n) {
     case 'RK_MAP': rkMap(); break;
     case 'RK_FILES': rkFiles(); break;
     case 'RK_END': rkEnd(); break;
-    default: if (DEMO && typeof demoTrigger === 'function') demoTrigger(n.trigger_event); break;
+    default: if (typeof demoTrigger === 'function') demoTrigger(n.trigger_event); break;
     case 'SHOW_DONE': renderShowcase(); if (PLAYABLE.filter(k => met(k)).every(k => S.show[k])) setTimeout(() => runDialogue(seq('boss', 'boss', [{ lines: ['Lovely! Like the Louvre, but with more glitter and fewer Mona Lisas.', 'I\'m keeping everyone\'s pieces. That\'s it for today. Go rest.'] }])), 900), setTimeout(() => { S.flags.nightAfter = true; }, 1500); break;
   }
   save();
@@ -1666,7 +1666,7 @@ async function goNight() {
   Object.keys(WINS).forEach(id => { if (id !== 'music') closeWin(id); });   // the night starts on a clean desktop: everything closes but MusicBox
   applyAtmos(); refresh();
   await lockScreen('Shift over');
-  if (S.day === 1 && !S.flags.policyMail && !DEMO) {   // the demo keeps 'nobody leaves' for Boss to drop on day 2
+  if (S.day === 1 && !S.flags.policyMail && !D12()) {   // the demo keeps 'nobody leaves' for Boss to drop on day 2
  S.flags.policyMail = true; sendMail({ from: 'dive', subject: TL('Facility policy', 'Quy định của cơ sở'), body: TL('Welcome to the DIVE facility.\n\n1. Staff and patients may not leave the premises until all treatments are complete.\n2. During seismic events, remain indoors.\n3. Do not discuss your training. You have completed it.\n\n— DIVE Administration', 'Chào mừng đến với cơ sở DIVE.\n\n1. Nhân viên và bệnh nhân không được rời khỏi khuôn viên cho đến khi mọi đợt điều trị hoàn tất.\n2. Khi có động đất, hãy ở yên trong nhà.\n3. Không bàn về khoá đào tạo của bạn. Bạn đã hoàn thành nó.\n\n— Ban Quản lý DIVE') }); }
   if (S.mailQueue && S.mailQueue.length) { const q = S.mailQueue; S.mailQueue = []; for (const m of q) { sendMail(m); await wait(700); } }
   S.unread.boss = (S.unread.boss || 0) + 1;
@@ -2386,7 +2386,7 @@ function setupScreen(skin = '') {   // skin 'w98': creator v3, the same creator 
     let lastStreamer = null;
     $('#su-name', el).addEventListener('input', e => {
       P.name = e.target.value.replace(/[<>]/g, '').trim(); upd();
-      const st = DEMO && !nameEgg(P.name) ? streamerFor(P.name) : null, box = $('#su-egg', el);
+      const st = null, box = $('#su-egg', el);   // the streamer greeting is off (v176)
       if (st && st.key !== lastStreamer) {   // a streamer: FeeVa says thanks (the name stays allowed)
         box.innerHTML = `<div class="su-egg-avs"><img class="av" src="${eggAvatar('@feeva')}" alt=""></div><div class="su-egg-tx">${esc(STREAMER_TEXT())}</div>`;
         box.classList.remove('out'); box.hidden = false; SFX.chime && SFX.chime();
@@ -2407,7 +2407,7 @@ function setupScreen(skin = '') {   // skin 'w98': creator v3, the same creator 
     $('#su-ok', el).onclick = () => {
       if (!P.name) { SFX.buzz(); $('#su-name', el).focus(); $('#su-name', el).classList.add('need'); return; }
       const egg = nameEgg(P.name);
-      if (egg) {   // that name is taken
+      if (egg && el._egg !== P.name) {   // a special name: its line and the shake play, then the name is accepted anyway (v176)
         auInit(); SFX.error();
         const w = $('.win', el); w.classList.remove('su-nope'); void w.offsetWidth; w.classList.add('su-nope');
         const box = $('#su-egg', el);
@@ -2415,6 +2415,7 @@ function setupScreen(skin = '') {   // skin 'w98': creator v3, the same creator 
         box.classList.remove('out'); box.hidden = false; $('#su-name', el).focus();
         clearTimeout(box._t1); clearTimeout(box._t2);   // it stays a moment, then fades away
         box._t1 = setTimeout(() => { box.classList.add('out'); box._t2 = setTimeout(() => { box.hidden = true; box.classList.remove('out'); }, 700); }, REDUCED ? 3000 : 3500);
+        el._egg = P.name; setTimeout(() => { if (el.isConnected && P.name === el._egg && !$('.su-modal', el)) $('#su-ok', el).click(); }, REDUCED ? 400 : 1100);
         return;
       }
       auInit(); SFX.click();
@@ -2500,7 +2501,7 @@ async function main() {
     // autosave: continue from the last checkpoint, no menus
     S = Object.assign(fresh(), saved); S.tq = null; S.tqNext = null;   // a timed question does not survive a reload
     if (DEMO && !S.flags.demoNewsMail && S.apps.includes('Newsie.exe') && !(S.mail || []).some(m => (m.atts || []).some(x => x.name === 'Newsie.exe'))) S.apps = S.apps.filter(x => x !== 'Newsie.exe');   // older demo saves: Newsie only arrives with HR's mail on night 1
-    if (!DEMO && !S.apps.includes('Newsie.exe')) { S.apps.unshift('Newsie.exe'); S.appDay = S.appDay || {}; if (S.appDay['Newsie.exe'] == null) S.appDay['Newsie.exe'] = S.day; }   // v140: Newsie ships with DIVE OS
+    if (!DEMO && !S.apps.includes('Newsie.exe') && (S.day > 1 || S.flags.demoNewsMail)) { S.apps.unshift('Newsie.exe'); S.appDay = S.appDay || {}; if (S.appDay['Newsie.exe'] == null) S.appDay['Newsie.exe'] = S.day; }   // v140: Newsie ships with DIVE OS
     S.active = null; S.queue = []; S.dyn = {}; S.session = null;
     await bootOS();
     if (S.flags.testRun) testRunBanner();

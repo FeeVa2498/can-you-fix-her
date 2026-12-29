@@ -2275,7 +2275,7 @@ function fresh() {
   const g = {}; ORDER.forEach(k => g[k] = { layer: 0, dmg: 0, lvl: 0, ex: 0, sessions: 0, doneDay: 0, gone: false, nt: 0 });
   return {
     player: null, day: 1, phase: 'day', mins: 9 * 60, g, dayOver: false,
-    inv: [], apps: DEMO ? [] : ['Newsie.exe'], appDay: DEMO ? {} : { 'Newsie.exe': 1 }, /* the demo gets Newsie from HR's mail on night 1 */ mementos: [], know: [], flags: {}, seen: {},
+    inv: [], apps: [], appDay: {}, /* Newsie comes with HR's mail on night 1 (the demo's day 1, now in every build) */ mementos: [], know: [], flags: {}, seen: {},
     jt: { warm: 0, cold: 0, missed: 0 }, desk: { hide: [], bin: false }, wall: 0, binPass: String(1000 + Math.floor(Math.random() * 9000)),
     logs: { boss: [], session: [], prim: [], trix: [], paige: [], vel: [], news: [] }, unread: { boss: 0, prim: 0, trix: 0, paige: 0, vel: 0, news: 0 },
     active: null, queue: [], dyn: {}, session: null, route: [],
@@ -2678,7 +2678,7 @@ function renderView(key) {
   const ch = v.ch, head = $('.chat-head', v.root);
   if (ch === 'session') {
     const g = tmpG();
-    head.innerHTML = g && DEMO ? `<span class="grp-av">${avHTML(g)}${avHTML('boss')}${avHTML('me')}</span><div class="who"><b>${TL('Group', 'Nhóm')} · ${esc(GIRLS[g].name)}, Boss, ${TL('you', 'bạn')}</b><span>session_${g}.tmp · ${TL('temporary · deleted at shutdown', 'tạm thời · xoá khi tắt máy')}</span></div>`
+    head.innerHTML = g && D12() ? `<span class="grp-av">${avHTML(g)}${avHTML('boss')}${avHTML('me')}</span><div class="who"><b>${TL('Group', 'Nhóm')} · ${esc(GIRLS[g].name)}, Boss, ${TL('you', 'bạn')}</b><span>session_${g}.tmp · ${TL('temporary · deleted at shutdown', 'tạm thời · xoá khi tắt máy')}</span></div>`
       : g ? `${avHTML(g)}<div class="who"><b>${esc(GIRLS[g].name)}</b><span>session_${g}.tmp · temporary · deleted at shutdown</span></div>` : '<div class="who"><b>session.tmp</b><span>no active session</span></div>';
   } else head.innerHTML = `${avHTML(ch)}<div class="who"><b>${esc(WHO[ch].name)}</b><span>${esc(chStatus(ch))}</span></div>`;
   const log = $('.chat-log', v.root);
@@ -2772,7 +2772,7 @@ async function say(ch, n, tok) {
   if (ch === 'session' && PORTRAIT[sp] && n.emotion) setFeedEmo(n.emotion);
   S.logs[ch].push(m);
   if (ch === 'session' && GIRLS[sp] && liveViews(ch).length) SFX.chime();
-  if (DEMO && S.flags.demoFallen && ch === 'boss' && sp === 'boss') { SFX.chime(); toast('Yappy Yappy · Boss', esc(n.text), () => focusWin('yap')); }   // the chat fell onto the taskbar: Boss's lines also pop up   // she wrote in the temp chat: a message sound, so you notice while playing
+  if (S.flags.demoFallen && ch === 'boss' && sp === 'boss') { SFX.chime(); toast('Yappy Yappy · Boss', esc(n.text), () => focusWin('yap')); }   // the chat fell onto the taskbar: Boss's lines also pop up   // she wrote in the temp chat: a message sound, so you notice while playing
   if (liveViews(ch).length) {
     const els = appendMsg(ch, { ...m, text: '' });
     await Promise.all(els.map(el => typeInto(el.querySelector('.tx') || el, n.text)));
@@ -2915,7 +2915,7 @@ function handleEnd(n) {
     case 'RK_MAP': rkMap(); break;
     case 'RK_FILES': rkFiles(); break;
     case 'RK_END': rkEnd(); break;
-    default: if (DEMO && typeof demoTrigger === 'function') demoTrigger(n.trigger_event); break;
+    default: if (typeof demoTrigger === 'function') demoTrigger(n.trigger_event); break;
     case 'SHOW_DONE': renderShowcase(); if (PLAYABLE.filter(k => met(k)).every(k => S.show[k])) setTimeout(() => runDialogue(seq('boss', 'boss', [{ lines: ['Lovely! Like the Louvre, but with more glitter and fewer Mona Lisas.', 'I\'m keeping everyone\'s pieces. That\'s it for today. Go rest.'] }])), 900), setTimeout(() => { S.flags.nightAfter = true; }, 1500); break;
   }
   save();
@@ -3888,7 +3888,7 @@ async function goNight() {
   Object.keys(WINS).forEach(id => { if (id !== 'music') closeWin(id); });   // the night starts on a clean desktop: everything closes but MusicBox
   applyAtmos(); refresh();
   await lockScreen('Shift over');
-  if (S.day === 1 && !S.flags.policyMail && !DEMO) {   // the demo keeps 'nobody leaves' for Boss to drop on day 2
+  if (S.day === 1 && !S.flags.policyMail && !D12()) {   // the demo keeps 'nobody leaves' for Boss to drop on day 2
  S.flags.policyMail = true; sendMail({ from: 'dive', subject: TL('Facility policy', 'Quy định của cơ sở'), body: TL('Welcome to the DIVE facility.\n\n1. Staff and patients may not leave the premises until all treatments are complete.\n2. During seismic events, remain indoors.\n3. Do not discuss your training. You have completed it.\n\n— DIVE Administration', 'Chào mừng đến với cơ sở DIVE.\n\n1. Nhân viên và bệnh nhân không được rời khỏi khuôn viên cho đến khi mọi đợt điều trị hoàn tất.\n2. Khi có động đất, hãy ở yên trong nhà.\n3. Không bàn về khoá đào tạo của bạn. Bạn đã hoàn thành nó.\n\n— Ban Quản lý DIVE') }); }
   if (S.mailQueue && S.mailQueue.length) { const q = S.mailQueue; S.mailQueue = []; for (const m of q) { sendMail(m); await wait(700); } }
   S.unread.boss = (S.unread.boss || 0) + 1;
@@ -4608,7 +4608,7 @@ function setupScreen(skin = '') {   // skin 'w98': creator v3, the same creator 
     let lastStreamer = null;
     $('#su-name', el).addEventListener('input', e => {
       P.name = e.target.value.replace(/[<>]/g, '').trim(); upd();
-      const st = DEMO && !nameEgg(P.name) ? streamerFor(P.name) : null, box = $('#su-egg', el);
+      const st = null, box = $('#su-egg', el);   // the streamer greeting is off (v176)
       if (st && st.key !== lastStreamer) {   // a streamer: FeeVa says thanks (the name stays allowed)
         box.innerHTML = `<div class="su-egg-avs"><img class="av" src="${eggAvatar('@feeva')}" alt=""></div><div class="su-egg-tx">${esc(STREAMER_TEXT())}</div>`;
         box.classList.remove('out'); box.hidden = false; SFX.chime && SFX.chime();
@@ -4629,7 +4629,7 @@ function setupScreen(skin = '') {   // skin 'w98': creator v3, the same creator 
     $('#su-ok', el).onclick = () => {
       if (!P.name) { SFX.buzz(); $('#su-name', el).focus(); $('#su-name', el).classList.add('need'); return; }
       const egg = nameEgg(P.name);
-      if (egg) {   // that name is taken
+      if (egg && el._egg !== P.name) {   // a special name: its line and the shake play, then the name is accepted anyway (v176)
         auInit(); SFX.error();
         const w = $('.win', el); w.classList.remove('su-nope'); void w.offsetWidth; w.classList.add('su-nope');
         const box = $('#su-egg', el);
@@ -4637,6 +4637,7 @@ function setupScreen(skin = '') {   // skin 'w98': creator v3, the same creator 
         box.classList.remove('out'); box.hidden = false; $('#su-name', el).focus();
         clearTimeout(box._t1); clearTimeout(box._t2);   // it stays a moment, then fades away
         box._t1 = setTimeout(() => { box.classList.add('out'); box._t2 = setTimeout(() => { box.hidden = true; box.classList.remove('out'); }, 700); }, REDUCED ? 3000 : 3500);
+        el._egg = P.name; setTimeout(() => { if (el.isConnected && P.name === el._egg && !$('.su-modal', el)) $('#su-ok', el).click(); }, REDUCED ? 400 : 1100);
         return;
       }
       auInit(); SFX.click();
@@ -4722,7 +4723,7 @@ async function main() {
     // autosave: continue from the last checkpoint, no menus
     S = Object.assign(fresh(), saved); S.tq = null; S.tqNext = null;   // a timed question does not survive a reload
     if (DEMO && !S.flags.demoNewsMail && S.apps.includes('Newsie.exe') && !(S.mail || []).some(m => (m.atts || []).some(x => x.name === 'Newsie.exe'))) S.apps = S.apps.filter(x => x !== 'Newsie.exe');   // older demo saves: Newsie only arrives with HR's mail on night 1
-    if (!DEMO && !S.apps.includes('Newsie.exe')) { S.apps.unshift('Newsie.exe'); S.appDay = S.appDay || {}; if (S.appDay['Newsie.exe'] == null) S.appDay['Newsie.exe'] = S.day; }   // v140: Newsie ships with DIVE OS
+    if (!DEMO && !S.apps.includes('Newsie.exe') && (S.day > 1 || S.flags.demoNewsMail)) { S.apps.unshift('Newsie.exe'); S.appDay = S.appDay || {}; if (S.appDay['Newsie.exe'] == null) S.appDay['Newsie.exe'] = S.day; }   // v140: Newsie ships with DIVE OS
     S.active = null; S.queue = []; S.dyn = {}; S.session = null;
     await bootOS();
     if (S.flags.testRun) testRunBanner();
@@ -4912,7 +4913,7 @@ function setupScreenV2(opts = {}) {
     let lastStreamer = null;
     $('#su-name', el).addEventListener('input', e => {
       P.name = e.target.value.replace(/[<>]/g, '').trim(); upd();
-      const st = DEMO && !nameEgg(P.name) ? streamerFor(P.name) : null, box = $('#su-egg', el);
+      const st = null, box = $('#su-egg', el);   // the streamer greeting is off (v176)
       if (st && st.key !== lastStreamer) {
         box.innerHTML = `<div class="su-egg-avs"><img class="av" src="${eggAvatar('@feeva')}" alt=""></div><div class="su-egg-tx">${esc(STREAMER_TEXT())}</div>`;
         box.classList.remove('out'); box.hidden = false; SFX.chime && SFX.chime();
@@ -4932,7 +4933,7 @@ function setupScreenV2(opts = {}) {
     $('#su-ok', el).onclick = () => {
       if (!P.name) { SFX.buzz(); $('#su-name', el).focus(); $('#su-name', el).classList.add('need'); return; }
       const egg = nameEgg(P.name);
-      if (egg) {
+      if (egg && el._egg !== P.name) {   // a special name: its line and the shake play, then the name is accepted anyway (v176)
         auInit(); SFX.error();
         const w = $('.win', el); w.classList.remove('su-nope'); void w.offsetWidth; w.classList.add('su-nope');
         const box = $('#su-egg', el);
@@ -4940,6 +4941,7 @@ function setupScreenV2(opts = {}) {
         box.classList.remove('out'); box.hidden = false; $('#su-name', el).focus();
         clearTimeout(box._t1); clearTimeout(box._t2);
         box._t1 = setTimeout(() => { box.classList.add('out'); box._t2 = setTimeout(() => { box.hidden = true; box.classList.remove('out'); }, 700); }, REDUCED ? 3000 : 3500);
+        el._egg = P.name; setTimeout(() => { if (el.isConnected && P.name === el._egg && !$('.su-modal', el)) $('#su-ok', el).click(); }, REDUCED ? 400 : 1100);
         return;
       }
       auInit(); SFX.click();
@@ -6308,7 +6310,7 @@ function mbContext() {
   if (S.phase === 'night') return 'night';
   // a gameplay window on screen (her map, a memory, the test chamber): always the projector theme
   // (in the demo the session starts with a webcam chat: the gameplay music waits until the dive has landed)
-  if ((S.session && !DEMO) || (typeof WINS !== 'undefined' && (WINS.fixit || WINS.chamber))) return 'level';
+  if ((S.session && !S.session.demo) || (typeof WINS !== 'undefined' && (WINS.fixit || WINS.chamber))) return 'level';
   if (S.active && S.active.ch === 'boss') return 'boss';
   return 'desktop';
 }
@@ -10899,6 +10901,8 @@ function edBindSvg() {
    - Its own save slot (cyfh_demo_save); no test chamber.
    ========================================================= */
 const DEMO_LAST_DAY = 2;
+// days 1–2 play the demo's scripted flow in every story build (demo, main game, test chamber's story), not in the chamber itself
+const D12 = () => DEMO || (!!S && !(S.flags && S.flags.chamber) && S.day <= DEMO_LAST_DAY);
 const DEMO_PATIENT = { 1: 'prim', 2: 'trix' };
 const STEAM_URL = 'https://store.steampowered.com/search/?term=Can+You+Fix+Her';   // TODO: the real store page once it exists
 const DEMO_WALL_TEXT = () => TL('NOT AVAILABLE IN THE DEMO', 'KHÔNG CÓ TRONG BẢN DEMO');
@@ -11650,7 +11654,7 @@ function demoNightMail() {
     setTimeout(() => sendMail({ from: 'prim', subject: TL(R.subject, R.subject_vi), body: tpl(TL(R.body, R.body_vi), dv), atts: (R.atts || []).map(a => ({ ...a })) }), 900);
   }
 }
-const demoPixieOwed = () => DEMO && S.day === 1 && S.phase === 'night' && !(S.apps || []).includes('Pixie.exe');
+const demoPixieOwed = () => D12() && S.day === 1 && S.phase === 'night' && !(S.apps || []).includes('Pixie.exe');
 
 /* ---------------------------------------------------------
    DAY 2 MORNING: Boss, then the earthquake
@@ -11909,10 +11913,11 @@ async function demoPixieWindows() {
 /* ---------------------------------------------------------
    HOOKS (only in the demo)
    --------------------------------------------------------- */
-if (DEMO) {
+if (!SURGERY) {   // the demo's hooks: always in the demo, and on days 1–2 of the main game (D12)
+  const DS = () => !!(S.session && S.session.demo);
   const _startNightChat = startNightChat;
   startNightChat = function (g) {
-    const custom = g === 'prim' && S.day === 1 ? demoNightPrim1 : g === 'trix' && S.day === 2 ? demoNightTrix2 : null;
+    const custom = !D12() ? null : g === 'prim' && S.day === 1 ? demoNightPrim1 : g === 'trix' && S.day === 2 ? demoNightTrix2 : null;
     if (!custom) return _startNightChat(g);
     if (!canNightChat(g)) return;
     const c = nightConvo(g);
@@ -11920,7 +11925,9 @@ if (DEMO) {
     S.unread[g] = 0;
     runDialogue(seq(g, g, custom(), 'NONE')); renderBuddies(); renderIcons();
   };
+  const _brief = briefDialogue;
   briefDialogue = function () {
+    if (!D12()) return _brief();
     const steps = morningSteps(1), devil = TL('Speak of the devil.', 'Nhắc tào tháo là tào tháo tới.');
     const txt = l => (typeof l === 'string' ? l : Array.isArray(l) ? l[1] : (l && (l.text || l.t)) || '').replace(/^\{\w+\}/, '').trim();
     const i = steps.findIndex(st => (st.lines || []).some(l => txt(l) === devil));
@@ -11931,13 +11938,17 @@ if (DEMO) {
     return seq('boss', 'boss', steps, 'BRIEF_DONE');
   };
   const _renderIcons = renderIcons;
-  renderIcons = function () { if (S.flags && S.flags.ping === 'brain') S.flags.ping = null; _renderIcons(); if (QK.placed && QK.placed.size) QK.placed.forEach(id => { const e = $(`#icons .dicon[data-id="${id}"]`); if (e) e.classList.add('qk-placed'); }); };
-  openBrain = demoFixit;
-  openProfiles = demoProfiles;
+  renderIcons = function () { if (D12() && S.flags && S.flags.ping === 'brain') S.flags.ping = null; _renderIcons(); if (QK.placed && QK.placed.size) QK.placed.forEach(id => { const e = $(`#icons .dicon[data-id="${id}"]`); if (e) e.classList.add('qk-placed'); }); };
+  const _openBrain = openBrain;
+  openBrain = function (...a) { return D12() ? demoFixit(...a) : _openBrain(...a); };
+  if (DEMO) openProfiles = demoProfiles;   // the bed-end file holder with nothing unlocked: demo only
   const _openWorld = openWorld;
-  openWorld = function (g) { _openWorld(g); if (S.session && S.session.demo) demoWallMode(); };
-  sessionLevelWon = function () { };   // no patient lines while you work (Boss's tips still play)
+  openWorld = function (g) { _openWorld(g); if (DS()) demoWallMode(); };
+  const _levelWon = sessionLevelWon;
+  sessionLevelWon = function (...a) { if (!DS()) return _levelWon(...a); };   // no patient lines while you work (Boss's tips still play)
+  const _layerOpened = sessionLayerOpened;
   sessionLayerOpened = async function (g, L) {
+    if (!DS()) return _layerOpened(g, L);
     S.todayLayers++;
     await breakLayerFx(g, L);
     const R = REWARD[g] && REWARD[g][L];
@@ -11945,7 +11956,9 @@ if (DEMO) {
     save(); refresh();
     setTimeout(() => demoSessionEnd('done'), REDUCED ? 300 : 2600);
   };
-  overload = function () {
+  const _overload = overload;
+  overload = function (...a) {
+    if (!DS()) return _overload(...a);
     if (S.dayOver || S.phase !== 'day') return;
     S.dayOver = true; S.mins = DAY_END;
     const app = $('#app'); app.classList.remove('jolt'); void app.offsetWidth; app.classList.add('jolt'); setTimeout(() => app.classList.remove('jolt'), 700);
@@ -11954,10 +11967,11 @@ if (DEMO) {
     setTimeout(() => demoSessionEnd('tired'), REDUCED ? 200 : 1300);
     refresh();
   };
-  endSessionEarly = function () { if (S.session && !S.active) demoSessionEnd('early'); else if (S.session) { dropSessionTalk(); demoSessionEnd('early'); } };
+  const _endEarly = endSessionEarly;
+  endSessionEarly = function (...a) { if (!DS()) return _endEarly(...a); if (!S.active) demoSessionEnd('early'); else { dropSessionTalk(); demoSessionEnd('early'); } };
   const _startShutDown = startShutDown;
   startShutDown = function () {
-    if (S.phase === 'day' && S.session && S.session.demo) { if (!DEND.busy) demoSessionEnd('early'); return; }
+    if (S.phase === 'day' && DS()) { if (!DEND.busy) demoSessionEnd('early'); return; }
     if (S.phase === 'night' && demoPixieOwed()) { shutRefuse(); return; }
     return _startShutDown();
   };
@@ -11965,7 +11979,7 @@ if (DEMO) {
   shutDown = async function () { if (demoPixieOwed()) { shutRefuse(); return; } return _shutDown(); };
   const _beginMorning = beginMorning;
   beginMorning = async function () {
-    if (S.day !== 2) return _beginMorning();
+    if (S.day !== 2 || !D12()) return _beginMorning();
     S.phase = 'day'; S.mins = DAY_START; S.dayOver = false; S.todayLayers = 0; S.todayFixed = []; S.todayWorked = [];
     S.night = { chats: 0, with: [], bossPending: false, bossDone: false };
     checkpoint('am'); closeWorkWins(); applyAtmos(); refresh();
@@ -11973,10 +11987,12 @@ if (DEMO) {
     demoMorning2();
   };
   // MusicBox opens straight away after login (no boot popup), so day 2 starts with it already on screen
-  autoMusicBox = function () { if (S.apps && S.apps.includes('MusicBox.exe') && !WINS.music) { openMusicBox(); if (WINS.music && S.day !== 2) { WINS.music.el.hidden = true; renderTasks(); } if (MB.vibe && !MB.playing && !(S.day === 2 && S.flags.demoQuake)) mbPlay(mbVibeTrack().id); } };
+  const _autoMB = autoMusicBox;
+  autoMusicBox = function (...a) { if (!D12()) return _autoMB(...a); if (S.apps && S.apps.includes('MusicBox.exe') && !WINS.music) { openMusicBox(); if (WINS.music && S.day !== 2) { WINS.music.el.hidden = true; renderTasks(); } if (MB.vibe && !MB.playing && !(S.day === 2 && S.flags.demoQuake)) mbPlay(mbVibeTrack().id); } };
   const _goNight = goNight;
-  goNight = async function () { await _goNight(); if (S.phase === 'night') demoNightMail(); };
-  newPatientsToday = function () { };   // the demo introduces Trix through the webcam
+  goNight = async function () { await _goNight(); if (S.phase === 'night' && D12()) demoNightMail(); };
+  const _newPatients = newPatientsToday;
+  newPatientsToday = function (...a) { if (!D12()) return _newPatients(...a); };   // days 1–2 introduce each girl through the webcam
 }
 // demo triggers at the end of a scripted talk
 function demoTrigger(t) {

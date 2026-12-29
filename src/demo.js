@@ -14,6 +14,8 @@
    - Its own save slot (cyfh_demo_save); no test chamber.
    ========================================================= */
 const DEMO_LAST_DAY = 2;
+// days 1–2 play the demo's scripted flow in every story build (demo, main game, test chamber's story), not in the chamber itself
+const D12 = () => DEMO || (!!S && !(S.flags && S.flags.chamber) && S.day <= DEMO_LAST_DAY);
 const DEMO_PATIENT = { 1: 'prim', 2: 'trix' };
 const STEAM_URL = 'https://store.steampowered.com/search/?term=Can+You+Fix+Her';   // TODO: the real store page once it exists
 const DEMO_WALL_TEXT = () => TL('NOT AVAILABLE IN THE DEMO', 'KHÔNG CÓ TRONG BẢN DEMO');
@@ -765,7 +767,7 @@ function demoNightMail() {
     setTimeout(() => sendMail({ from: 'prim', subject: TL(R.subject, R.subject_vi), body: tpl(TL(R.body, R.body_vi), dv), atts: (R.atts || []).map(a => ({ ...a })) }), 900);
   }
 }
-const demoPixieOwed = () => DEMO && S.day === 1 && S.phase === 'night' && !(S.apps || []).includes('Pixie.exe');
+const demoPixieOwed = () => D12() && S.day === 1 && S.phase === 'night' && !(S.apps || []).includes('Pixie.exe');
 
 /* ---------------------------------------------------------
    DAY 2 MORNING: Boss, then the earthquake
@@ -1024,10 +1026,11 @@ async function demoPixieWindows() {
 /* ---------------------------------------------------------
    HOOKS (only in the demo)
    --------------------------------------------------------- */
-if (DEMO) {
+if (!SURGERY) {   // the demo's hooks: always in the demo, and on days 1–2 of the main game (D12)
+  const DS = () => !!(S.session && S.session.demo);
   const _startNightChat = startNightChat;
   startNightChat = function (g) {
-    const custom = g === 'prim' && S.day === 1 ? demoNightPrim1 : g === 'trix' && S.day === 2 ? demoNightTrix2 : null;
+    const custom = !D12() ? null : g === 'prim' && S.day === 1 ? demoNightPrim1 : g === 'trix' && S.day === 2 ? demoNightTrix2 : null;
     if (!custom) return _startNightChat(g);
     if (!canNightChat(g)) return;
     const c = nightConvo(g);
@@ -1035,7 +1038,9 @@ if (DEMO) {
     S.unread[g] = 0;
     runDialogue(seq(g, g, custom(), 'NONE')); renderBuddies(); renderIcons();
   };
+  const _brief = briefDialogue;
   briefDialogue = function () {
+    if (!D12()) return _brief();
     const steps = morningSteps(1), devil = TL('Speak of the devil.', 'Nhắc tào tháo là tào tháo tới.');
     const txt = l => (typeof l === 'string' ? l : Array.isArray(l) ? l[1] : (l && (l.text || l.t)) || '').replace(/^\{\w+\}/, '').trim();
     const i = steps.findIndex(st => (st.lines || []).some(l => txt(l) === devil));
@@ -1046,13 +1051,17 @@ if (DEMO) {
     return seq('boss', 'boss', steps, 'BRIEF_DONE');
   };
   const _renderIcons = renderIcons;
-  renderIcons = function () { if (S.flags && S.flags.ping === 'brain') S.flags.ping = null; _renderIcons(); if (QK.placed && QK.placed.size) QK.placed.forEach(id => { const e = $(`#icons .dicon[data-id="${id}"]`); if (e) e.classList.add('qk-placed'); }); };
-  openBrain = demoFixit;
-  openProfiles = demoProfiles;
+  renderIcons = function () { if (D12() && S.flags && S.flags.ping === 'brain') S.flags.ping = null; _renderIcons(); if (QK.placed && QK.placed.size) QK.placed.forEach(id => { const e = $(`#icons .dicon[data-id="${id}"]`); if (e) e.classList.add('qk-placed'); }); };
+  const _openBrain = openBrain;
+  openBrain = function (...a) { return D12() ? demoFixit(...a) : _openBrain(...a); };
+  if (DEMO) openProfiles = demoProfiles;   // the bed-end file holder with nothing unlocked: demo only
   const _openWorld = openWorld;
-  openWorld = function (g) { _openWorld(g); if (S.session && S.session.demo) demoWallMode(); };
-  sessionLevelWon = function () { };   // no patient lines while you work (Boss's tips still play)
+  openWorld = function (g) { _openWorld(g); if (DS()) demoWallMode(); };
+  const _levelWon = sessionLevelWon;
+  sessionLevelWon = function (...a) { if (!DS()) return _levelWon(...a); };   // no patient lines while you work (Boss's tips still play)
+  const _layerOpened = sessionLayerOpened;
   sessionLayerOpened = async function (g, L) {
+    if (!DS()) return _layerOpened(g, L);
     S.todayLayers++;
     await breakLayerFx(g, L);
     const R = REWARD[g] && REWARD[g][L];
@@ -1060,7 +1069,9 @@ if (DEMO) {
     save(); refresh();
     setTimeout(() => demoSessionEnd('done'), REDUCED ? 300 : 2600);
   };
-  overload = function () {
+  const _overload = overload;
+  overload = function (...a) {
+    if (!DS()) return _overload(...a);
     if (S.dayOver || S.phase !== 'day') return;
     S.dayOver = true; S.mins = DAY_END;
     const app = $('#app'); app.classList.remove('jolt'); void app.offsetWidth; app.classList.add('jolt'); setTimeout(() => app.classList.remove('jolt'), 700);
@@ -1069,10 +1080,11 @@ if (DEMO) {
     setTimeout(() => demoSessionEnd('tired'), REDUCED ? 200 : 1300);
     refresh();
   };
-  endSessionEarly = function () { if (S.session && !S.active) demoSessionEnd('early'); else if (S.session) { dropSessionTalk(); demoSessionEnd('early'); } };
+  const _endEarly = endSessionEarly;
+  endSessionEarly = function (...a) { if (!DS()) return _endEarly(...a); if (!S.active) demoSessionEnd('early'); else { dropSessionTalk(); demoSessionEnd('early'); } };
   const _startShutDown = startShutDown;
   startShutDown = function () {
-    if (S.phase === 'day' && S.session && S.session.demo) { if (!DEND.busy) demoSessionEnd('early'); return; }
+    if (S.phase === 'day' && DS()) { if (!DEND.busy) demoSessionEnd('early'); return; }
     if (S.phase === 'night' && demoPixieOwed()) { shutRefuse(); return; }
     return _startShutDown();
   };
@@ -1080,7 +1092,7 @@ if (DEMO) {
   shutDown = async function () { if (demoPixieOwed()) { shutRefuse(); return; } return _shutDown(); };
   const _beginMorning = beginMorning;
   beginMorning = async function () {
-    if (S.day !== 2) return _beginMorning();
+    if (S.day !== 2 || !D12()) return _beginMorning();
     S.phase = 'day'; S.mins = DAY_START; S.dayOver = false; S.todayLayers = 0; S.todayFixed = []; S.todayWorked = [];
     S.night = { chats: 0, with: [], bossPending: false, bossDone: false };
     checkpoint('am'); closeWorkWins(); applyAtmos(); refresh();
@@ -1088,10 +1100,12 @@ if (DEMO) {
     demoMorning2();
   };
   // MusicBox opens straight away after login (no boot popup), so day 2 starts with it already on screen
-  autoMusicBox = function () { if (S.apps && S.apps.includes('MusicBox.exe') && !WINS.music) { openMusicBox(); if (WINS.music && S.day !== 2) { WINS.music.el.hidden = true; renderTasks(); } if (MB.vibe && !MB.playing && !(S.day === 2 && S.flags.demoQuake)) mbPlay(mbVibeTrack().id); } };
+  const _autoMB = autoMusicBox;
+  autoMusicBox = function (...a) { if (!D12()) return _autoMB(...a); if (S.apps && S.apps.includes('MusicBox.exe') && !WINS.music) { openMusicBox(); if (WINS.music && S.day !== 2) { WINS.music.el.hidden = true; renderTasks(); } if (MB.vibe && !MB.playing && !(S.day === 2 && S.flags.demoQuake)) mbPlay(mbVibeTrack().id); } };
   const _goNight = goNight;
-  goNight = async function () { await _goNight(); if (S.phase === 'night') demoNightMail(); };
-  newPatientsToday = function () { };   // the demo introduces Trix through the webcam
+  goNight = async function () { await _goNight(); if (S.phase === 'night' && D12()) demoNightMail(); };
+  const _newPatients = newPatientsToday;
+  newPatientsToday = function (...a) { if (!D12()) return _newPatients(...a); };   // days 1–2 introduce each girl through the webcam
 }
 // demo triggers at the end of a scripted talk
 function demoTrigger(t) {

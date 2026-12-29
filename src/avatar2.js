@@ -171,7 +171,7 @@ function setupScreenV2(opts = {}) {
     let lastStreamer = null;
     $('#su-name', el).addEventListener('input', e => {
       P.name = e.target.value.replace(/[<>]/g, '').trim(); upd();
-      const st = DEMO && !nameEgg(P.name) ? streamerFor(P.name) : null, box = $('#su-egg', el);
+      const st = null, box = $('#su-egg', el);   // the streamer greeting is off (v176)
       if (st && st.key !== lastStreamer) {
         box.innerHTML = `<div class="su-egg-avs"><img class="av" src="${eggAvatar('@feeva')}" alt=""></div><div class="su-egg-tx">${esc(STREAMER_TEXT())}</div>`;
         box.classList.remove('out'); box.hidden = false; SFX.chime && SFX.chime();
@@ -191,7 +191,7 @@ function setupScreenV2(opts = {}) {
     $('#su-ok', el).onclick = () => {
       if (!P.name) { SFX.buzz(); $('#su-name', el).focus(); $('#su-name', el).classList.add('need'); return; }
       const egg = nameEgg(P.name);
-      if (egg) {
+      if (egg && el._egg !== P.name) {   // a special name: its line and the shake play, then the name is accepted anyway (v176)
         auInit(); SFX.error();
         const w = $('.win', el); w.classList.remove('su-nope'); void w.offsetWidth; w.classList.add('su-nope');
         const box = $('#su-egg', el);
@@ -199,6 +199,7 @@ function setupScreenV2(opts = {}) {
         box.classList.remove('out'); box.hidden = false; $('#su-name', el).focus();
         clearTimeout(box._t1); clearTimeout(box._t2);
         box._t1 = setTimeout(() => { box.classList.add('out'); box._t2 = setTimeout(() => { box.hidden = true; box.classList.remove('out'); }, 700); }, REDUCED ? 3000 : 3500);
+        el._egg = P.name; setTimeout(() => { if (el.isConnected && P.name === el._egg && !$('.su-modal', el)) $('#su-ok', el).click(); }, REDUCED ? 400 : 1100);
         return;
       }
       auInit(); SFX.click();
