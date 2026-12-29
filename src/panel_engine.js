@@ -274,13 +274,15 @@ const PanelEngine = (() => {
      p.hostages [[x,y]] standing figures: nothing can enter them; shooting one loses the level.
      (lab v178) GUN TILES, Vel: p.guns [[x,y]]. A box entering one (sliding over counts) fires once, the way it was
                 moving, from that tile. The shot flies as above, and also blows up the first cracked wall it meets.
+                On a panel with gun tiles every wall (p.broken) can be shot like this.
      p.bwalls   [[x1,y1,x2,y2]] cracked walls: block boxes like walls until a shot blows them up (then gone).
      Map tiles as before: pads (arrow tiles: slide on to the end), stops, portals, holes, broken (walls), oneway.
      Boxes never lock: the panel is won the moment every goal holds a box of its colour, every light is lit
      and every number is right. */
   function boxDir(b, d) { const m = b.m || 'same'; return m === 'mx' ? [-d[0], d[1]] : m === 'my' ? [d[0], -d[1]] : m === 'opp' ? [-d[0], -d[1]] : d; }
   function boxCtx(p) {
-    const X = { cards: new Map((p.cards || []).map(q => [key(q[0], q[1]), q[2]])), tgt: new Set((p.targets || []).map(q => key(q[0], q[1]))), host: new Set((p.hostages || []).map(q => key(q[0], q[1]))), guns: new Set((p.guns || []).map(q => key(q[0], q[1]))), bw: new Set((p.bwalls || []).map(e => ekey(e[0], e[1], e[2], e[3]))), bjT: p.bjT || 21, C: ctx(p), sw: new Map(), paint: new Map(), crack: new Set(), door: new Map(), diceT: new Set((p.dice || []).map(q => key(q[0], q[1]))), diceAll: !!p.diceAll, touch: new Set((p.touch || []).map(q => key(q[0], q[1]))), lights: new Set((p.lights || []).map(q => key(q[0], q[1]))), litAll: !!p.litAll };
+    const X = { cards: new Map((p.cards || []).map(q => [key(q[0], q[1]), q[2]])), tgt: new Set((p.targets || []).map(q => key(q[0], q[1]))), host: new Set((p.hostages || []).map(q => key(q[0], q[1]))), guns: new Set((p.guns || []).map(q => key(q[0], q[1]))), bw: new Set((p.bwalls || []).concat((p.guns || []).length ? p.broken || [] : []).map(e => ekey(e[0], e[1], e[2], e[3]))), bjT: p.bjT || 21, C: ctx(p), sw: new Map(), paint: new Map(), crack: new Set(), door: new Map(), diceT: new Set((p.dice || []).map(q => key(q[0], q[1]))), diceAll: !!p.diceAll, touch: new Set((p.touch || []).map(q => key(q[0], q[1]))), lights: new Set((p.lights || []).map(q => key(q[0], q[1]))), litAll: !!p.litAll };
+    if (X.bw.size) { X.C = Object.assign({}, X.C, { broken: new Set([...X.C.broken].filter(k => !X.bw.has(k))) }); }
     (p.switches || []).forEach((q, i) => X.sw.set(key(q[0], q[1]), i));
     (p.paints || []).forEach(q => X.paint.set(key(q[0], q[1]), q[2]));
     (p.cracks || []).forEach(q => X.crack.add(key(q[0], q[1])));

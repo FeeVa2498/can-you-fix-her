@@ -242,6 +242,7 @@ const P3 = (() => {
           if (!E.inside(p, x, y) || !E.inside(p, nx, ny) || !br.has(E.ekey(x, y, nx, ny))) continue;
           const w = nx !== x ? box(.1, .62, 1.02, glass, (x + nx) / 2, .31, y) : box(1.02, .62, .1, glass, x, .31, (y + ny) / 2);
           world.add(edges(w, 0xffffff, .9));
+          if ((p.guns || []).length) bw3.push({ m: w, k: E.ekey(x, y, nx, ny) });   // (lab) walls on gun panels can be shot down
         }
       }
       // (lab) cracked walls: brick-red, with a crack; gone once shot
@@ -553,7 +554,7 @@ const P3 = (() => {
         });
         t.m.material.needsUpdate = true;
       });
-      bw3.forEach(w => { const gone = !!(s.blown && s.blown.has(w.k)); if (gone && w.m.visible && fwd && !REDUCED) { const at = w.m.position, bits = []; for (let k = 0; k < 14; k++) { const m = box(.1, .1, .1, basic(k % 2 ? 0x9a4a3a : 0xffb070), at.x, .35, at.z); dyn.add(m); bits.push({ m, v: new THREE.Vector3((Math.random() - .5) * 4, 1.5 + Math.random() * 3, (Math.random() - .5) * 4) }); } const flash = new THREE.Mesh(new THREE.SphereGeometry(.35, 10, 8), additive(0xffb070, .8)); flash.position.set(at.x, .35, at.z); dyn.add(flash); booms.push({ bits, flash, t0: performance.now(), i: -1 }); } w.m.visible = !gone; });
+      bw3.forEach(w => { const gone = !!(s.blown && s.blown.has(w.k)); if (gone && w.m.visible && fwd && !REDUCED) { const at = w.m.position, bits = []; for (let k = 0; k < 14; k++) { const m = box(.1, .1, .1, basic(k % 2 ? 0xd8d0f0 : 0xffffff), at.x, .35, at.z); dyn.add(m); bits.push({ m, v: new THREE.Vector3((Math.random() - .5) * 4, 1.5 + Math.random() * 3, (Math.random() - .5) * 4) }); } const flash = new THREE.Mesh(new THREE.SphereGeometry(.35, 10, 8), additive(0xfff3b0, .8)); flash.position.set(at.x, .35, at.z); dyn.add(flash); booms.push({ bits, flash, t0: performance.now(), i: -1 }); } w.m.visible = !gone; });
       tgt3.forEach(t => {
         if (t.host) { const hit = s.why === 'hostage' && (s.fire || []).some(f => f.hit === t.k); t.mat.color.setHex(hit ? 0xff3050 : 0x5aa8ff); t.mat.emissive.setHex(hit ? 0xff3050 : 0x1a4a8a); return; }
         t.g.visible = !(s.shot && s.shot.has(t.k));

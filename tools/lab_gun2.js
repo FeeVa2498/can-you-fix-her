@@ -10,7 +10,7 @@ const solve = (p, depth) => { const r = E.boxSolve(p, depth, 12, 200000); return
 
 function board(L) {
   const W = L === 1 ? ri(4, 5) : ri(5, 6), H = L === 1 ? ri(4, 5) : ri(4, 6);
-  const p = { girl: 'vel', lab: 'gun', w: W - 1, h: H - 1, boxes: [], exit: [], guns: [], bwalls: [], broken: [] };
+  const p = { girl: 'vel', lab: 'gun', w: W - 1, h: H - 1, boxes: [], exit: [], guns: [], broken: [] };
   const used = new Set(), take = (xa = 0, xb = W - 1) => { for (let t = 0; t < 300; t++) { const q = [ri(xa, xb), ri(0, H - 1)]; if (!used.has(K(...q))) { used.add(K(...q)); return q; } } return null; };
   // barriers: full walls across the board (vertical between column c and c+1, or horizontal), with 1-2 cracked pieces
   const nbar = L === 3 ? pick([1, 2, 2]) : 1, cols = [];
@@ -19,8 +19,7 @@ function board(L) {
   for (let b = 0; b < nbar; b++) {
     const c = nbar === 1 ? ri(Math.floor(span / 2) - 1, Math.floor(span / 2)) : b === 0 ? ri(0, 1) : span - 2;
     if (cols.includes(c) || c < 0 || c >= span - 1) continue; cols.push(c);
-    const cracks = new Set(); const nc = L === 1 ? 1 : ri(1, 2); for (let k = 0; k < nc; k++) cracks.add(ri(0, len - 1));
-    for (let r = 0; r < len; r++) { const e = vert ? [c, r, c + 1, r] : [r, c, r, c + 1]; (cracks.has(r) ? p.bwalls : p.broken).push(e); }
+        for (let r = 0; r < len; r++) { const e = vert ? [c, r, c + 1, r] : [r, c, r, c + 1]; p.broken.push(e); }
   }
   // the box starts before the first barrier, the goal after the last one
   const first = Math.min(...cols), last = Math.max(...cols);
@@ -29,7 +28,7 @@ function board(L) {
   p.boxes.push({ x: bx[0], y: bx[1] }); p.exit.push(ex);
   const ng = L === 1 ? ri(1, 2) : ri(2, 3); for (let k = 0; k < ng; k++) { const q = take(); if (q) p.guns.push(q); }
   // a few loose walls, some of them cracked
-  for (let k = 0; k < ri(0, L); k++) { const x = ri(0, W - 2), y = ri(0, H - 1); (rnd() < .5 ? p.bwalls : p.broken).push(rnd() < .5 ? [x, y, x + 1, y] : [Math.min(x, W - 1), Math.min(y, H - 2), Math.min(x, W - 1), Math.min(y, H - 2) + 1]); }
+  for (let k = 0; k < ri(0, L); k++) { const x = ri(0, W - 2), y = ri(0, H - 1); p.broken.push(rnd() < .5 ? [x, y, x + 1, y] : [Math.min(x, W - 1), Math.min(y, H - 2), Math.min(x, W - 1), Math.min(y, H - 2) + 1]); }
   if (L >= 2) {
     if (rnd() < .5) { p.targets = [take()]; }
     if (rnd() < .5) { p.lights = [take()]; }
@@ -46,12 +45,12 @@ function board(L) {
   ['targets', 'lights', 'stops', 'cracks', 'hostages', 'fragile'].forEach(k => { if (p[k] && p[k].some(q => !q)) delete p[k]; });
   if (p.exit.some(e => !e) || p.boxes.some(b => !b || b.x == null)) return null;
   // drop duplicate edges
-  const seen = new Set(); ['bwalls', 'broken'].forEach(k => p[k] = p[k].filter(e => { const s = E.ekey(...e); if (seen.has(s)) return false; seen.add(s); return true; }));
+  const seen = new Set(); ['broken'].forEach(k => p[k] = p[k].filter(e => { const s = E.ekey(...e); if (seen.has(s)) return false; seen.add(s); return true; }));
   if (!p.broken.length) delete p.broken;
   return p;
 }
 // shooting must matter: with the guns gone (cracked walls solid, no targets) the level cannot be solved
-function needsGun(p, m) { const q = JSON.parse(JSON.stringify(p)); delete q.guns; delete q.targets; delete q.hostages; return !solve(q, m + 4).m; }
+function needsGun(p, m) { const q = JSON.parse(JSON.stringify(p)); delete q.guns; delete q.targets; delete q.bwalls; delete q.hostages; return !solve(q, m + 4).m; }
 const RANGE = { 1: [5, 9], 2: [8, 13], 3: [10, 16] };
 function build(L, want = 4, tries = 12000) {
   const got = [];
@@ -69,11 +68,11 @@ function build(L, want = 4, tries = 12000) {
   for (const g of got) { if (out.length >= want) break; if (out.includes(g)) continue; const sg = g.p.w + 'x' + g.p.h + ':' + g.r.m; if (sigs.has(sg)) continue; sigs.add(sg); out.push(g); if (out.length >= want) break; }
   out.sort((a, b) => a.r.m - b.r.m);
   return out.map((g, i) => Object.assign(g.p, { id: `lab_gun_${L}_${i + 1}`, layer: L, n: i + 1, minMoves: g.r.m, solutions: g.r.n, solIn: g.r.sol, feature: 'gun',
-    why: 'Ô súng: hộp đi vào ô súng thì bắn một phát theo hướng nó vừa đi. Đạn phá bức tường nứt đầu tiên nó gặp (và mục tiêu), bật đèn, nhấn công tắc, đi xuyên cổng. Bắn trúng con tin là thua.' }));
+    why: 'Ô súng: hộp đi vào ô súng thì bắn một phát theo hướng nó vừa đi. Đạn phá bức tường đầu tiên nó gặp (và mục tiêu), bật đèn, nhấn công tắc, đi xuyên cổng. Bắn trúng con tin là thua.' }));
 }
 const src = fs.readFileSync(__dirname + '/../src/lab_panels.js', 'utf8'), old = JSON.parse(src.slice(src.indexOf('['), src.lastIndexOf(']') + 1));
 const gun = [];
-for (const L of [1, 2, 3]) { const ps = build(L); console.log(L, ps.map(p => `${p.w + 1}x${p.h + 1} m${p.minMoves} s${p.solutions} bw${p.bwalls.length}`).join(' | ')); gun.push(...ps); }
+for (const L of [1, 2, 3]) { const ps = build(L); console.log(L, ps.map(p => `${p.w + 1}x${p.h + 1} m${p.minMoves} s${p.solutions} walls${p.broken.length}`).join(' | ')); gun.push(...ps); }
 const all = old.filter(p => p.lab !== 'gun').concat(gun);
 fs.writeFileSync(__dirname + '/../src/lab_panels.js', `// generated by tools/lab_gen.js (blackjack) and tools/lab_gun2.js (gun tiles): test-chamber levels, not in the story\nconst PANELS_LAB = ${JSON.stringify(all)};\nif (typeof module !== 'undefined') module.exports = PANELS_LAB;\n`);
 console.log('wrote', all.length);

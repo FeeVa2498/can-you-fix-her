@@ -81,7 +81,7 @@ function boxBoardSVG(p, o = {}) {
   });
   // walls between tiles, and one-way gaps
   allEdgesOf(p).forEach(([x1, y1, x2, y2]) => {
-    if (!br.has(E.ekey(x1, y1, x2, y2))) return;
+    if (!br.has(E.ekey(x1, y1, x2, y2)) || (s.blown && s.blown.has(E.ekey(x1, y1, x2, y2)))) return;
     const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
     out.push(x1 !== x2 ? segLine('pbx-wall', [mx, my - .5, mx, my + .5]) : segLine('pbx-wall', [mx - .5, my, mx + .5, my]));
   });

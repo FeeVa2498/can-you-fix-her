@@ -338,7 +338,7 @@ function renderProjector(b, p, idx, nL) {
 }
 /* after a win the window stays: the next map is projected in place.
    With "story flow" on, the girl sends a message first (as the real game will do). */
-function nextPanelOf(p) { const L = panelsOf(p.girl).sort((a, c) => a.layer - c.layer || a.n - c.n); return L[L.findIndex(x => x.id === p.id) + 1] || null; }
+function nextPanelOf(p) { const L = panelsOf(p.lab ? 'lab_' + p.lab : p.girl).sort((a, c) => a.layer - c.layer || a.n - c.n); return L[L.findIndex(x => x.id === p.id) + 1] || null; }
 function goNextPanel() {
   if (!PJ) return; clearTimeout(PJ.advT);
   const nx = nextPanelOf(PJ.p);
