@@ -968,6 +968,27 @@ rect.pb-head{stroke:#fff;stroke-width:.03}
 .ps-map .w .pip{fill:#1a1024}
 .ps-map .w.ok rect{fill:#c9f5dc}
 .ps-map .g{fill:none;stroke:#fff4fb;stroke-width:.07}
+/* lab (v177): blackjack cards, gun box, targets, hostages */
+.pbx-card rect{fill:#fffaf2;stroke:#2a1a30;stroke-width:.035}
+.pbx-card text{fill:#b0122e;font-family:var(--mono);font-size:.32px;font-weight:bold;text-anchor:middle;dominant-baseline:central}
+.pbx-card .suit{fill:#b0122e}
+.pbx-card.used rect{fill:#5a1830;stroke:#2a0a18}
+.pbx-card.used .bk{stroke:#c9708e;stroke-width:.035}
+.pbx-box .bjsum rect{fill:#1a1024;stroke:#f6d77a;stroke-width:.035}
+.pbx-box .bjsum text{fill:#f6d77a;font-family:var(--mono);font-size:.2px;font-weight:bold;text-anchor:middle;dominant-baseline:central}
+.pbx-box .bjsum.ok rect{stroke:#7be3a4}.pbx-box .bjsum.ok text{fill:#7be3a4}
+.pbx-box .bjsum.bust rect{stroke:#ff4d5e;fill:#4a0a18}.pbx-box .bjsum.bust text{fill:#ff8090}
+.pbx-box .barrel{stroke:#1a1024;stroke-width:.14;stroke-linecap:round}
+.pbx-box .sight{fill:none;stroke:#1a1024;stroke-width:.04}
+.pbx-tgt circle{fill:#e8243c;stroke:#5a0a18;stroke-width:.03}.pbx-tgt circle.w{fill:#fff}
+.pbx-tgt.hit path{stroke:#e8243c;stroke-width:.05;stroke-linecap:round;opacity:.7}
+.pbx-host circle,.pbx-host path{fill:#5aa8ff;stroke:#123a6a;stroke-width:.03}
+.pbx-host.hit .x{stroke:#ff3050;stroke-width:.08;fill:none}
+.pbx-shot path{fill:none;stroke:#ffe27a;stroke-width:.07;stroke-linecap:round;stroke-dasharray:.25 .12;animation:pbxShot .7s ease-out forwards}
+.pbx-shot circle{fill:#fff3b0;animation:pbxShot .7s ease-out forwards}
+.pbx-shot.hit circle{fill:#ff8a3a}
+@keyframes pbxShot{0%{opacity:1}100%{opacity:0}}
+.pj-fail.bust b{color:#f6d77a}.pj-fail.hostage b{color:#5aa8ff}
 .pbx-dt rect{fill:#f8f4ff;stroke:#cbb8ea;stroke-width:.03}
 .pbx-dt .pip{fill:#1a1024}
 .pbx-dt.ok rect{stroke:#7be3a4;stroke-width:.07}

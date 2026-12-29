@@ -973,6 +973,27 @@ rect.pb-head{stroke:#fff;stroke-width:.03}
 .ps-map .w .pip{fill:#1a1024}
 .ps-map .w.ok rect{fill:#c9f5dc}
 .ps-map .g{fill:none;stroke:#fff4fb;stroke-width:.07}
+/* lab (v177): blackjack cards, gun box, targets, hostages */
+.pbx-card rect{fill:#fffaf2;stroke:#2a1a30;stroke-width:.035}
+.pbx-card text{fill:#b0122e;font-family:var(--mono);font-size:.32px;font-weight:bold;text-anchor:middle;dominant-baseline:central}
+.pbx-card .suit{fill:#b0122e}
+.pbx-card.used rect{fill:#5a1830;stroke:#2a0a18}
+.pbx-card.used .bk{stroke:#c9708e;stroke-width:.035}
+.pbx-box .bjsum rect{fill:#1a1024;stroke:#f6d77a;stroke-width:.035}
+.pbx-box .bjsum text{fill:#f6d77a;font-family:var(--mono);font-size:.2px;font-weight:bold;text-anchor:middle;dominant-baseline:central}
+.pbx-box .bjsum.ok rect{stroke:#7be3a4}.pbx-box .bjsum.ok text{fill:#7be3a4}
+.pbx-box .bjsum.bust rect{stroke:#ff4d5e;fill:#4a0a18}.pbx-box .bjsum.bust text{fill:#ff8090}
+.pbx-box .barrel{stroke:#1a1024;stroke-width:.14;stroke-linecap:round}
+.pbx-box .sight{fill:none;stroke:#1a1024;stroke-width:.04}
+.pbx-tgt circle{fill:#e8243c;stroke:#5a0a18;stroke-width:.03}.pbx-tgt circle.w{fill:#fff}
+.pbx-tgt.hit path{stroke:#e8243c;stroke-width:.05;stroke-linecap:round;opacity:.7}
+.pbx-host circle,.pbx-host path{fill:#5aa8ff;stroke:#123a6a;stroke-width:.03}
+.pbx-host.hit .x{stroke:#ff3050;stroke-width:.08;fill:none}
+.pbx-shot path{fill:none;stroke:#ffe27a;stroke-width:.07;stroke-linecap:round;stroke-dasharray:.25 .12;animation:pbxShot .7s ease-out forwards}
+.pbx-shot circle{fill:#fff3b0;animation:pbxShot .7s ease-out forwards}
+.pbx-shot.hit circle{fill:#ff8a3a}
+@keyframes pbxShot{0%{opacity:1}100%{opacity:0}}
+.pj-fail.bust b{color:#f6d77a}.pj-fail.hostage b{color:#5aa8ff}
 .pbx-dt rect{fill:#f8f4ff;stroke:#cbb8ea;stroke-width:.03}
 .pbx-dt .pip{fill:#1a1024}
 .pbx-dt.ok rect{stroke:#7be3a4;stroke-width:.07}
@@ -2446,6 +2467,8 @@ const SFX = {
   bump() { if (!AU.ctx) return; tone(90, 0, .08, .12, 'square'); noiseHit(0, .03, 800, .1); },
   gate() { if (!AU.ctx) return; const t = AU.ctx.currentTime; noiseHit(0, 1.2, 220, .5, null, true); [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, t + .3 + i * .12, .7, .09, 'triangle')); },
   key() { if (!AU.ctx) return; const t = AU.ctx.currentTime; [1568, 2093, 2637].forEach((f, i) => tone(f, t + i * .06, .3, .07, 'triangle')); },
+  shot() { if (!AU.ctx) return; noiseHit(0, .14, 600, .35); tone(140, 0, .1, .14, 'square'); },   // lab: the gun box
+  card() { if (!AU.ctx) return; noiseHit(0, .05, 3000, .16); },   // lab: a blackjack card drawn
 };
 
 /* ---------------- atmosphere ---------------- */
@@ -5243,12 +5266,22 @@ const PanelEngine = (() => {
      p.fragile  [[x,y]] (Vel) a glass tile: the first box to leave it cracks it; leaving it a second time it falls away
      p.paints   [[x,y,c]] a box entering takes colour c
      p.dice     [[x,y,v]] dice targets: the last stamp on this tile must be v (1..6)
+     (lab, test chamber only) BLACKJACK, Paige: b.bj = the box's starting count (a number; true = 0).
+     p.cards    [[x,y,v]] a card on a tile (1 = ace … 10). A blackjack box entering it (sliding across counts) adds v and
+                turns the card face down: each card is drawn once. Over 21 (p.bjT) = BUST (lost). Win: every
+                blackjack box shows exactly 21, as well as the usual goals.
+     (lab) THE GUN, Vel: b.gun = [dx,dy], a barrel fixed that way. After every press in which the box moved it fires
+                once: the shot flies tile by tile until a wall, a closed door, a box or the board's edge stops it;
+                it lights every light it crosses, presses every one-colour switch it crosses, goes through portals,
+                and breaks the first target it reaches. Hitting a hostage = lost.
+     p.targets  [[x,y]] standing targets: nothing can enter them until shot. Win: every target shot.
+     p.hostages [[x,y]] standing figures: nothing can enter them; shooting one loses the level.
      Map tiles as before: pads (arrow tiles: slide on to the end), stops, portals, holes, broken (walls), oneway.
      Boxes never lock: the panel is won the moment every goal holds a box of its colour, every light is lit
      and every number is right. */
   function boxDir(b, d) { const m = b.m || 'same'; return m === 'mx' ? [-d[0], d[1]] : m === 'my' ? [d[0], -d[1]] : m === 'opp' ? [-d[0], -d[1]] : d; }
   function boxCtx(p) {
-    const X = { C: ctx(p), sw: new Map(), paint: new Map(), crack: new Set(), door: new Map(), diceT: new Set((p.dice || []).map(q => key(q[0], q[1]))), diceAll: !!p.diceAll, touch: new Set((p.touch || []).map(q => key(q[0], q[1]))), lights: new Set((p.lights || []).map(q => key(q[0], q[1]))), litAll: !!p.litAll };
+    const X = { cards: new Map((p.cards || []).map(q => [key(q[0], q[1]), q[2]])), tgt: new Set((p.targets || []).map(q => key(q[0], q[1]))), host: new Set((p.hostages || []).map(q => key(q[0], q[1]))), bjT: p.bjT || 21, C: ctx(p), sw: new Map(), paint: new Map(), crack: new Set(), door: new Map(), diceT: new Set((p.dice || []).map(q => key(q[0], q[1]))), diceAll: !!p.diceAll, touch: new Set((p.touch || []).map(q => key(q[0], q[1]))), lights: new Set((p.lights || []).map(q => key(q[0], q[1]))), litAll: !!p.litAll };
     (p.switches || []).forEach((q, i) => X.sw.set(key(q[0], q[1]), i));
     (p.paints || []).forEach(q => X.paint.set(key(q[0], q[1]), q[2]));
     (p.cracks || []).forEach(q => X.crack.add(key(q[0], q[1])));
@@ -5260,7 +5293,7 @@ const PanelEngine = (() => {
   const girlHue = p => GIRL_HUE_I[p.girl] ?? 0;
   function boxStart(p) {
     return { pos: p.boxes.map(b => [b.x, b.y]), left: p.boxes.map(b => b.n == null ? null : b.n), col: p.boxes.map(b => b.c != null ? b.c : girlHue(p)),
-      open: (p.switches || []).reduce((o, q) => q[3] != null ? o | (1 << q[3]) : o, 0), sw: [], crk: new Set(), frg: new Set(), trail: new Set(), rope: new Set(), ropes: p.boxes.map(() => []), dice: p.boxes.map(b => b.die ? (b.die === true ? [1, 2, 3] : b.die.slice()) : null), stamp: new Map(), lit: new Set(), dead: -1, inputs: '',
+      open: (p.switches || []).reduce((o, q) => q[3] != null ? o | (1 << q[3]) : o, 0), sw: [], crk: new Set(), frg: new Set(), trail: new Set(), rope: new Set(), ropes: p.boxes.map(() => []), dice: p.boxes.map(b => b.die ? (b.die === true ? [1, 2, 3] : b.die.slice()) : null), stamp: new Map(), lit: new Set(), dead: -1, why: '', inputs: '', sum: p.boxes.map(b => b.bj == null || b.bj === false ? null : b.bj === true ? 0 : b.bj), drawn: new Set(), shot: new Set(), fire: [],
       tracks: p.boxes.map(b => [[b.x, b.y]]), jumps: p.boxes.map(() => [false]) };
   }
   // a two-colour switch shows the colour whose walls are up now; stepping on it lowers those and raises the other colour
@@ -5279,11 +5312,31 @@ const PanelEngine = (() => {
     if (X.litAll) s.lit.add(k);
     else if (X.lights.has(k)) { if (s.lit.has(k)) s.lit.delete(k); else s.lit.add(k); }
   }
+  // a shot from box i along its barrel (see THE GUN above)
+  function shoot(p, X, s, i) {
+    const [dx, dy] = p.boxes[i].gun, d = dims(p), br = X.C.broken, path = [s.pos[i].slice()];
+    let [x, y] = s.pos[i], hit = null;
+    const box = k => s.pos.some(q => key(...q) === k);
+    for (let n = 0; n < 200; n++) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= d.cols || ny >= d.rows) break;
+      const ek = ekey(x, y, nx, ny); if (br.has(ek) || doorShut(X, s.open, ek)) break;
+      x = nx; y = ny; let k = key(x, y); path.push([x, y]);
+      if (box(k)) break;
+      if (X.host.has(k)) { hit = k; s.dead = i; s.why = 'hostage'; break; }
+      if (X.tgt.has(k) && !s.shot.has(k)) { hit = k; s.shot.add(k); break; }
+      if (X.lights.has(k)) s.lit.add(k);
+      const si = X.sw.get(k); if (si !== undefined && p.switches[si][3] == null) s.open |= 1 << p.switches[si][2];
+      const t = (p.portals || []).length && inside(p, x, y) ? twin(p, x, y) : null;
+      if (t) { x = t[0]; y = t[1]; k = key(x, y); path.push(null, [x, y]); if (box(k)) break; }
+    }
+    s.fire.push({ i, path, hit });
+  }
   // one key press; returns { state, moved: [bool…], dead } (a new state; rec=false skips the drawing tracks)
   function boxStep(p, s0, d, rec = true, X = boxCtx(p)) {
     const n = p.boxes.length, C = X.C;
     const s = { pos: s0.pos.map(q => q.slice()), left: s0.left.slice(), col: s0.col.slice(), open: s0.open, sw: s0.sw.slice(), crk: new Set(s0.crk), frg: new Set(s0.frg || []),
-      trail: new Set(s0.trail), rope: new Set(s0.rope), ropes: s0.ropes.map(r => r.slice()), dice: s0.dice.map(q => q && q.slice()), stamp: new Map(s0.stamp), lit: new Set(s0.lit), dead: s0.dead, inputs: s0.inputs + dirKey(d),
+      trail: new Set(s0.trail), rope: new Set(s0.rope), ropes: s0.ropes.map(r => r.slice()), dice: s0.dice.map(q => q && q.slice()), stamp: new Map(s0.stamp), lit: new Set(s0.lit), dead: s0.dead, why: s0.why || '', inputs: s0.inputs + dirKey(d), sum: (s0.sum || []).slice(), drawn: new Set(s0.drawn || []), shot: new Set(s0.shot || []), fire: [],
       tracks: rec && s0.tracks ? s0.tracks.map(t => t.map(q => q.slice())) : null, jumps: rec && s0.jumps ? s0.jumps.map(j => j.slice()) : null };
     const moved = Array(n).fill(false);
     if (s0.dead >= 0) return { state: s, moved, dead: s0.dead };
@@ -5295,7 +5348,7 @@ const PanelEngine = (() => {
       const want = s.pos.map((q, i) => {
         if (!act[i]) return null;
         const to = [q[0] + dir[i][0], q[1] + dir[i][1]], tk = key(...to), ek = ekey(q[0], q[1], to[0], to[1]);
-        return inside(p, ...to) && linkOk(p, C, q, to) && !doorShut(X, s.open, ek) && !s.trail.has(tk) && !s.crk.has(tk) && !X.touch.has(tk) ? to : null;
+        return inside(p, ...to) && linkOk(p, C, q, to) && !doorShut(X, s.open, ek) && !s.trail.has(tk) && !s.crk.has(tk) && !X.touch.has(tk) && !X.host.has(tk) && !(X.tgt.has(tk) && !s.shot.has(tk)) ? to : null;
       });
       const ok = want.map(Boolean);
       for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (ok[i] && ok[j] && want[i][0] === want[j][0] && want[i][1] === want[j][1]) ok[i] = ok[j] = false;
@@ -5328,6 +5381,7 @@ const PanelEngine = (() => {
           s.pos[i] = t.slice(); at = t; push(i, t, true);
         }
         enterTile(p, X, s, i, key(...at));
+        if (s.sum[i] != null) { const k = key(...at), v = X.cards.get(k); if (v !== undefined && !s.drawn.has(k)) { s.sum[i] += v; s.drawn.add(k); } }
         if (s.dice[i]) { const k = key(...at); if (X.diceAll || X.diceT.has(k)) s.stamp.set(k, 7 - s.dice[i][0]); }
         const pd = padAt(p, ...at);
         if (pd) { dir[i] = pd; dash[i] = true; } else if (isStop(p, ...at)) dash[i] = false;
@@ -5341,9 +5395,13 @@ const PanelEngine = (() => {
     // landmines: one off for each mine that really moved; moving with nothing left sets it off
     for (let i = 0; i < n && s.dead < 0; i++) {
       if (!moved[i] || s.left[i] === null) continue;
-      if (s.left[i] === 0) { s.dead = i; break; }
+      if (s.left[i] === 0) { s.dead = i; s.why = 'boom'; break; }
       s.left[i]--;
     }
+    // blackjack: over the limit = bust
+    for (let i = 0; i < n && s.dead < 0; i++) if (s.sum[i] != null && s.sum[i] > X.bjT) { s.dead = i; s.why = 'bust'; }
+    // guns: every box with a barrel that moved fires once
+    for (let i = 0; i < n && s.dead < 0; i++) if (p.boxes[i].gun && moved[i]) shoot(p, X, s, i);
     return { state: s, moved, dead: s.dead };
   }
   const onGoal = (p, s, i) => (p.exit || []).some(g => g[0] === s.pos[i][0] && g[1] === s.pos[i][1] && (g[2] == null || g[2] === s.col[i]));
@@ -5352,18 +5410,20 @@ const PanelEngine = (() => {
   // what's still missing: { goals, lights, nums, dice: [i…], mines: [i…] }
   function boxNeed(p, s) {
     const at = new Map(s.pos.map((q, i) => [key(...q), i]));
-    const goals = [], lights = [], nums = [], dice = [], mines = [], touch = [];
+    const goals = [], lights = [], nums = [], dice = [], mines = [], touch = [], bj = [], targets = [];
+    (s.sum || []).forEach((v, i) => { if (v != null && v !== (p.bjT || 21)) bj.push(i); });
+    (p.targets || []).forEach(([x, y], i) => { if (!(s.shot && s.shot.has(key(x, y)))) targets.push(i); });
     const roped = k => { const b = at.get(k); return s.trail.has(k) || (b !== undefined && p.boxes[b].trail); };
     (p.touch || []).forEach(([x, y, n], i) => { const c = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => roped(key(x + dx, y + dy))).length; if (c !== n) touch.push({ i, c }); });
     (p.dice || []).forEach(([x, y, v], i) => { if (s.stamp.get(key(x, y)) !== v) dice.push(i); });
     (p.exit || []).forEach((g, i) => { const b = at.get(key(g[0], g[1])); if (b === undefined || (g[2] != null && s.col[b] !== g[2])) goals.push(i); });
     (p.lights || []).forEach(([x, y], i) => { const k = key(x, y), b = at.get(k); if (!s.lit.has(k) && !s.trail.has(k) && !(b !== undefined && p.boxes[b].trail)) lights.push(i); });
     (p.nums || []).forEach(([cx, cy, n], i) => { const c = cellSides(cx, cy).filter(k => s.rope.has(k)).length; if (c !== n) nums.push({ i, c }); });
-    return { goals, lights, nums, dice, mines, touch };
+    return { goals, lights, nums, dice, mines, touch, bj, targets };
   }
   function boxWon(p, s) {
     if (s.dead >= 0) return false;
-    const N = boxNeed(p, s); return !N.goals.length && !N.lights.length && !N.nums.length && !N.dice.length && !N.mines.length && !N.touch.length;
+    const N = boxNeed(p, s); return !N.goals.length && !N.lights.length && !N.nums.length && !N.dice.length && !N.mines.length && !N.touch.length && !N.bj.length && !N.targets.length;
   }
   // the rope pieces to draw for box i: [[a,b]…] (a portal jump leaves a gap), ending at the box
   function ropeSegs(s, i) {
@@ -5375,7 +5435,8 @@ const PanelEngine = (() => {
   const boxKey = s => s.pos.map(q => key(...q)).join('/') + '|' + s.left.join(',') + '|' + s.col.join('') + '|' + s.open + s.sw.join('')
     + (s.crk.size ? '~' + [...s.crk].sort().join(';') : '') + (s.frg && s.frg.size ? '^' + [...s.frg].sort().join(';') : '') + (s.trail.size ? '#' + s.ropes.map(r => r.join(';')).join('#') : '')
     + (s.lit.size ? '*' + [...s.lit].sort().join(';') : '')
-    + (s.dice.some(Boolean) ? '@' + s.dice.map(q => q ? q.join('') : '').join('/') + '@' + [...s.stamp].sort().join(';') : '');
+    + (s.dice.some(Boolean) ? '@' + s.dice.map(q => q ? q.join('') : '').join('/') + '@' + [...s.stamp].sort().join(';') : '')
+    + (s.drawn && s.drawn.size ? '$' + s.sum.join(',') + '$' + [...s.drawn].sort().join(';') : '') + (s.shot && s.shot.size ? '!' + [...s.shot].sort().join(';') : '');
   // breadth-first: the shortest key sequences that win (up to `limit`)
   function boxSolve(p, maxDepth = 40, limit = 20, maxStates = 400000) {
     const X = boxCtx(p);
@@ -5957,7 +6018,7 @@ function rayPanels() {
     }
   });
   let last = PANELS.find(q => q.id === 'ray_21');
-  if (!last) { const src = PANELS.find(q => q.id === RAY_SRC[0][1]) || PANELS.find(q => q.layer === 3 && !q.ray && !q.tut);
+  if (!last) { const src = PANELS.find(q => q.id === RAY_SRC[0][1]) || PANELS.find(q => q.layer === 3 && !q.ray && !q.tut && !q.lab);
     last = JSON.parse(JSON.stringify(src)); Object.assign(last, { id: 'ray_21', ray: true, src: 'ray', layer: 1, n: 21, tut: undefined, belief: '' });
     last.boxes.forEach(b => { if (b.c == null) b.c = PanelEngine.girlHue(src); }); PANELS.push(last); }
   out.push(last); return out;
@@ -6468,6 +6529,9 @@ function installApp(name) {
   });
 }
 
+// generated by tools/lab_gen.js: test-chamber levels for Paige's blackjack and Vel's gun (not in the story)
+const PANELS_LAB = [{"girl":"paige","lab":"bj","w":5,"h":4,"boxes":[{"x":5,"y":2,"bj":7}],"exit":[[5,4]],"cards":[[2,3,6],[3,0,7],[2,0,10],[4,2,1],[4,0,4]],"broken":[[4,1,5,1],[4,4,5,4],[3,1,3,2]],"pads":[[3,3,1,0]],"stops":[[1,1]],"holes":[[0,0]],"id":"lab_bj_1_1","layer":1,"n":1,"minMoves":10,"solutions":1,"solIn":"LULUDLDDRD","feature":"blackjack","why":"Blackjack: hộp cộng điểm lá bài nó đi vào (trượt qua cũng tính), mỗi lá rút một lần. Về đích với đúng 21; quá 21 là BUST."},{"girl":"paige","lab":"bj","w":5,"h":4,"boxes":[{"x":0,"y":0,"bj":6}],"exit":[[5,4]],"cards":[[0,2,5],[2,1,1],[5,1,10]],"broken":[[3,2,3,3]],"pads":[[3,4,1,0]],"stops":[[1,1]],"id":"lab_bj_1_2","layer":1,"n":2,"minMoves":11,"solutions":1,"solIn":"DDRRRRRUDDD","feature":"blackjack","why":"Blackjack: hộp cộng điểm lá bài nó đi vào (trượt qua cũng tính), mỗi lá rút một lần. Về đích với đúng 21; quá 21 là BUST."},{"girl":"paige","lab":"bj","w":4,"h":3,"boxes":[{"x":0,"y":2,"bj":9}],"exit":[[0,1]],"cards":[[2,1,5],[3,0,10],[3,2,6],[0,3,1],[2,2,4]],"broken":[],"pads":[[2,3,0,-1]],"stops":[[4,2]],"id":"lab_bj_1_3","layer":1,"n":3,"minMoves":11,"solutions":1,"solIn":"DRUURRDULLL","feature":"blackjack","why":"Blackjack: hộp cộng điểm lá bài nó đi vào (trượt qua cũng tính), mỗi lá rút một lần. Về đích với đúng 21; quá 21 là BUST."},{"girl":"paige","lab":"bj","w":5,"h":3,"boxes":[{"x":5,"y":2,"bj":10}],"exit":[[5,0]],"cards":[[3,3,3],[4,3,6],[0,0,2],[1,2,6],[2,3,10]],"broken":[[0,3,1,3]],"pads":[[0,2,1,0]],"holes":[[2,1]],"id":"lab_bj_1_4","layer":1,"n":4,"minMoves":13,"solutions":1,"solIn":"LLDULLULUDDUU","feature":"blackjack","why":"Blackjack: hộp cộng điểm lá bài nó đi vào (trượt qua cũng tính), mỗi lá rút một lần. Về đích với đúng 21; quá 21 là BUST."},{"girl":"paige","lab":"bj","w":4,"h":4,"boxes":[{"x":1,"y":2,"bj":8}],"exit":[[2,1]],"cards":[[4,4,5],[1,0,7],[3,0,10],[0,4,1],[0,1,7]],"broken":[],"pads":[[2,2,1,0]],"stops":[[4,3]],"lights":[[0,3]],"cracks":[[0,2],[1,1]],"oneway":[[3,2,4,2]],"id":"lab_bj_2_1","layer":2,"n":1,"minMoves":12,"solutions":1,"solIn":"RDDLLLLUUURR","feature":"blackjack","why":"Blackjack: hộp cộng điểm lá bài nó đi vào (trượt qua cũng tính), mỗi lá rút một lần. Về đích với đúng 21; quá 21 là BUST."},{"girl":"paige","lab":"bj","w":5,"h":4,"boxes":[{"x":5,"y":1,"bj":11}],"exit":[[4,4]],"cards":[[1,1,6],[0,0,1],[0,2,5],[3,0,5],[4,1,8]],"broken":[[4,0,5,0],[4,1,5,1],[4,4,5,4]],"pads":[[4,3,0,1]],"stops":[[0,1]],"lights":[[1,4]],"cracks":[[1,3],[5,3]],"oneway":[[0,3,1,3]],"id":"lab_bj_2_2","layer":2,"n":2,"minMoves":16,"solutions":2,"solIn":"DLLUULDDLLRDDRRR","feature":"blackjack","why":"Blackjack: hộp cộng điểm lá bài nó đi vào (trượt qua cũng tính), mỗi lá rút một lần. Về đích với đúng 21; quá 21 là BUST."},{"girl":"paige","lab":"bj","w":4,"h":5,"boxes":[{"x":4,"y":0,"bj":9}],"exit":[[1,1]],"cards":[[0,2,2],[3,1,9],[3,5,5],[2,2,2],[4,4,8]],"broken":[[0,4,1,4],[0,3,1,3],[3,4,3,5]],"pads":[[2,1,0,1]],"stops":[[2,5]],"lights":[[1,5]],"cracks":[[0,4]],"oneway":[[2,4,3,4]],"id":"lab_bj_2_3","layer":2,"n":3,"minMoves":16,"solutions":4,"solIn":"LLDLRURRLULLULRU","feature":"blackjack","why":"Blackjack: hộp cộng điểm lá bài nó đi vào (trượt qua cũng tính), mỗi lá rút một lần. Về đích với đúng 21; quá 21 là BUST."},{"girl":"paige","lab":"bj","w":4,"h":4,"boxes":[{"x":2,"y":1,"bj":9}],"exit":[[2,4]],"cards":[[3,2,10],[1,0,3],[4,2,3],[1,1,2]],"broken":[[0,4,1,4],[2,4,3,4],[3,1,3,2],[2,1,2,2]],"pads":[[1,3,0,-1]],"lights":[[0,0],[4,0]],"cracks":[[2,3]],"holes":[[4,4]],"id":"lab_bj_2_4","layer":2,"n":4,"minMoves":17,"solutions":1,"solIn":"RRULLDLLUDRDRRLDD","feature":"blackjack","why":"Blackjack: hộp cộng điểm lá bài nó đi vào (trượt qua cũng tính), mỗi lá rút một lần. Về đích với đúng 21; quá 21 là BUST."},{"girl":"paige","lab":"bj","w":6,"h":3,"boxes":[{"x":5,"y":1,"bj":3},{"x":3,"y":2,"bj":9}],"exit":[[2,3],[1,3]],"cards":[[2,2,5],[0,1,3],[3,1,5],[1,0,6],[0,0,5],[2,1,10],[1,2,8],[6,1,4]],"broken":[[2,2,3,2],[0,0,1,0]],"pads":[[2,0,1,0]],"stops":[[3,0]],"cracks":[[6,0],[1,1]],"oneway":[[4,2,5,2]],"portals":[[4,3,5,3]],"holes":[[0,3]],"id":"lab_bj_3_1","layer":3,"n":1,"minMoves":17,"solutions":1,"solIn":"LLRDDURULLLLLDDRD","feature":"blackjack","why":"Blackjack: hộp cộng điểm lá bài nó đi vào (trượt qua cũng tính), mỗi lá rút một lần. Về đích với đúng 21; quá 21 là BUST."},{"girl":"paige","lab":"bj","w":4,"h":4,"boxes":[{"x":4,"y":4,"bj":3},{"x":0,"y":0,"bj":9}],"exit":[[1,4],[3,2]],"cards":[[1,0,6],[0,3,6],[3,4,3],[0,1,5],[4,0,1],[1,2,10],[2,2,7]],"broken":[[3,3,4,3],[1,2,1,3],[3,0,4,0],[3,3,3,4]],"pads":[[1,1,0,1]],"lights":[[2,0]],"cracks":[[4,1],[3,3]],"oneway":[[2,0,3,0]],"portals":[[2,1,0,4]],"holes":[[0,2]],"id":"lab_bj_3_2","layer":3,"n":2,"minMoves":18,"solutions":2,"solIn":"RRDUULLLRRRURUDLLR","feature":"blackjack","why":"Blackjack: hộp cộng điểm lá bài nó đi vào (trượt qua cũng tính), mỗi lá rút một lần. Về đích với đúng 21; quá 21 là BUST."},{"girl":"paige","lab":"bj","w":5,"h":3,"boxes":[{"x":5,"y":1,"bj":12},{"x":0,"y":3,"bj":10}],"exit":[[5,3],[1,0]],"cards":[[2,0,7],[1,2,1],[0,0,8],[4,3,3],[3,0,1]],"broken":[[1,3,2,3],[2,1,3,1]],"pads":[[2,1,0,1]],"stops":[[0,2]],"lights":[[5,0]],"cracks":[[5,2],[2,2]],"portals":[[4,0,3,1]],"id":"lab_bj_3_3","layer":3,"n":3,"minMoves":19,"solutions":1,"solIn":"DLUUUDRRLULLDDRRRUU","feature":"blackjack","why":"Blackjack: hộp cộng điểm lá bài nó đi vào (trượt qua cũng tính), mỗi lá rút một lần. Về đích với đúng 21; quá 21 là BUST."},{"girl":"paige","lab":"bj","w":5,"h":3,"boxes":[{"x":3,"y":3,"bj":8},{"x":2,"y":1,"bj":12}],"exit":[[2,3],[3,0]],"cards":[[3,1,1],[0,3,5],[5,1,7],[4,2,9],[1,0,4],[4,3,9]],"broken":[[2,0,2,1],[3,2,4,2],[3,2,3,3]],"pads":[[0,0,0,1]],"lights":[[1,2]],"cracks":[[5,0]],"holes":[[5,3]],"id":"lab_bj_3_4","layer":3,"n":4,"minMoves":21,"solutions":1,"solIn":"LDURUURRDLLLUULLURRRL","feature":"blackjack","why":"Blackjack: hộp cộng điểm lá bài nó đi vào (trượt qua cũng tính), mỗi lá rút một lần. Về đích với đúng 21; quá 21 là BUST."},{"girl":"vel","lab":"gun","w":4,"h":4,"boxes":[{"x":3,"y":2,"gun":[1,0]}],"exit":[[3,0]],"targets":[[1,0],[4,3]],"broken":[[4,0,4,1],[2,1,3,1]],"holes":[[3,3]],"id":"lab_gun_1_1","layer":1,"n":1,"minMoves":10,"solutions":1,"solIn":"LLLDUUURRR","feature":"gun","why":"Súng: nòng cố định một hướng. Mỗi lần hộp di chuyển là bắn một phát thẳng: phá mục tiêu đầu tiên, bật đèn và công tắc trên đường đạn, đi xuyên cổng. Bắn trúng con tin là thua."},{"girl":"vel","lab":"gun","w":4,"h":4,"boxes":[{"x":2,"y":3,"gun":[0,1]}],"exit":[[1,4]],"targets":[[2,2],[4,1]],"broken":[[3,4,4,4],[2,2,3,2]],"holes":[[1,3]],"id":"lab_gun_1_2","layer":1,"n":2,"minMoves":12,"solutions":1,"solIn":"RUUURLLDDDDL","feature":"gun","why":"Súng: nòng cố định một hướng. Mỗi lần hộp di chuyển là bắn một phát thẳng: phá mục tiêu đầu tiên, bật đèn và công tắc trên đường đạn, đi xuyên cổng. Bắn trúng con tin là thua."},{"girl":"vel","lab":"gun","w":5,"h":4,"boxes":[{"x":1,"y":1,"gun":[-1,0]}],"exit":[[1,3]],"targets":[[4,2],[2,2],[1,4]],"broken":[[0,3,0,4],[1,2,2,2]],"holes":[[3,0]],"id":"lab_gun_1_3","layer":1,"n":3,"minMoves":12,"solutions":2,"solIn":"RRRRDLLLDDLU","feature":"gun","why":"Súng: nòng cố định một hướng. Mỗi lần hộp di chuyển là bắn một phát thẳng: phá mục tiêu đầu tiên, bật đèn và công tắc trên đường đạn, đi xuyên cổng. Bắn trúng con tin là thua."},{"girl":"vel","lab":"gun","w":4,"h":3,"boxes":[{"x":4,"y":0,"gun":[0,-1]}],"exit":[[4,2]],"targets":[[2,1],[0,2]],"broken":[[4,2,4,3]],"id":"lab_gun_1_4","layer":1,"n":4,"minMoves":12,"solutions":1,"solIn":"LLLDDDLRRRUR","feature":"gun","why":"Súng: nòng cố định một hướng. Mỗi lần hộp di chuyển là bắn một phát thẳng: phá mục tiêu đầu tiên, bật đèn và công tắc trên đường đạn, đi xuyên cổng. Bắn trúng con tin là thua."},{"girl":"vel","lab":"gun","w":5,"h":4,"boxes":[{"x":0,"y":1,"gun":[1,0]},{"x":0,"y":0}],"exit":[[3,1],[4,4]],"targets":[[3,0],[2,4],[4,1]],"broken":[[1,1,1,2],[1,3,2,3]],"lights":[[0,4]],"switches":[[3,3,0]],"doors":[[0,1,1,1,0]],"id":"lab_gun_2_1","layer":2,"n":1,"minMoves":15,"solutions":1,"solIn":"RRDDLDUUUURDDRR","feature":"gun","why":"Súng: nòng cố định một hướng. Mỗi lần hộp di chuyển là bắn một phát thẳng: phá mục tiêu đầu tiên, bật đèn và công tắc trên đường đạn, đi xuyên cổng. Bắn trúng con tin là thua."},{"girl":"vel","lab":"gun","w":5,"h":3,"boxes":[{"x":2,"y":0,"gun":[-1,0]},{"x":0,"y":2}],"exit":[[2,3],[1,3]],"targets":[[4,0],[4,1],[4,3]],"broken":[[4,0,4,1]],"lights":[[3,2],[5,1]],"holes":[[0,3]],"id":"lab_gun_2_2","layer":2,"n":2,"minMoves":15,"solutions":1,"solIn":"RDDRRDUUULLDDDL","feature":"gun","why":"Súng: nòng cố định một hướng. Mỗi lần hộp di chuyển là bắn một phát thẳng: phá mục tiêu đầu tiên, bật đèn và công tắc trên đường đạn, đi xuyên cổng. Bắn trúng con tin là thua."},{"girl":"vel","lab":"gun","w":5,"h":4,"boxes":[{"x":5,"y":1,"gun":[0,-1]},{"x":3,"y":1}],"exit":[[0,2],[4,0]],"targets":[[2,0],[0,3]],"broken":[[1,3,1,4],[5,0,5,1],[1,2,2,2]],"lights":[[2,1]],"switches":[[2,4,0]],"doors":[[2,2,3,2,0]],"id":"lab_gun_2_3","layer":2,"n":3,"minMoves":16,"solutions":1,"solIn":"LLLDDDLLURURRRRL","feature":"gun","why":"Súng: nòng cố định một hướng. Mỗi lần hộp di chuyển là bắn một phát thẳng: phá mục tiêu đầu tiên, bật đèn và công tắc trên đường đạn, đi xuyên cổng. Bắn trúng con tin là thua."},{"girl":"vel","lab":"gun","w":5,"h":3,"boxes":[{"x":4,"y":0,"gun":[0,-1]},{"x":3,"y":2}],"exit":[[2,1],[1,3]],"targets":[[1,0],[2,0],[0,1]],"broken":[[2,2,3,2]],"lights":[[0,0],[3,1]],"switches":[[4,1,0]],"doors":[[2,3,3,3,0]],"id":"lab_gun_2_4","layer":2,"n":4,"minMoves":16,"solutions":1,"solIn":"DLLLRUUULDDRDLLR","feature":"gun","why":"Súng: nòng cố định một hướng. Mỗi lần hộp di chuyển là bắn một phát thẳng: phá mục tiêu đầu tiên, bật đèn và công tắc trên đường đạn, đi xuyên cổng. Bắn trúng con tin là thua."},{"girl":"vel","lab":"gun","w":6,"h":4,"boxes":[{"x":4,"y":0,"gun":[-1,0]},{"x":2,"y":2}],"exit":[[3,0],[2,3]],"targets":[[0,4],[4,4],[1,2]],"broken":[[6,2,6,3]],"lights":[[6,3],[2,0]],"switches":[[5,2,0]],"doors":[[0,3,1,3,0]],"hostages":[[4,2]],"portals":[[5,3,1,3]],"pads":[[5,1,-1,0]],"holes":[[5,0]],"id":"lab_gun_3_1","layer":3,"n":1,"minMoves":15,"solutions":1,"solIn":"DLLDLDRUUUUDLUR","feature":"gun","why":"Súng: nòng cố định một hướng. Mỗi lần hộp di chuyển là bắn một phát thẳng: phá mục tiêu đầu tiên, bật đèn và công tắc trên đường đạn, đi xuyên cổng. Bắn trúng con tin là thua."},{"girl":"vel","lab":"gun","w":5,"h":5,"boxes":[{"x":2,"y":3,"gun":[0,1]},{"x":5,"y":2}],"exit":[[0,5],[5,5]],"targets":[[5,3],[4,2],[5,4]],"broken":[[4,0,5,0]],"lights":[[2,4]],"switches":[[2,2,0]],"doors":[[1,1,2,1,0]],"hostages":[[0,4]],"portals":[[3,1,5,1]],"pads":[[3,4,-1,0]],"fragile":[[4,0]],"id":"lab_gun_3_2","layer":3,"n":2,"minMoves":18,"solutions":1,"solIn":"UDDDDLUUUURRLLDDDD","feature":"gun","why":"Súng: nòng cố định một hướng. Mỗi lần hộp di chuyển là bắn một phát thẳng: phá mục tiêu đầu tiên, bật đèn và công tắc trên đường đạn, đi xuyên cổng. Bắn trúng con tin là thua."},{"girl":"vel","lab":"gun","w":5,"h":5,"boxes":[{"x":0,"y":4,"gun":[0,1]},{"x":5,"y":4}],"exit":[[2,2],[5,3]],"targets":[[4,1],[2,1]],"broken":[[0,2,0,3]],"lights":[[3,3]],"switches":[[3,1,0]],"doors":[[1,1,2,1,0]],"hostages":[[0,1]],"fragile":[[0,2]],"id":"lab_gun_3_3","layer":3,"n":3,"minMoves":20,"solutions":1,"solIn":"RRRUUUURLDDLLURRURDD","feature":"gun","why":"Súng: nòng cố định một hướng. Mỗi lần hộp di chuyển là bắn một phát thẳng: phá mục tiêu đầu tiên, bật đèn và công tắc trên đường đạn, đi xuyên cổng. Bắn trúng con tin là thua."},{"girl":"vel","lab":"gun","w":4,"h":5,"boxes":[{"x":0,"y":2,"gun":[0,-1]},{"x":3,"y":2}],"exit":[[2,1],[1,3]],"targets":[[2,4],[0,0]],"broken":[[2,2,2,3],[2,1,3,1]],"lights":[[3,1],[2,5]],"hostages":[[3,4],[4,5]],"portals":[[3,5,0,3]],"pads":[[1,5,0,-1]],"fragile":[[3,0]],"holes":[[1,2]],"id":"lab_gun_3_4","layer":3,"n":4,"minMoves":22,"solutions":2,"solIn":"URDLDLLLDDLRRDRLRRDULU","feature":"gun","why":"Súng: nòng cố định một hướng. Mỗi lần hộp di chuyển là bắn một phát thẳng: phá mục tiêu đầu tiên, bật đèn và công tắc trên đường đạn, đi xuyên cổng. Bắn trúng con tin là thua."}];
+
 /* =========================================================
    TITLE SCREEN + TEST CHAMBER
    The chamber is a sandbox for the new line panels: pick a girl,
@@ -6486,7 +6550,12 @@ const CH_GIRLS = [
   { g: 'trix', name: 'Trix', tag: 'E-Girl', rules: 'rope boxes · sensor blocks (touch n sides) · light tiles' },
   { g: 'paige', name: 'Paige', tag: 'Goth', rules: 'dice: print the brief on the white tiles · arrow tiles · portals' },
   { g: 'vel', name: 'Vel', tag: 'Gyaru', rules: 'glass tiles (crack, then break) · light tiles · arrow tiles' },
+  // test-only mechanics (v177): not in the story yet, here to try out beside the old ones
+  { g: 'lab_bj', art: 'paige', lab: 'bj', name: 'Paige · Blackjack', tag: 'TEST', rules: 'the box adds up every card it enters (sliding too); each card once; reach the goal on exactly 21, over 21 = bust' },
+  { g: 'lab_gun', art: 'vel', lab: 'gun', name: 'Vel · Gun box', tag: 'TEST', rules: 'the box fires down its barrel after every move: breaks the first target, lights bulbs, presses switches, goes through portals; never hit a hostage' },
 ];
+// the lab levels live in src/lab_panels.js; add any the saved editor list doesn't have yet
+(typeof PANELS_LAB !== 'undefined' ? PANELS_LAB : []).forEach(q => { if (!PANELS.some(p => p.id === q.id)) PANELS.push(JSON.parse(JSON.stringify(q))); });
 const REGION = { 1: 'memory', 2: 'feeling', 3: 'self' };
 // what each tutorial panel teaches (the level editor's tag list; no longer shown to the player)
 const TEACH = { basic: 'roll to the gold tile', sketch: 'trace the pencil', plates: 'switches open gates', avoid: 'black pencil: keep off', mirror: 'the other hand', swap: 'striped gates swap', nums: 'edge count', ends: 'goal anywhere', holes: 'holes in the map', oneway: 'one-way', portals: 'portals', bridges: 'overpass', boxes: 'every key moves the box', pads: 'dash tiles', stops: 'brake tiles', dash: 'rocket box', budget: 'landmine: exact moves', dice: 'dice: print the brief', lightAll: 'light the whole map', touch: 'sensor blocks: touch n sides', many: 'more boxes', twin: 'twin boxes', nolock: 'goals never lock', opp: 'opposite twin', my: 'up/down twin', trail: 'rope box', switches: 'locks & doors', dbl: 'two-colour switch', colors: 'colour goals', paints: 'paint tiles', cracks: 'cracked tiles', fragile: 'glass: cracks, then breaks', lights: 'light tiles', twinrope: 'two ropes, one reversed', goal: 'every key moves every box' };
@@ -6530,7 +6599,10 @@ function openChamber() {
   renderIcons();   // only the apps show on the chamber's desktop
   openWin('chamber', { title: 'Test chamber', icon: 'puzzle', w: 640, h: 500, x: 120, y: 20, render: (b, rec) => { addUpd(rec, () => renderChamber(b)); renderChamber(b); } });
 }
-function panelsOf(g) { return PANELS.filter(p => p.girl === g && !p.ray); }
+function panelsOf(g) {   // the story calls this with a girl id; the chamber's lab tabs use their own key
+  const L = CH_GIRLS.find(x => x.g === g && x.lab);
+  return L ? PANELS.filter(p => p.lab === L.lab) : PANELS.filter(p => p.girl === g && !p.ray && !p.lab);
+}
 function fmtT(ms) { const s = Math.round(ms / 1000); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; }
 function renderChamber(b) {
   const list = panelsOf(chGirl), G = CH_GIRLS.find(x => x.g === chGirl);
@@ -6538,7 +6610,7 @@ function renderChamber(b) {
   b.innerHTML = `<div class="chm">
     <div class="chm-girls sunk">${CH_GIRLS.map(x => {
       const n = panelsOf(x.g).length, d = panelsOf(x.g).filter(p => CH.done[p.id]).length;
-      return `<button class="chm-girl${x.g === chGirl ? ' sel' : ''}" data-g="${x.g}" ${n ? '' : 'disabled'}>${ART[x.g] ? `<img class="av" src="${ART[x.g].face}" alt="">` : '<div class="av q">?</div>'}<span><b>${x.name}</b><small>${n ? `${d}/${n} solved` : 'no panels yet'}</small></span></button>`;
+      return `<button class="chm-girl${x.g === chGirl ? ' sel' : ''}" data-g="${x.g}" ${n ? '' : 'disabled'}>${ART[x.art || x.g] ? `<img class="av" src="${ART[x.art || x.g].face}" alt="">` : '<div class="av q">?</div>'}<span><b>${x.name}</b><small>${n ? `${d}/${n} solved` : 'no panels yet'}</small></span></button>`;
     }).join('')}</div>
     <div class="chm-main">
       <div class="chm-head"><b>${G.name}</b> <span>${esc(G.tag)}${G.rules ? ' · ' + esc(G.rules) : ''}</span></div>
@@ -6990,7 +7062,29 @@ function boxBoardSVG(p, o = {}) {
       .map(([dx, dy, d]) => `<path class="lamp${ropeAt((x + dx) + ',' + (y + dy)) ? ' on' : ''}" d="${d}"/>`).join('');
     out.push(`<g class="pbx-touch${cls}"><rect class="sh" x="${x - .43}" y="${y - .37}" width=".86" height=".86" rx=".12"/><rect class="blk" x="${x - .43}" y="${y - .43}" width=".86" height=".86" rx=".12"/><rect class="in" x="${x - .25}" y="${y - .25}" width=".5" height=".5" rx=".06"/>${lamp}<text x="${x}" y="${y + .01}">${n}</text></g>`);
   });
+  // (lab) blackjack cards: face up until a blackjack box draws them, then face down
+  (p.cards || []).forEach(([x, y, v]) => {
+    const used = s.drawn && s.drawn.has(x + ',' + y);
+    out.push(`<g class="pbx-card${used ? ' used' : ''}"><rect x="${x - .3}" y="${y - .38}" width=".6" height=".76" rx=".08"/>${used ? `<path class="bk" d="M${x - .18} ${y - .26}L${x + .18} ${y + .26}M${x + .18} ${y - .26}L${x - .18} ${y + .26}"/>` : `<text x="${x}" y="${y + .02}">${v === 1 ? 'A' : v}</text><path class="suit" d="M${x - .2} ${y - .22}l.05 -.07l.05 .07l-.05 .07z"/>`}</g>`);
+  });
+  // (lab) targets: rings until shot; hostages: blue figures that must not be hit
+  (p.targets || []).forEach(([x, y]) => {
+    const hit = s.shot && s.shot.has(x + ',' + y);
+    out.push(hit ? `<g class="pbx-tgt hit"><path d="M${x - .2} ${y - .1}l.12 .06M${x + .18} ${y - .16}l-.1 .1M${x - .04} ${y + .22}l.04 -.12M${x + .2} ${y + .14}l-.12-.04"/></g>`
+      : `<g class="pbx-tgt"><circle cx="${x}" cy="${y}" r=".34"/><circle class="w" cx="${x}" cy="${y}" r=".22"/><circle cx="${x}" cy="${y}" r=".1"/></g>`);
+  });
+  (p.hostages || []).forEach(([x, y]) => {
+    const hit = s.why === 'hostage' && (s.fire || []).some(f => f.hit === x + ',' + y);
+    out.push(`<g class="pbx-host${hit ? ' hit' : ''}"><circle cx="${x}" cy="${y - .16}" r=".12"/><path d="M${x - .2} ${y + .3}q.2-.42 .4 0z"/>${hit ? `<path class="x" d="M${x - .3} ${y - .3}L${x + .3} ${y + .3}M${x + .3} ${y - .3}L${x - .3} ${y + .3}"/>` : ''}</g>`);
+  });
   if (!o.noBoxes) out.push(boxesSVG(p, s, { mini: o.mini }));
+  // (lab) the shots fired by the last move: a tracer that fades out
+  if (o.s && !o.mini) (s.fire || []).forEach(f => {
+    const segs = []; let a = null;
+    f.path.forEach(q => { if (!q) { a = null; return; } if (a) segs.push(`M${a[0]} ${a[1]}L${q[0]} ${q[1]}`); a = q; });
+    const e = f.path[f.path.length - 1];
+    out.push(`<g class="pbx-shot${f.hit ? ' hit' : ''}"><path d="${segs.join('')}"/>${e ? `<circle cx="${e[0]}" cy="${e[1]}" r=".2"/>` : ''}</g>`);
+  });
   return out.join('');
 }
 // the boxes (and the rope behind rope boxes). o.at: positions to draw (for animation)
@@ -7006,7 +7100,7 @@ function boxesSVG(p, s, o = {}) {
   });
   p.boxes.forEach((b, i) => {
     const [x, y] = at[i], col = s.col ? s.col[i] : b.c, c = boxHue(p, col), left = s.left ? s.left[i] : b.n;
-    if (s.dead === i) { out.push(`<g class="pbx-boom"><path d="M${x} ${y - .46}L${x + .12} ${y - .14}L${x + .44} ${y - .2}L${x + .2} ${y + .04}L${x + .36} ${y + .36}L${x + .04} ${y + .2}L${x - .2} ${y + .44}L${x - .16} ${y + .12}L${x - .46} ${y}L${x - .16} ${y - .12}z"/></g>`); return; }
+    if (s.dead === i && s.why !== 'hostage') { out.push(`<g class="pbx-boom"><path d="M${x} ${y - .46}L${x + .12} ${y - .14}L${x + .44} ${y - .2}L${x + .2} ${y + .04}L${x + .36} ${y + .36}L${x + .04} ${y + .2}L${x - .2} ${y + .44}L${x - .16} ${y + .12}L${x - .46} ${y}L${x - .16} ${y - .12}z"/></g>`); return; }
     const onG = (p.exit || []).some(g => g[0] === s.pos[i][0] && g[1] === s.pos[i][1] && (g[2] == null || g[2] === col));
     let g = `<g class="pbx-box${onG ? ' on' : ''}${o.cls ? ' ' + o.cls : ''}"><rect x="${x - .32}" y="${y - .32}" width=".64" height=".64" rx=".13" fill="${c}"/>`;
     if (b.dash) g += `<path class="dash" d="M${x - .2} ${y - .14}h.16M${x - .24} ${y}h.2M${x - .2} ${y + .14}h.16"/>`;
@@ -7016,6 +7110,9 @@ function boxesSVG(p, s, o = {}) {
     if (b.m === 'opp') g += `<path class="mark tw" d="M${x - .22} ${y + .22}L${x + .2} ${y - .2}M${x + .2} ${y - .2}h-.15M${x + .2} ${y - .2}v.15M${x - .22} ${y - .22}L${x + .2} ${y + .2}M${x + .2} ${y + .2}h-.15M${x + .2} ${y + .2}v-.15"/>`;
     if (b.trail) g += `<path class="coil" d="M${x - .32} ${y - .08}h.64M${x - .32} ${y + .04}h.64M${x - .32} ${y + .16}h.64" />`;
     if (s.dice && s.dice[i]) g += `<g class="die">${pipsSVG(x, y, s.dice[i][0], .32)}</g>`;
+    if (b.gun) { const [dx, dy] = b.gun; g += `<path class="barrel" d="M${x + dx * .12} ${y + dy * .12}L${x + dx * .5} ${y + dy * .5}"/><circle class="sight" cx="${x}" cy="${y}" r=".12"/>`; }
+    const sum = s.sum ? s.sum[i] : b.bj == null || b.bj === false ? null : +b.bj || 0;
+    if (sum != null && !o.mini) g += `<g class="bjsum${sum === (p.bjT || 21) ? ' ok' : sum > (p.bjT || 21) ? ' bust' : ''}"><rect x="${x - .24}" y="${y - .62}" width=".48" height=".3" rx=".08"/><text x="${x}" y="${y - .465}">${sum}</text></g>`;
     if (left != null && !o.mini) g += `<g class="bomb${left === 0 ? ' hot' : ''}"><circle class="ball" cx="${x}" cy="${y - .42}" r=".18"/><circle class="spark" cx="${x + .13}" cy="${y - .55}" r=".045"/><text x="${x}" y="${y - .415}">${left}</text></g>`;
     out.push(g + '</g>');
   });
@@ -7117,6 +7214,8 @@ function pjMovesText() {
 // a lost level: a big message on the board, then "press R to restart"
 const FAIL_LINES = {
   boom: ['it went off in your hands.', 'the countdown didn\'t wait.', 'too slow. it blew.'],
+  bust: ['over 21. the house wins.', 'one card too many.', 'greedy. bust.'],
+  hostage: ['wrong target.', 'you hit the hostage.', 'friendly fire. mission failed.'],
   stuck: ['nothing can move anymore.', 'every box is stuck.'],
   limit: { paige: ['the house wins.', 'out of chips.', 'bust.'], vel: ['out of ammo.', 'mag empty. PING.', 'mission failed.'], ray: ['out of moves.'] },
 };
@@ -7124,7 +7223,7 @@ function pjFail(kind, girl) {
   const vp = $('#pj-vp'); if (!vp) return;
   $$('.pj-fail', vp).forEach(e => e.remove());
   const pool = kind === 'limit' ? (FAIL_LINES.limit[girl] || FAIL_LINES.limit.ray) : FAIL_LINES[kind];
-  const head = kind === 'boom' ? '✹ BOOM ✹' : kind === 'stuck' ? 'NO MORE MOVES' : 'OUT OF MOVES';
+  const head = kind === 'boom' ? '✹ BOOM ✹' : kind === 'bust' ? '♠ BUST ♠' : kind === 'hostage' ? '✖ HOSTAGE HIT ✖' : kind === 'stuck' ? 'NO MORE MOVES' : 'OUT OF MOVES';
   const el = document.createElement('div'); el.className = 'pj-fail ' + kind;
   el.innerHTML = `<b>${head}</b><span>${esc(pickRnd(pool))}</span><i>press R to restart</i>`;
   vp.appendChild(el);
@@ -7231,14 +7330,18 @@ function pjMove(d) {
   if (p.boxes) {
     const r = E.boxStep(p, PJ.bs, d);
     if (r.dead >= 0) {   // a countdown ran out: the box blows up and the level is lost (Z brings it back)
-      PJ.bsHist.push(PJ.bs); PJ.bs = r.state; PJ.animAt = null; PJ.state = 'fail'; PJ.bad = [{ kind: 'boom', i: r.dead }];
-      SFX.glitch(.45); SFX.buzz(); if (PJ.view) pj3Flash('✹ BOOM ✹', 'fail');
-      $('#pj-msg').textContent = 'Press R to restart.'; pjFail('boom');
+      const why = r.state.why || 'boom', head = { boom: '✹ BOOM ✹', bust: '♠ BUST ♠', hostage: '✖ HOSTAGE HIT ✖' }[why] || '✹ BOOM ✹';
+      PJ.bsHist.push(PJ.bs); PJ.bs = r.state; PJ.animAt = null; PJ.state = 'fail'; PJ.bad = [{ kind: why, i: r.dead }];
+      if (why === 'hostage' && SFX.shot) SFX.shot();
+      SFX.glitch(.45); SFX.buzz(); if (PJ.view) pj3Flash(head, 'fail');
+      $('#pj-msg').textContent = 'Press R to restart.'; pjFail(why);
       return true;
     }
     if (!r.moved.some(Boolean)) { SFX.tick(); return false; }
     PJ.bsHist.push(PJ.bs); const prev = PJ.bs; PJ.bs = r.state; PJ.state = 'draw';
     SFX.step(PJ.bs.inputs.length);
+    if ((r.state.fire || []).length && SFX.shot) SFX.shot();
+    if (r.state.drawn && prev.drawn && r.state.drawn.size > prev.drawn.size && SFX.card) SFX.card();
     if (r.state.tracks.some((t, i) => t.length - prev.tracks[i].length > 1)) SFX.link();
     if (r.state.open !== prev.open) SFX.item && SFX.item();
     boxAnim(prev, PJ.bs);
@@ -7639,7 +7742,7 @@ const P3 = (() => {
     const CHX = [0x4fd8ff, 0xffa040], plates3 = [], gates3 = [];
     let symKey = '';
     const numObjs = [];
-    const tiles3 = new Map(), fragDec = new Map(), lights3 = [], sw3 = [], dice3 = [], touch3 = [];
+    const tiles3 = new Map(), fragDec = new Map(), lights3 = [], sw3 = [], dice3 = [], touch3 = [], cards3 = [], tgt3 = [], shots3 = [];
     if (isBox) buildBoxBoard(); else buildLineBoard();
 
     function plateMats(top, side) { const s = std(side), t = std(top); return [s, s, t, s, s, s]; }
@@ -7694,6 +7797,25 @@ const P3 = (() => {
       (p.dice || []).forEach(([x, y, v]) => {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(.88, .88), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, .015, y); m.renderOrder = 2; world.add(m);
         dice3.push({ m, x, y, v, key: '' });
+      });
+      // (lab) blackjack cards lying on the tiles; flipped face down once drawn
+      (p.cards || []).forEach(([x, y, v]) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(.6, .78), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, .016, y); m.renderOrder = 2; world.add(m);
+        cards3.push({ m, x, y, v, key: '' });
+      });
+      // (lab) targets on a post, and hostages: a little blue figure
+      (p.targets || []).forEach(([x, y]) => {
+        const g = new THREE.Group(); g.position.set(x, 0, y);
+        g.add(box(.06, .34, .06, std(0x3a2a40), 0, .17, 0));
+        const face = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .06, 20), [std(0xe8243c), std(0xffffff, { emissive: 0xe8243c, emissiveIntensity: .2, map: canvasTex(64, 64, (c, w, h) => { [['#e8243c', 30], ['#fff', 21], ['#e8243c', 12]].forEach(([f, r]) => { c.fillStyle = f; c.beginPath(); c.arc(w / 2, h / 2, r, 0, 7); c.fill(); }); }) }), std(0xe8243c)]);
+        face.position.y = .5; face.rotation.x = Math.PI / 2; face.rotation.z = 0; g.add(face);
+        world.add(g); tgt3.push({ g, k: x + ',' + y, host: false });
+      });
+      (p.hostages || []).forEach(([x, y]) => {
+        const g = new THREE.Group(); g.position.set(x, 0, y); const mat = std(0x5aa8ff, { emissive: 0x1a4a8a, emissiveIntensity: .3 });
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(.12, .24, .5, 12), mat); body.position.y = .25; g.add(edges(body, 0xcfe6ff, .6));
+        const head = new THREE.Mesh(new THREE.SphereGeometry(.15, 12, 8), mat); head.position.y = .64; g.add(head);
+        world.add(g); tgt3.push({ g, k: x + ',' + y, host: true, mat });
       });
       walls(true);
       portals();
@@ -7992,6 +8114,11 @@ const P3 = (() => {
           cu.coil = std(ROPEX(cu.col), { emissive: ROPEX(cu.col), emissiveIntensity: .4 });
           [-.12, .02, .16].forEach(yy => { const r = box(.82, .07, .82, cu.coil, 0, yy, 0); cu.body.add(r); });
         }
+        if (b.gun) {   // (lab) the gun box: a barrel fixed one way
+          const [dx, dz] = b.gun, bar = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .5, 10), std(0x1a1024, { metalness: .6, roughness: .3 }));
+          bar.rotation.z = Math.PI / 2; const hold = new THREE.Group(); hold.add(bar); bar.position.x = cu.size / 2 + .16; hold.rotation.y = -Math.atan2(dz, dx); hold.position.y = cu.size / 2; cu.g.add(hold);
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(.1, .025, 6, 12), std(0xffd86e)); ring.rotation.y = Math.PI / 2; ring.position.x = cu.size / 2 + .42; hold.add(ring);
+        }
         const rg = new THREE.Group(); dyn.add(rg); Bx.ropes.push(rg);
       });
     }
@@ -8006,6 +8133,7 @@ const P3 = (() => {
       booms.push({ bits, flash, t0: performance.now(), i });
     }
     function stepBooms(now) {
+      for (let j = shots3.length - 1; j >= 0; j--) { const q = shots3[j], t = (now - q.t0) / 600; q.m.material.opacity = Math.max(0, 1 - t); if (q.grow) q.m.scale.setScalar(1 + t * 1.5); if (t >= 1) { dyn.remove(q.m); shots3.splice(j, 1); } }
       for (let j = booms.length - 1; j >= 0; j--) {
         const b = booms[j], t = (now - b.t0) / 1000;
         b.bits.forEach(q => { q.m.position.x += q.v.x * .016; q.m.position.z += q.v.z * .016; q.m.position.y = Math.max(.05, .4 + q.v.y * t - 6 * t * t); q.m.rotation.x += .2; q.m.rotation.y += .15; });
@@ -8029,9 +8157,9 @@ const P3 = (() => {
       Bx.cubes.forEach((cu, i) => {
         const left = s.left[i], col = s.col[i], onG = (p.exit || []).some(g => g[0] === s.pos[i][0] && g[1] === s.pos[i][1] && (g[2] == null || g[2] === col));
         if (cu.col !== col && !cu.dieMats) { cu.col = col; cu.mat.color.setHex(HUEX[col]); cu.mat.emissive.setHex(HUEX[col]); if (cu.coil) { cu.coil.color.setHex(ROPEX(col)); cu.coil.emissive.setHex(ROPEX(col)); } }
-        setDecal(cu, cu.b.m && cu.b.m !== 'same' ? cu.b.m : '', left);
+        setDecal(cu, cu.b.m && cu.b.m !== 'same' ? cu.b.m : '', left != null ? left : s.sum && s.sum[i] != null ? s.sum[i] : null);
         cu.mat.emissiveIntensity = o.cls === 'win' ? .7 : onG ? .35 : .08;
-        if (s.dead === i) { if (cu.g.visible && !(prev && prev.dead === i)) boom(i, s.pos[i]); cu.g.visible = false; } else cu.g.visible = true;
+        if (s.dead === i && s.why !== 'hostage') { if (cu.g.visible && !(prev && prev.dead === i)) boom(i, s.pos[i]); cu.g.visible = false; } else cu.g.visible = true;
       });
       const occupied = new Set(s.pos.map(q => q.join(',')));
       anim.pulse.forEach(pu => { if (pu.at) pu.on = occupied.has(pu.at); });
@@ -8048,6 +8176,26 @@ const P3 = (() => {
           if (got !== undefined) { g.strokeStyle = got === t.v ? '#7be3a4' : '#ff4d5e'; g.lineWidth = 8; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = fg; P.forEach(([a, b2]) => { g.beginPath(); g.arc(a * w, b2 * h, 11, 0, 7); g.fill(); }); }
         });
         t.m.material.needsUpdate = true;
+      });
+      cards3.forEach(t => {
+        const used = !!(s.drawn && s.drawn.has(t.x + ',' + t.y)), k = used ? 'b' : 'f'; if (k === t.key) return; t.key = k;
+        if (t.m.material.map) t.m.material.map.dispose();
+        t.m.material.map = canvasTex(96, 128, (g, w, h) => {
+          g.fillStyle = used ? '#5a1830' : '#fffaf2'; g.strokeStyle = '#2a1a30'; g.lineWidth = 6; g.beginPath(); g.roundRect ? g.roundRect(4, 4, w - 8, h - 8, 10) : g.rect(4, 4, w - 8, h - 8); g.fill(); g.stroke();
+          if (used) { g.strokeStyle = '#c9708e'; g.lineWidth = 4; for (let i = -h; i < w + h; i += 16) { g.beginPath(); g.moveTo(i, 8); g.lineTo(i + h, h - 8); g.stroke(); } return; }
+          g.fillStyle = '#b0122e'; g.font = 'bold 56px "Courier New", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t.v === 1 ? 'A' : String(t.v), w / 2, h / 2 + 4);
+          g.font = 'bold 22px serif'; g.fillText('♦', 18, 22); g.fillText('♦', w - 18, h - 20);
+        });
+        t.m.material.needsUpdate = true;
+      });
+      tgt3.forEach(t => {
+        if (t.host) { const hit = s.why === 'hostage' && (s.fire || []).some(f => f.hit === t.k); t.mat.color.setHex(hit ? 0xff3050 : 0x5aa8ff); t.mat.emissive.setHex(hit ? 0xff3050 : 0x1a4a8a); return; }
+        t.g.visible = !(s.shot && s.shot.has(t.k));
+      });
+      if (fwd && (s.fire || []).length) s.fire.forEach(f => {   // the shot: a bright line that fades out
+        const pts = [], segs = []; f.path.forEach(q => { if (!q) { if (pts.length) segs.push(pts.splice(0)); return; } pts.push(new THREE.Vector3(q[0], .42, q[1])); }); if (pts.length) segs.push(pts);
+        segs.forEach(sg => { if (sg.length < 2) return; const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(sg), new THREE.LineBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 1 })); dyn.add(ln); shots3.push({ m: ln, t0: performance.now() }); });
+        const e = f.path[f.path.length - 1]; if (e) { const fl = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), additive(f.hit ? 0xff8a3a : 0xfff3b0, .9)); fl.position.set(e[0], .42, e[1]); dyn.add(fl); shots3.push({ m: fl, t0: performance.now(), grow: true }); }
       });
       const N = E.boxNeed(p, s), dark = new Set(N.lights);
       { const tn = new Map(N.touch.map(q => [q.i, q.c]));
@@ -9015,7 +9163,7 @@ function kitBoss(el) {
   el.innerHTML = `<p class="kit-p">Ray's map on the last day. Four gates, one per girl: each opens with the key from deleting her journal in DiveVM. Behind each, five levels in her mechanic (designed by tools/ray_v13.js). Every level cleared plays the next of Ray's 20 memories and counts toward the wall (20). Behind it: the last level, then the reveal.</p>
     ${RAY_GATES.map((g, gi) => `<h4>${esc(GIRLS[g].name)}'s gate</h4><div class="kit-grid">${ps.slice(gi * RAY_PER, gi * RAY_PER + RAY_PER).map((p, k) => card(p, `${p.id}`, `level ${k + 1} · ${box(p)}`)).join('')}</div>`).join('')}
     <h4>Behind the wall</h4><div class="kit-grid">${card(ps[RAY_ALL], 'The last level', 'plays the reveal · ' + box(ps[RAY_ALL]),
-      `<label>copied from <select id="rb-src">${PANELS.filter(p => p.layer === 3 && !p.ray && !p.tut).map(p => `<option value="${p.id}"${p.id === RAY_SRC[0][1] ? ' selected' : ''}>${p.id}</option>`).join('')}</select></label>`)}</div>
+      `<label>copied from <select id="rb-src">${PANELS.filter(p => p.layer === 3 && !p.ray && !p.tut && !p.lab).map(p => `<option value="${p.id}"${p.id === RAY_SRC[0][1] ? ' selected' : ''}>${p.id}</option>`).join('')}</select></label>`)}</div>
     <div class="kit-row"><label><input type="checkbox" id="rb-lock"> pretend the folders are not deleted yet (gates locked: bump into one to see Ray's thoughts)</label><label><input type="checkbox" id="rb-wall"> wall already open</label><button class="btn primary" id="rb-map">Open Ray's map</button></div>
     <p class="kit-p"><small>Edits are saved like the level editor's (this browser; export from the editor). "copied from" makes a fresh copy of that panel.</small></p>`;
   $('#rb-src', el).onchange = e => {

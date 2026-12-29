@@ -112,7 +112,29 @@ function boxBoardSVG(p, o = {}) {
       .map(([dx, dy, d]) => `<path class="lamp${ropeAt((x + dx) + ',' + (y + dy)) ? ' on' : ''}" d="${d}"/>`).join('');
     out.push(`<g class="pbx-touch${cls}"><rect class="sh" x="${x - .43}" y="${y - .37}" width=".86" height=".86" rx=".12"/><rect class="blk" x="${x - .43}" y="${y - .43}" width=".86" height=".86" rx=".12"/><rect class="in" x="${x - .25}" y="${y - .25}" width=".5" height=".5" rx=".06"/>${lamp}<text x="${x}" y="${y + .01}">${n}</text></g>`);
   });
+  // (lab) blackjack cards: face up until a blackjack box draws them, then face down
+  (p.cards || []).forEach(([x, y, v]) => {
+    const used = s.drawn && s.drawn.has(x + ',' + y);
+    out.push(`<g class="pbx-card${used ? ' used' : ''}"><rect x="${x - .3}" y="${y - .38}" width=".6" height=".76" rx=".08"/>${used ? `<path class="bk" d="M${x - .18} ${y - .26}L${x + .18} ${y + .26}M${x + .18} ${y - .26}L${x - .18} ${y + .26}"/>` : `<text x="${x}" y="${y + .02}">${v === 1 ? 'A' : v}</text><path class="suit" d="M${x - .2} ${y - .22}l.05 -.07l.05 .07l-.05 .07z"/>`}</g>`);
+  });
+  // (lab) targets: rings until shot; hostages: blue figures that must not be hit
+  (p.targets || []).forEach(([x, y]) => {
+    const hit = s.shot && s.shot.has(x + ',' + y);
+    out.push(hit ? `<g class="pbx-tgt hit"><path d="M${x - .2} ${y - .1}l.12 .06M${x + .18} ${y - .16}l-.1 .1M${x - .04} ${y + .22}l.04 -.12M${x + .2} ${y + .14}l-.12-.04"/></g>`
+      : `<g class="pbx-tgt"><circle cx="${x}" cy="${y}" r=".34"/><circle class="w" cx="${x}" cy="${y}" r=".22"/><circle cx="${x}" cy="${y}" r=".1"/></g>`);
+  });
+  (p.hostages || []).forEach(([x, y]) => {
+    const hit = s.why === 'hostage' && (s.fire || []).some(f => f.hit === x + ',' + y);
+    out.push(`<g class="pbx-host${hit ? ' hit' : ''}"><circle cx="${x}" cy="${y - .16}" r=".12"/><path d="M${x - .2} ${y + .3}q.2-.42 .4 0z"/>${hit ? `<path class="x" d="M${x - .3} ${y - .3}L${x + .3} ${y + .3}M${x + .3} ${y - .3}L${x - .3} ${y + .3}"/>` : ''}</g>`);
+  });
   if (!o.noBoxes) out.push(boxesSVG(p, s, { mini: o.mini }));
+  // (lab) the shots fired by the last move: a tracer that fades out
+  if (o.s && !o.mini) (s.fire || []).forEach(f => {
+    const segs = []; let a = null;
+    f.path.forEach(q => { if (!q) { a = null; return; } if (a) segs.push(`M${a[0]} ${a[1]}L${q[0]} ${q[1]}`); a = q; });
+    const e = f.path[f.path.length - 1];
+    out.push(`<g class="pbx-shot${f.hit ? ' hit' : ''}"><path d="${segs.join('')}"/>${e ? `<circle cx="${e[0]}" cy="${e[1]}" r=".2"/>` : ''}</g>`);
+  });
   return out.join('');
 }
 // the boxes (and the rope behind rope boxes). o.at: positions to draw (for animation)
@@ -128,7 +150,7 @@ function boxesSVG(p, s, o = {}) {
   });
   p.boxes.forEach((b, i) => {
     const [x, y] = at[i], col = s.col ? s.col[i] : b.c, c = boxHue(p, col), left = s.left ? s.left[i] : b.n;
-    if (s.dead === i) { out.push(`<g class="pbx-boom"><path d="M${x} ${y - .46}L${x + .12} ${y - .14}L${x + .44} ${y - .2}L${x + .2} ${y + .04}L${x + .36} ${y + .36}L${x + .04} ${y + .2}L${x - .2} ${y + .44}L${x - .16} ${y + .12}L${x - .46} ${y}L${x - .16} ${y - .12}z"/></g>`); return; }
+    if (s.dead === i && s.why !== 'hostage') { out.push(`<g class="pbx-boom"><path d="M${x} ${y - .46}L${x + .12} ${y - .14}L${x + .44} ${y - .2}L${x + .2} ${y + .04}L${x + .36} ${y + .36}L${x + .04} ${y + .2}L${x - .2} ${y + .44}L${x - .16} ${y + .12}L${x - .46} ${y}L${x - .16} ${y - .12}z"/></g>`); return; }
     const onG = (p.exit || []).some(g => g[0] === s.pos[i][0] && g[1] === s.pos[i][1] && (g[2] == null || g[2] === col));
     let g = `<g class="pbx-box${onG ? ' on' : ''}${o.cls ? ' ' + o.cls : ''}"><rect x="${x - .32}" y="${y - .32}" width=".64" height=".64" rx=".13" fill="${c}"/>`;
     if (b.dash) g += `<path class="dash" d="M${x - .2} ${y - .14}h.16M${x - .24} ${y}h.2M${x - .2} ${y + .14}h.16"/>`;
@@ -138,6 +160,9 @@ function boxesSVG(p, s, o = {}) {
     if (b.m === 'opp') g += `<path class="mark tw" d="M${x - .22} ${y + .22}L${x + .2} ${y - .2}M${x + .2} ${y - .2}h-.15M${x + .2} ${y - .2}v.15M${x - .22} ${y - .22}L${x + .2} ${y + .2}M${x + .2} ${y + .2}h-.15M${x + .2} ${y + .2}v-.15"/>`;
     if (b.trail) g += `<path class="coil" d="M${x - .32} ${y - .08}h.64M${x - .32} ${y + .04}h.64M${x - .32} ${y + .16}h.64" />`;
     if (s.dice && s.dice[i]) g += `<g class="die">${pipsSVG(x, y, s.dice[i][0], .32)}</g>`;
+    if (b.gun) { const [dx, dy] = b.gun; g += `<path class="barrel" d="M${x + dx * .12} ${y + dy * .12}L${x + dx * .5} ${y + dy * .5}"/><circle class="sight" cx="${x}" cy="${y}" r=".12"/>`; }
+    const sum = s.sum ? s.sum[i] : b.bj == null || b.bj === false ? null : +b.bj || 0;
+    if (sum != null && !o.mini) g += `<g class="bjsum${sum === (p.bjT || 21) ? ' ok' : sum > (p.bjT || 21) ? ' bust' : ''}"><rect x="${x - .24}" y="${y - .62}" width=".48" height=".3" rx=".08"/><text x="${x}" y="${y - .465}">${sum}</text></g>`;
     if (left != null && !o.mini) g += `<g class="bomb${left === 0 ? ' hot' : ''}"><circle class="ball" cx="${x}" cy="${y - .42}" r=".18"/><circle class="spark" cx="${x + .13}" cy="${y - .55}" r=".045"/><text x="${x}" y="${y - .415}">${left}</text></g>`;
     out.push(g + '</g>');
   });
@@ -239,6 +264,8 @@ function pjMovesText() {
 // a lost level: a big message on the board, then "press R to restart"
 const FAIL_LINES = {
   boom: ['it went off in your hands.', 'the countdown didn\'t wait.', 'too slow. it blew.'],
+  bust: ['over 21. the house wins.', 'one card too many.', 'greedy. bust.'],
+  hostage: ['wrong target.', 'you hit the hostage.', 'friendly fire. mission failed.'],
   stuck: ['nothing can move anymore.', 'every box is stuck.'],
   limit: { paige: ['the house wins.', 'out of chips.', 'bust.'], vel: ['out of ammo.', 'mag empty. PING.', 'mission failed.'], ray: ['out of moves.'] },
 };
@@ -246,7 +273,7 @@ function pjFail(kind, girl) {
   const vp = $('#pj-vp'); if (!vp) return;
   $$('.pj-fail', vp).forEach(e => e.remove());
   const pool = kind === 'limit' ? (FAIL_LINES.limit[girl] || FAIL_LINES.limit.ray) : FAIL_LINES[kind];
-  const head = kind === 'boom' ? '✹ BOOM ✹' : kind === 'stuck' ? 'NO MORE MOVES' : 'OUT OF MOVES';
+  const head = kind === 'boom' ? '✹ BOOM ✹' : kind === 'bust' ? '♠ BUST ♠' : kind === 'hostage' ? '✖ HOSTAGE HIT ✖' : kind === 'stuck' ? 'NO MORE MOVES' : 'OUT OF MOVES';
   const el = document.createElement('div'); el.className = 'pj-fail ' + kind;
   el.innerHTML = `<b>${head}</b><span>${esc(pickRnd(pool))}</span><i>press R to restart</i>`;
   vp.appendChild(el);
@@ -353,14 +380,18 @@ function pjMove(d) {
   if (p.boxes) {
     const r = E.boxStep(p, PJ.bs, d);
     if (r.dead >= 0) {   // a countdown ran out: the box blows up and the level is lost (Z brings it back)
-      PJ.bsHist.push(PJ.bs); PJ.bs = r.state; PJ.animAt = null; PJ.state = 'fail'; PJ.bad = [{ kind: 'boom', i: r.dead }];
-      SFX.glitch(.45); SFX.buzz(); if (PJ.view) pj3Flash('✹ BOOM ✹', 'fail');
-      $('#pj-msg').textContent = 'Press R to restart.'; pjFail('boom');
+      const why = r.state.why || 'boom', head = { boom: '✹ BOOM ✹', bust: '♠ BUST ♠', hostage: '✖ HOSTAGE HIT ✖' }[why] || '✹ BOOM ✹';
+      PJ.bsHist.push(PJ.bs); PJ.bs = r.state; PJ.animAt = null; PJ.state = 'fail'; PJ.bad = [{ kind: why, i: r.dead }];
+      if (why === 'hostage' && SFX.shot) SFX.shot();
+      SFX.glitch(.45); SFX.buzz(); if (PJ.view) pj3Flash(head, 'fail');
+      $('#pj-msg').textContent = 'Press R to restart.'; pjFail(why);
       return true;
     }
     if (!r.moved.some(Boolean)) { SFX.tick(); return false; }
     PJ.bsHist.push(PJ.bs); const prev = PJ.bs; PJ.bs = r.state; PJ.state = 'draw';
     SFX.step(PJ.bs.inputs.length);
+    if ((r.state.fire || []).length && SFX.shot) SFX.shot();
+    if (r.state.drawn && prev.drawn && r.state.drawn.size > prev.drawn.size && SFX.card) SFX.card();
     if (r.state.tracks.some((t, i) => t.length - prev.tracks[i].length > 1)) SFX.link();
     if (r.state.open !== prev.open) SFX.item && SFX.item();
     boxAnim(prev, PJ.bs);

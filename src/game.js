@@ -224,6 +224,8 @@ const SFX = {
   bump() { if (!AU.ctx) return; tone(90, 0, .08, .12, 'square'); noiseHit(0, .03, 800, .1); },
   gate() { if (!AU.ctx) return; const t = AU.ctx.currentTime; noiseHit(0, 1.2, 220, .5, null, true); [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, t + .3 + i * .12, .7, .09, 'triangle')); },
   key() { if (!AU.ctx) return; const t = AU.ctx.currentTime; [1568, 2093, 2637].forEach((f, i) => tone(f, t + i * .06, .3, .07, 'triangle')); },
+  shot() { if (!AU.ctx) return; noiseHit(0, .14, 600, .35); tone(140, 0, .1, .14, 'square'); },   // lab: the gun box
+  card() { if (!AU.ctx) return; noiseHit(0, .05, 3000, .16); },   // lab: a blackjack card drawn
 };
 
 /* ---------------- atmosphere ---------------- */

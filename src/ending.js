@@ -26,7 +26,7 @@ function rayPanels() {
     }
   });
   let last = PANELS.find(q => q.id === 'ray_21');
-  if (!last) { const src = PANELS.find(q => q.id === RAY_SRC[0][1]) || PANELS.find(q => q.layer === 3 && !q.ray && !q.tut);
+  if (!last) { const src = PANELS.find(q => q.id === RAY_SRC[0][1]) || PANELS.find(q => q.layer === 3 && !q.ray && !q.tut && !q.lab);
     last = JSON.parse(JSON.stringify(src)); Object.assign(last, { id: 'ray_21', ray: true, src: 'ray', layer: 1, n: 21, tut: undefined, belief: '' });
     last.boxes.forEach(b => { if (b.c == null) b.c = PanelEngine.girlHue(src); }); PANELS.push(last); }
   out.push(last); return out;

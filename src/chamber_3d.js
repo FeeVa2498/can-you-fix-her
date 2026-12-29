@@ -92,7 +92,7 @@ const P3 = (() => {
     const CHX = [0x4fd8ff, 0xffa040], plates3 = [], gates3 = [];
     let symKey = '';
     const numObjs = [];
-    const tiles3 = new Map(), fragDec = new Map(), lights3 = [], sw3 = [], dice3 = [], touch3 = [];
+    const tiles3 = new Map(), fragDec = new Map(), lights3 = [], sw3 = [], dice3 = [], touch3 = [], cards3 = [], tgt3 = [], shots3 = [];
     if (isBox) buildBoxBoard(); else buildLineBoard();
 
     function plateMats(top, side) { const s = std(side), t = std(top); return [s, s, t, s, s, s]; }
@@ -147,6 +147,25 @@ const P3 = (() => {
       (p.dice || []).forEach(([x, y, v]) => {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(.88, .88), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, .015, y); m.renderOrder = 2; world.add(m);
         dice3.push({ m, x, y, v, key: '' });
+      });
+      // (lab) blackjack cards lying on the tiles; flipped face down once drawn
+      (p.cards || []).forEach(([x, y, v]) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(.6, .78), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, .016, y); m.renderOrder = 2; world.add(m);
+        cards3.push({ m, x, y, v, key: '' });
+      });
+      // (lab) targets on a post, and hostages: a little blue figure
+      (p.targets || []).forEach(([x, y]) => {
+        const g = new THREE.Group(); g.position.set(x, 0, y);
+        g.add(box(.06, .34, .06, std(0x3a2a40), 0, .17, 0));
+        const face = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .06, 20), [std(0xe8243c), std(0xffffff, { emissive: 0xe8243c, emissiveIntensity: .2, map: canvasTex(64, 64, (c, w, h) => { [['#e8243c', 30], ['#fff', 21], ['#e8243c', 12]].forEach(([f, r]) => { c.fillStyle = f; c.beginPath(); c.arc(w / 2, h / 2, r, 0, 7); c.fill(); }); }) }), std(0xe8243c)]);
+        face.position.y = .5; face.rotation.x = Math.PI / 2; face.rotation.z = 0; g.add(face);
+        world.add(g); tgt3.push({ g, k: x + ',' + y, host: false });
+      });
+      (p.hostages || []).forEach(([x, y]) => {
+        const g = new THREE.Group(); g.position.set(x, 0, y); const mat = std(0x5aa8ff, { emissive: 0x1a4a8a, emissiveIntensity: .3 });
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(.12, .24, .5, 12), mat); body.position.y = .25; g.add(edges(body, 0xcfe6ff, .6));
+        const head = new THREE.Mesh(new THREE.SphereGeometry(.15, 12, 8), mat); head.position.y = .64; g.add(head);
+        world.add(g); tgt3.push({ g, k: x + ',' + y, host: true, mat });
       });
       walls(true);
       portals();
@@ -445,6 +464,11 @@ const P3 = (() => {
           cu.coil = std(ROPEX(cu.col), { emissive: ROPEX(cu.col), emissiveIntensity: .4 });
           [-.12, .02, .16].forEach(yy => { const r = box(.82, .07, .82, cu.coil, 0, yy, 0); cu.body.add(r); });
         }
+        if (b.gun) {   // (lab) the gun box: a barrel fixed one way
+          const [dx, dz] = b.gun, bar = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .5, 10), std(0x1a1024, { metalness: .6, roughness: .3 }));
+          bar.rotation.z = Math.PI / 2; const hold = new THREE.Group(); hold.add(bar); bar.position.x = cu.size / 2 + .16; hold.rotation.y = -Math.atan2(dz, dx); hold.position.y = cu.size / 2; cu.g.add(hold);
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(.1, .025, 6, 12), std(0xffd86e)); ring.rotation.y = Math.PI / 2; ring.position.x = cu.size / 2 + .42; hold.add(ring);
+        }
         const rg = new THREE.Group(); dyn.add(rg); Bx.ropes.push(rg);
       });
     }
@@ -459,6 +483,7 @@ const P3 = (() => {
       booms.push({ bits, flash, t0: performance.now(), i });
     }
     function stepBooms(now) {
+      for (let j = shots3.length - 1; j >= 0; j--) { const q = shots3[j], t = (now - q.t0) / 600; q.m.material.opacity = Math.max(0, 1 - t); if (q.grow) q.m.scale.setScalar(1 + t * 1.5); if (t >= 1) { dyn.remove(q.m); shots3.splice(j, 1); } }
       for (let j = booms.length - 1; j >= 0; j--) {
         const b = booms[j], t = (now - b.t0) / 1000;
         b.bits.forEach(q => { q.m.position.x += q.v.x * .016; q.m.position.z += q.v.z * .016; q.m.position.y = Math.max(.05, .4 + q.v.y * t - 6 * t * t); q.m.rotation.x += .2; q.m.rotation.y += .15; });
@@ -482,9 +507,9 @@ const P3 = (() => {
       Bx.cubes.forEach((cu, i) => {
         const left = s.left[i], col = s.col[i], onG = (p.exit || []).some(g => g[0] === s.pos[i][0] && g[1] === s.pos[i][1] && (g[2] == null || g[2] === col));
         if (cu.col !== col && !cu.dieMats) { cu.col = col; cu.mat.color.setHex(HUEX[col]); cu.mat.emissive.setHex(HUEX[col]); if (cu.coil) { cu.coil.color.setHex(ROPEX(col)); cu.coil.emissive.setHex(ROPEX(col)); } }
-        setDecal(cu, cu.b.m && cu.b.m !== 'same' ? cu.b.m : '', left);
+        setDecal(cu, cu.b.m && cu.b.m !== 'same' ? cu.b.m : '', left != null ? left : s.sum && s.sum[i] != null ? s.sum[i] : null);
         cu.mat.emissiveIntensity = o.cls === 'win' ? .7 : onG ? .35 : .08;
-        if (s.dead === i) { if (cu.g.visible && !(prev && prev.dead === i)) boom(i, s.pos[i]); cu.g.visible = false; } else cu.g.visible = true;
+        if (s.dead === i && s.why !== 'hostage') { if (cu.g.visible && !(prev && prev.dead === i)) boom(i, s.pos[i]); cu.g.visible = false; } else cu.g.visible = true;
       });
       const occupied = new Set(s.pos.map(q => q.join(',')));
       anim.pulse.forEach(pu => { if (pu.at) pu.on = occupied.has(pu.at); });
@@ -501,6 +526,26 @@ const P3 = (() => {
           if (got !== undefined) { g.strokeStyle = got === t.v ? '#7be3a4' : '#ff4d5e'; g.lineWidth = 8; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = fg; P.forEach(([a, b2]) => { g.beginPath(); g.arc(a * w, b2 * h, 11, 0, 7); g.fill(); }); }
         });
         t.m.material.needsUpdate = true;
+      });
+      cards3.forEach(t => {
+        const used = !!(s.drawn && s.drawn.has(t.x + ',' + t.y)), k = used ? 'b' : 'f'; if (k === t.key) return; t.key = k;
+        if (t.m.material.map) t.m.material.map.dispose();
+        t.m.material.map = canvasTex(96, 128, (g, w, h) => {
+          g.fillStyle = used ? '#5a1830' : '#fffaf2'; g.strokeStyle = '#2a1a30'; g.lineWidth = 6; g.beginPath(); g.roundRect ? g.roundRect(4, 4, w - 8, h - 8, 10) : g.rect(4, 4, w - 8, h - 8); g.fill(); g.stroke();
+          if (used) { g.strokeStyle = '#c9708e'; g.lineWidth = 4; for (let i = -h; i < w + h; i += 16) { g.beginPath(); g.moveTo(i, 8); g.lineTo(i + h, h - 8); g.stroke(); } return; }
+          g.fillStyle = '#b0122e'; g.font = 'bold 56px "Courier New", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t.v === 1 ? 'A' : String(t.v), w / 2, h / 2 + 4);
+          g.font = 'bold 22px serif'; g.fillText('♦', 18, 22); g.fillText('♦', w - 18, h - 20);
+        });
+        t.m.material.needsUpdate = true;
+      });
+      tgt3.forEach(t => {
+        if (t.host) { const hit = s.why === 'hostage' && (s.fire || []).some(f => f.hit === t.k); t.mat.color.setHex(hit ? 0xff3050 : 0x5aa8ff); t.mat.emissive.setHex(hit ? 0xff3050 : 0x1a4a8a); return; }
+        t.g.visible = !(s.shot && s.shot.has(t.k));
+      });
+      if (fwd && (s.fire || []).length) s.fire.forEach(f => {   // the shot: a bright line that fades out
+        const pts = [], segs = []; f.path.forEach(q => { if (!q) { if (pts.length) segs.push(pts.splice(0)); return; } pts.push(new THREE.Vector3(q[0], .42, q[1])); }); if (pts.length) segs.push(pts);
+        segs.forEach(sg => { if (sg.length < 2) return; const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(sg), new THREE.LineBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 1 })); dyn.add(ln); shots3.push({ m: ln, t0: performance.now() }); });
+        const e = f.path[f.path.length - 1]; if (e) { const fl = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), additive(f.hit ? 0xff8a3a : 0xfff3b0, .9)); fl.position.set(e[0], .42, e[1]); dyn.add(fl); shots3.push({ m: fl, t0: performance.now(), grow: true }); }
       });
       const N = E.boxNeed(p, s), dark = new Set(N.lights);
       { const tn = new Map(N.touch.map(q => [q.i, q.c]));
