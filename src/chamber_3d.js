@@ -92,7 +92,7 @@ const P3 = (() => {
     const CHX = [0x4fd8ff, 0xffa040], plates3 = [], gates3 = [];
     let symKey = '';
     const numObjs = [];
-    const tiles3 = new Map(), fragDec = new Map(), lights3 = [], sw3 = [], dice3 = [], touch3 = [], cards3 = [], tgt3 = [], shots3 = [];
+    const tiles3 = new Map(), fragDec = new Map(), lights3 = [], sw3 = [], dice3 = [], touch3 = [], cards3 = [], tgt3 = [], shots3 = [], bw3 = [];
     if (isBox) buildBoxBoard(); else buildLineBoard();
 
     function plateMats(top, side) { const s = std(side), t = std(top); return [s, s, t, s, s, s]; }
@@ -152,6 +152,15 @@ const P3 = (() => {
       (p.cards || []).forEach(([x, y, v]) => {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(.6, .78), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, .016, y); m.renderOrder = 2; world.add(m);
         cards3.push({ m, x, y, v, key: '' });
+      });
+      // (lab) gun tiles: a crosshair on the floor
+      (p.guns || []).forEach(([x, y]) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(.86, .86), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTex(128, 128, (g, w, h) => {
+          g.fillStyle = '#2a0e18'; g.beginPath(); g.roundRect ? g.roundRect(6, 6, w - 12, h - 12, 14) : g.rect(6, 6, w - 12, h - 12); g.fill();
+          g.strokeStyle = '#ff4d5e'; g.lineWidth = 7; g.beginPath(); g.arc(64, 64, 32, 0, 7); g.stroke(); g.lineWidth = 6;
+          [[64, 14, 64, 44], [64, 84, 64, 114], [14, 64, 44, 64], [84, 64, 114, 64]].forEach(([a, b, c, d2]) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d2); g.stroke(); });
+          g.fillStyle = '#ff4d5e'; g.beginPath(); g.arc(64, 64, 7, 0, 7); g.fill();
+        }) })); m.rotation.x = -Math.PI / 2; m.position.set(x, .015, y); m.renderOrder = 2; world.add(m);
       });
       // (lab) targets on a post, and hostages: a little blue figure
       (p.targets || []).forEach(([x, y]) => {
@@ -235,6 +244,12 @@ const P3 = (() => {
           world.add(edges(w, 0xffffff, .9));
         }
       }
+      // (lab) cracked walls: brick-red, with a crack; gone once shot
+      if (isTiles) (p.bwalls || []).forEach(([x, y, nx, ny]) => {
+        const mat = std(0x9a4a3a, { emissive: 0x3a1008, emissiveIntensity: .4, map: canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#9a4a3a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#3a1410'; g.lineWidth = 3; for (let r = 0; r < 4; r++) { g.beginPath(); g.moveTo(0, r * 16); g.lineTo(w, r * 16); g.stroke(); for (let c = (r % 2) * 16; c < w; c += 32) { g.beginPath(); g.moveTo(c, r * 16); g.lineTo(c, r * 16 + 16); g.stroke(); } } g.strokeStyle = '#ffd86e'; g.lineWidth = 3; g.beginPath(); g.moveTo(20, 4); g.lineTo(34, 26); g.lineTo(26, 40); g.lineTo(40, 60); g.stroke(); }) });
+        const w = nx !== x ? box(.14, .62, 1.0, mat, (x + nx) / 2, .31, y) : box(1.0, .62, .14, mat, x, .31, (y + ny) / 2);
+        world.add(edges(w, 0xffb070, .8)); bw3.push({ m: w, k: E.ekey(x, y, nx, ny) });
+      });
       (p.oneway || []).forEach(e => { const c = chevron(0xffd86e, isTiles ? .17 : .12); c.position.set((e[0] + e[2]) / 2, isTiles ? .02 : .04, (e[1] + e[3]) / 2); c.rotation.y = yawOf(e[2] - e[0], e[3] - e[1]); world.add(c); });
     }
     function portals() {
@@ -538,6 +553,7 @@ const P3 = (() => {
         });
         t.m.material.needsUpdate = true;
       });
+      bw3.forEach(w => { const gone = !!(s.blown && s.blown.has(w.k)); if (gone && w.m.visible && fwd && !REDUCED) { const at = w.m.position, bits = []; for (let k = 0; k < 14; k++) { const m = box(.1, .1, .1, basic(k % 2 ? 0x9a4a3a : 0xffb070), at.x, .35, at.z); dyn.add(m); bits.push({ m, v: new THREE.Vector3((Math.random() - .5) * 4, 1.5 + Math.random() * 3, (Math.random() - .5) * 4) }); } const flash = new THREE.Mesh(new THREE.SphereGeometry(.35, 10, 8), additive(0xffb070, .8)); flash.position.set(at.x, .35, at.z); dyn.add(flash); booms.push({ bits, flash, t0: performance.now(), i: -1 }); } w.m.visible = !gone; });
       tgt3.forEach(t => {
         if (t.host) { const hit = s.why === 'hostage' && (s.fire || []).some(f => f.hit === t.k); t.mat.color.setHex(hit ? 0xff3050 : 0x5aa8ff); t.mat.emissive.setHex(hit ? 0xff3050 : 0x1a4a8a); return; }
         t.g.visible = !(s.shot && s.shot.has(t.k));

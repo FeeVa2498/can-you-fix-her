@@ -18,10 +18,18 @@ const CH_GIRLS = [
   { g: 'vel', name: 'Vel', tag: 'Gyaru', rules: 'glass tiles (crack, then break) · light tiles · arrow tiles' },
   // test-only mechanics (v177): not in the story yet, here to try out beside the old ones
   { g: 'lab_bj', art: 'paige', lab: 'bj', name: 'Paige · Blackjack', tag: 'TEST', rules: 'the box adds up every card it enters (sliding too); each card once; reach the goal on exactly 21, over 21 = bust' },
-  { g: 'lab_gun', art: 'vel', lab: 'gun', name: 'Vel · Gun box', tag: 'TEST', rules: 'the box fires down its barrel after every move: breaks the first target, lights bulbs, presses switches, goes through portals; never hit a hostage' },
+  { g: 'lab_gun', art: 'vel', lab: 'gun', name: 'Vel · Gun box', tag: 'TEST', rules: 'roll onto a gun tile and it fires the way you came in: blows up the first cracked wall (and targets), lights bulbs, presses switches, goes through portals; never hit a hostage' },
 ];
 // the lab levels live in src/lab_panels.js; add any the saved editor list doesn't have yet
-(typeof PANELS_LAB !== 'undefined' ? PANELS_LAB : []).forEach(q => { if (!PANELS.some(p => p.id === q.id)) PANELS.push(JSON.parse(JSON.stringify(q))); });
+// lab levels not hand-edited always come fresh from the build (a saved list may hold an older version of them)
+function labSync(list) {
+  if (typeof PANELS_LAB === 'undefined') return list;
+  const ids = new Set(PANELS_LAB.map(q => q.id));
+  const keep = list.filter(p => !p.lab || (p.edited && ids.has(p.id)));
+  PANELS_LAB.forEach(q => { if (!keep.some(p => p.id === q.id)) keep.push(JSON.parse(JSON.stringify(q))); });
+  return keep;
+}
+PANELS = labSync(PANELS);
 const REGION = { 1: 'memory', 2: 'feeling', 3: 'self' };
 // what each tutorial panel teaches (the level editor's tag list; no longer shown to the player)
 const TEACH = { basic: 'roll to the gold tile', sketch: 'trace the pencil', plates: 'switches open gates', avoid: 'black pencil: keep off', mirror: 'the other hand', swap: 'striped gates swap', nums: 'edge count', ends: 'goal anywhere', holes: 'holes in the map', oneway: 'one-way', portals: 'portals', bridges: 'overpass', boxes: 'every key moves the box', pads: 'dash tiles', stops: 'brake tiles', dash: 'rocket box', budget: 'landmine: exact moves', dice: 'dice: print the brief', lightAll: 'light the whole map', touch: 'sensor blocks: touch n sides', many: 'more boxes', twin: 'twin boxes', nolock: 'goals never lock', opp: 'opposite twin', my: 'up/down twin', trail: 'rope box', switches: 'locks & doors', dbl: 'two-colour switch', colors: 'colour goals', paints: 'paint tiles', cracks: 'cracked tiles', fragile: 'glass: cracks, then breaks', lights: 'light tiles', twinrope: 'two ropes, one reversed', goal: 'every key moves every box' };
@@ -66,7 +74,7 @@ function openChamber() {
   openWin('chamber', { title: 'Test chamber', icon: 'puzzle', w: 640, h: 500, x: 120, y: 20, render: (b, rec) => { addUpd(rec, () => renderChamber(b)); renderChamber(b); } });
 }
 function panelsOf(g) {   // the story calls this with a girl id; the chamber's lab tabs use their own key
-  if (typeof PANELS_LAB !== 'undefined' && !PANELS.some(p => p.lab)) PANELS_LAB.forEach(q => PANELS.push(JSON.parse(JSON.stringify(q))));   // a list loaded from elsewhere lost them: add them back
+  if (typeof PANELS_LAB !== 'undefined' && !PANELS.some(p => p.lab)) PANELS = labSync(PANELS);   // a list loaded from elsewhere lost them: add them back
   const L = CH_GIRLS.find(x => x.g === g && x.lab);
   return L ? PANELS.filter(p => p.lab === L.lab) : PANELS.filter(p => p.girl === g && !p.ray && !p.lab);
 }

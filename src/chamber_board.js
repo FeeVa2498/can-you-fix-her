@@ -117,6 +117,13 @@ function boxBoardSVG(p, o = {}) {
     const used = s.drawn && s.drawn.has(x + ',' + y);
     out.push(`<g class="pbx-card${used ? ' used' : ''}"><rect x="${x - .3}" y="${y - .38}" width=".6" height=".76" rx=".08"/>${used ? `<path class="bk" d="M${x - .18} ${y - .26}L${x + .18} ${y + .26}M${x + .18} ${y - .26}L${x - .18} ${y + .26}"/>` : `<text x="${x}" y="${y + .02}">${v === 1 ? 'A' : v}</text><path class="suit" d="M${x - .2} ${y - .22}l.05 -.07l.05 .07l-.05 .07z"/>`}</g>`);
   });
+  // (lab) gun tiles (a crosshair) and cracked walls (brick, gone once shot)
+  (p.guns || []).forEach(([x, y]) => out.push(`<g class="pbx-gun"><rect x="${x - .4}" y="${y - .4}" width=".8" height=".8" rx=".12"/><circle cx="${x}" cy="${y}" r=".2"/><path d="M${x} ${y - .34}v.2M${x} ${y + .34}v-.2M${x - .34} ${y}h.2M${x + .34} ${y}h-.2"/><circle class="dot" cx="${x}" cy="${y}" r=".05"/></g>`));
+  (p.bwalls || []).forEach(([x1, y1, x2, y2]) => {
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, gone = s.blown && s.blown.has(E.ekey(x1, y1, x2, y2)), v = x1 !== x2;
+    out.push(gone ? `<g class="pbx-bw gone"><circle cx="${mx + (v ? 0 : -.2)}" cy="${my + (v ? -.2 : 0)}" r=".04"/><circle cx="${mx}" cy="${my}" r=".05"/><circle cx="${mx + (v ? 0 : .22)}" cy="${my + (v ? .22 : 0)}" r=".035"/></g>`
+      : `<g class="pbx-bw">${v ? `<rect x="${mx - .08}" y="${my - .5}" width=".16" height="1" rx=".04"/><path d="M${mx - .05} ${my - .3}l.08 .14l-.07 .12l.06 .16"/>` : `<rect x="${mx - .5}" y="${my - .08}" width="1" height=".16" rx=".04"/><path d="M${mx - .3} ${my - .05}l.14 .08l.12-.07l.16 .06"/>`}</g>`);
+  });
   // (lab) targets: rings until shot; hostages: blue figures that must not be hit
   (p.targets || []).forEach(([x, y]) => {
     const hit = s.shot && s.shot.has(x + ',' + y);

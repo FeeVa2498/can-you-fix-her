@@ -50,7 +50,7 @@ async function edDbInit() {
     docs.forEach(p => EDB.sent[p.id] = JSON.stringify(p));
     if (m) EDB.sentOrder = JSON.stringify(m);
     if (!docs.length && !m) { if (PANELS.some(p => p.edited)) edSync(); return; }   // first run: upload what this browser already has
-    PANELS = edMerge(PANELS_BUILTIN, docs, m);
+    PANELS = labSync(edMerge(PANELS_BUILTIN, docs, m));
     try { localStorage.setItem('cyfh_level_edits', JSON.stringify({ v: 4, panels: PANELS, t: Date.now() })); } catch (e) { }
     UPD.forEach(f => f()); if (WINS.editor) edRender();
   } catch (e) { console.warn('level edits: shared database unavailable', e); }

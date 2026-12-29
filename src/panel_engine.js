@@ -272,12 +272,15 @@ const PanelEngine = (() => {
                 and breaks the first target it reaches. Hitting a hostage = lost.
      p.targets  [[x,y]] standing targets: nothing can enter them until shot. Win: every target shot.
      p.hostages [[x,y]] standing figures: nothing can enter them; shooting one loses the level.
+     (lab v178) GUN TILES, Vel: p.guns [[x,y]]. A box entering one (sliding over counts) fires once, the way it was
+                moving, from that tile. The shot flies as above, and also blows up the first cracked wall it meets.
+     p.bwalls   [[x1,y1,x2,y2]] cracked walls: block boxes like walls until a shot blows them up (then gone).
      Map tiles as before: pads (arrow tiles: slide on to the end), stops, portals, holes, broken (walls), oneway.
      Boxes never lock: the panel is won the moment every goal holds a box of its colour, every light is lit
      and every number is right. */
   function boxDir(b, d) { const m = b.m || 'same'; return m === 'mx' ? [-d[0], d[1]] : m === 'my' ? [d[0], -d[1]] : m === 'opp' ? [-d[0], -d[1]] : d; }
   function boxCtx(p) {
-    const X = { cards: new Map((p.cards || []).map(q => [key(q[0], q[1]), q[2]])), tgt: new Set((p.targets || []).map(q => key(q[0], q[1]))), host: new Set((p.hostages || []).map(q => key(q[0], q[1]))), bjT: p.bjT || 21, C: ctx(p), sw: new Map(), paint: new Map(), crack: new Set(), door: new Map(), diceT: new Set((p.dice || []).map(q => key(q[0], q[1]))), diceAll: !!p.diceAll, touch: new Set((p.touch || []).map(q => key(q[0], q[1]))), lights: new Set((p.lights || []).map(q => key(q[0], q[1]))), litAll: !!p.litAll };
+    const X = { cards: new Map((p.cards || []).map(q => [key(q[0], q[1]), q[2]])), tgt: new Set((p.targets || []).map(q => key(q[0], q[1]))), host: new Set((p.hostages || []).map(q => key(q[0], q[1]))), guns: new Set((p.guns || []).map(q => key(q[0], q[1]))), bw: new Set((p.bwalls || []).map(e => ekey(e[0], e[1], e[2], e[3]))), bjT: p.bjT || 21, C: ctx(p), sw: new Map(), paint: new Map(), crack: new Set(), door: new Map(), diceT: new Set((p.dice || []).map(q => key(q[0], q[1]))), diceAll: !!p.diceAll, touch: new Set((p.touch || []).map(q => key(q[0], q[1]))), lights: new Set((p.lights || []).map(q => key(q[0], q[1]))), litAll: !!p.litAll };
     (p.switches || []).forEach((q, i) => X.sw.set(key(q[0], q[1]), i));
     (p.paints || []).forEach(q => X.paint.set(key(q[0], q[1]), q[2]));
     (p.cracks || []).forEach(q => X.crack.add(key(q[0], q[1])));
@@ -289,7 +292,7 @@ const PanelEngine = (() => {
   const girlHue = p => GIRL_HUE_I[p.girl] ?? 0;
   function boxStart(p) {
     return { pos: p.boxes.map(b => [b.x, b.y]), left: p.boxes.map(b => b.n == null ? null : b.n), col: p.boxes.map(b => b.c != null ? b.c : girlHue(p)),
-      open: (p.switches || []).reduce((o, q) => q[3] != null ? o | (1 << q[3]) : o, 0), sw: [], crk: new Set(), frg: new Set(), trail: new Set(), rope: new Set(), ropes: p.boxes.map(() => []), dice: p.boxes.map(b => b.die ? (b.die === true ? [1, 2, 3] : b.die.slice()) : null), stamp: new Map(), lit: new Set(), dead: -1, why: '', inputs: '', sum: p.boxes.map(b => b.bj == null || b.bj === false ? null : b.bj === true ? 0 : b.bj), drawn: new Set(), shot: new Set(), fire: [],
+      open: (p.switches || []).reduce((o, q) => q[3] != null ? o | (1 << q[3]) : o, 0), sw: [], crk: new Set(), frg: new Set(), trail: new Set(), rope: new Set(), ropes: p.boxes.map(() => []), dice: p.boxes.map(b => b.die ? (b.die === true ? [1, 2, 3] : b.die.slice()) : null), stamp: new Map(), lit: new Set(), dead: -1, why: '', inputs: '', sum: p.boxes.map(b => b.bj == null || b.bj === false ? null : b.bj === true ? 0 : b.bj), drawn: new Set(), shot: new Set(), blown: new Set(), fire: [],
       tracks: p.boxes.map(b => [[b.x, b.y]]), jumps: p.boxes.map(() => [false]) };
   }
   // a two-colour switch shows the colour whose walls are up now; stepping on it lowers those and raises the other colour
@@ -309,14 +312,15 @@ const PanelEngine = (() => {
     else if (X.lights.has(k)) { if (s.lit.has(k)) s.lit.delete(k); else s.lit.add(k); }
   }
   // a shot from box i along its barrel (see THE GUN above)
-  function shoot(p, X, s, i) {
-    const [dx, dy] = p.boxes[i].gun, d = dims(p), br = X.C.broken, path = [s.pos[i].slice()];
-    let [x, y] = s.pos[i], hit = null;
+  function shoot(p, X, s, i, from, dd) {
+    const [dx, dy] = dd || p.boxes[i].gun, d = dims(p), br = X.C.broken, path = [(from || s.pos[i]).slice()];
+    let [x, y] = from || s.pos[i], hit = null;
     const box = k => s.pos.some(q => key(...q) === k);
     for (let n = 0; n < 200; n++) {
       const nx = x + dx, ny = y + dy;
       if (nx < 0 || ny < 0 || nx >= d.cols || ny >= d.rows) break;
       const ek = ekey(x, y, nx, ny); if (br.has(ek) || doorShut(X, s.open, ek)) break;
+      if (X.bw.has(ek) && !s.blown.has(ek)) { s.blown.add(ek); path.push([(x + nx) / 2, (y + ny) / 2]); hit = 'w' + ek; break; }
       x = nx; y = ny; let k = key(x, y); path.push([x, y]);
       if (box(k)) break;
       if (X.host.has(k)) { hit = k; s.dead = i; s.why = 'hostage'; break; }
@@ -332,19 +336,20 @@ const PanelEngine = (() => {
   function boxStep(p, s0, d, rec = true, X = boxCtx(p)) {
     const n = p.boxes.length, C = X.C;
     const s = { pos: s0.pos.map(q => q.slice()), left: s0.left.slice(), col: s0.col.slice(), open: s0.open, sw: s0.sw.slice(), crk: new Set(s0.crk), frg: new Set(s0.frg || []),
-      trail: new Set(s0.trail), rope: new Set(s0.rope), ropes: s0.ropes.map(r => r.slice()), dice: s0.dice.map(q => q && q.slice()), stamp: new Map(s0.stamp), lit: new Set(s0.lit), dead: s0.dead, why: s0.why || '', inputs: s0.inputs + dirKey(d), sum: (s0.sum || []).slice(), drawn: new Set(s0.drawn || []), shot: new Set(s0.shot || []), fire: [],
+      trail: new Set(s0.trail), rope: new Set(s0.rope), ropes: s0.ropes.map(r => r.slice()), dice: s0.dice.map(q => q && q.slice()), stamp: new Map(s0.stamp), lit: new Set(s0.lit), dead: s0.dead, why: s0.why || '', inputs: s0.inputs + dirKey(d), sum: (s0.sum || []).slice(), drawn: new Set(s0.drawn || []), shot: new Set(s0.shot || []), blown: new Set(s0.blown || []), fire: [],
       tracks: rec && s0.tracks ? s0.tracks.map(t => t.map(q => q.slice())) : null, jumps: rec && s0.jumps ? s0.jumps.map(j => j.slice()) : null };
     const moved = Array(n).fill(false);
     if (s0.dead >= 0) return { state: s, moved, dead: s0.dead };
     const act = Array(n).fill(true);
     const dir = p.boxes.map(b => boxDir(b, d)), dash = p.boxes.map(b => !!b.dash);
+    const fireQ = [];   // gun tiles entered this press: fired once every box has stopped
     const push = (i, q, j) => { if (s.tracks) { s.tracks[i].push(q.slice()); s.jumps[i].push(j); } };
     for (let tick = 0; tick < 200 && act.some(Boolean); tick++) {
       const occ = new Map(s.pos.map((q, i) => [key(...q), i]));
       const want = s.pos.map((q, i) => {
         if (!act[i]) return null;
         const to = [q[0] + dir[i][0], q[1] + dir[i][1]], tk = key(...to), ek = ekey(q[0], q[1], to[0], to[1]);
-        return inside(p, ...to) && linkOk(p, C, q, to) && !doorShut(X, s.open, ek) && !s.trail.has(tk) && !s.crk.has(tk) && !X.touch.has(tk) && !X.host.has(tk) && !(X.tgt.has(tk) && !s.shot.has(tk)) ? to : null;
+        return inside(p, ...to) && linkOk(p, C, q, to) && !doorShut(X, s.open, ek) && !(X.bw.has(ek) && !s.blown.has(ek)) && !s.trail.has(tk) && !s.crk.has(tk) && !X.touch.has(tk) && !X.host.has(tk) && !(X.tgt.has(tk) && !s.shot.has(tk)) ? to : null;
       });
       const ok = want.map(Boolean);
       for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (ok[i] && ok[j] && want[i][0] === want[j][0] && want[i][1] === want[j][1]) ok[i] = ok[j] = false;
@@ -379,6 +384,7 @@ const PanelEngine = (() => {
         enterTile(p, X, s, i, key(...at));
         if (s.sum[i] != null) { const k = key(...at), v = X.cards.get(k); if (v !== undefined && !s.drawn.has(k)) { s.sum[i] += v; s.drawn.add(k); } }
         if (s.dice[i]) { const k = key(...at); if (X.diceAll || X.diceT.has(k)) s.stamp.set(k, 7 - s.dice[i][0]); }
+        if (X.guns.has(key(...at))) fireQ.push([i, at.slice(), dir[i].slice()]);
         const pd = padAt(p, ...at);
         if (pd) { dir[i] = pd; dash[i] = true; } else if (isStop(p, ...at)) dash[i] = false;
         if (!dash[i]) act[i] = false;
@@ -398,6 +404,7 @@ const PanelEngine = (() => {
     for (let i = 0; i < n && s.dead < 0; i++) if (s.sum[i] != null && s.sum[i] > X.bjT) { s.dead = i; s.why = 'bust'; }
     // guns: every box with a barrel that moved fires once
     for (let i = 0; i < n && s.dead < 0; i++) if (p.boxes[i].gun && moved[i]) shoot(p, X, s, i);
+    for (const [i, at, dd] of fireQ) if (s.dead < 0) shoot(p, X, s, i, at, dd);
     return { state: s, moved, dead: s.dead };
   }
   const onGoal = (p, s, i) => (p.exit || []).some(g => g[0] === s.pos[i][0] && g[1] === s.pos[i][1] && (g[2] == null || g[2] === s.col[i]));
@@ -432,7 +439,7 @@ const PanelEngine = (() => {
     + (s.crk.size ? '~' + [...s.crk].sort().join(';') : '') + (s.frg && s.frg.size ? '^' + [...s.frg].sort().join(';') : '') + (s.trail.size ? '#' + s.ropes.map(r => r.join(';')).join('#') : '')
     + (s.lit.size ? '*' + [...s.lit].sort().join(';') : '')
     + (s.dice.some(Boolean) ? '@' + s.dice.map(q => q ? q.join('') : '').join('/') + '@' + [...s.stamp].sort().join(';') : '')
-    + (s.drawn && s.drawn.size ? '$' + s.sum.join(',') + '$' + [...s.drawn].sort().join(';') : '') + (s.shot && s.shot.size ? '!' + [...s.shot].sort().join(';') : '');
+    + (s.drawn && s.drawn.size ? '$' + s.sum.join(',') + '$' + [...s.drawn].sort().join(';') : '') + (s.shot && s.shot.size ? '!' + [...s.shot].sort().join(';') : '') + (s.blown && s.blown.size ? '#' + [...s.blown].sort().join(';') : '');
   // breadth-first: the shortest key sequences that win (up to `limit`)
   function boxSolve(p, maxDepth = 40, limit = 20, maxStates = 400000) {
     const X = boxCtx(p);
